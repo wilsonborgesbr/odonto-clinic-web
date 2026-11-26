@@ -111,7 +111,7 @@ export const ProcedimentoQuickLaunch = ({
 
       {isConveniado ? (
         <div className="text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
-          Paciente conveniado — cobrança será feita via convênio, sem valor aqui.
+          Paciente de convênio: a cobrança é feita pelo convênio.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -123,8 +123,8 @@ export const ProcedimentoQuickLaunch = ({
             onChange={(e) => setDataPrimeiroPagamento(e.target.value)}
             hint={
               valor && valor > 0 && dataPrimeiroPagamento
-                ? '1 cobrança será criada na Auditoria Financeira.'
-                : 'Opcional — deixe em branco pra lançar sem cobrança.'
+                ? '1 cobrança será criada no Financeiro.'
+                : 'Opcional. Deixe em branco para lançar sem cobrança.'
             }
           />
         </div>
@@ -142,7 +142,7 @@ export const ProcedimentoQuickLaunch = ({
         onClick={() => onEditarCompleto(buildDraft())}
         className="text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
       >
-        Editar pagamento detalhado / parcelar
+        Parcelar ou detalhar o pagamento
       </button>
 
       <div className="flex justify-end gap-3 pt-4 border-t border-bokka-border -mx-6 px-6">

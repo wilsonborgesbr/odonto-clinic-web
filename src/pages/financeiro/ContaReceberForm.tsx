@@ -81,7 +81,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
         if (Object.keys(fe).length) setErrors(fe);
         else setGlobalError(err.friendlyMessage());
       } else {
-        setGlobalError('Não foi possível salvar a conta.');
+        setGlobalError('Não foi possível salvar a receita.');
       }
     } finally {
       setSubmitting(false);
@@ -121,7 +121,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
           error={errors.valorTotal}
         />
         <Input
-          label="Dia de pagamento (1º vencimento)"
+          label="Primeiro vencimento"
           type="date"
           required
           value={values.dataVencimento}
@@ -152,8 +152,8 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
             options={parcelaOptions}
             hint={
               values.valorTotal && values.numeroParcelas
-                ? `${values.numeroParcelas}x de ${formatCurrency(values.valorTotal / values.numeroParcelas)} — 1 cobrança por mês`
-                : 'Cria uma cobrança por mês a partir do dia de pagamento'
+                ? `${values.numeroParcelas}x de ${formatCurrency(values.valorTotal / values.numeroParcelas)} · 1 cobrança por mês`
+                : 'Cria uma cobrança por mês a partir do primeiro vencimento'
             }
             containerClassName="sm:col-span-2"
           />
@@ -180,7 +180,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial?.id ? 'Salvar alterações' : 'Criar conta'}
+          {initial?.id ? 'Salvar alterações' : 'Salvar receita'}
         </Button>
       </div>
     </form>

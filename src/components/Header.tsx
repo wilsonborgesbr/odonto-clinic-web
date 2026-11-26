@@ -11,8 +11,8 @@ import { photoKeys } from '../lib/profilePhotos';
 import type { RoleEnum } from '../types';
 
 const roleLabel: Record<RoleEnum, string> = {
-  PROPRIETARIO: 'Proprietário(a) — controle total',
-  SOCIO: 'Sócio(a) — controle total',
+  PROPRIETARIO: 'Proprietário(a)',
+  SOCIO: 'Sócio(a)',
   ADMINISTRADOR: 'Administrador(a)',
   DENTISTA: 'Dentista',
   RECEPCIONISTA: 'Recepcionista',
@@ -56,7 +56,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
             <Avatar photoKey={photoKey} name={user?.name || user?.email} size="sm" />
             <div className="hidden sm:block text-left leading-tight max-w-[220px]">
               <div className="text-xs font-semibold text-bokka-ink truncate">
-                {user?.name?.split(' ').slice(0, 2).join(' ') || 'Usuária'}
+                {user?.name?.split(' ').slice(0, 2).join(' ') || 'Usuário'}
               </div>
               <div className="text-[10px] text-bokka-ink-3 truncate">
                 {roleLabel[user?.role ?? 'DENTISTA'] ?? 'Usuário'}
@@ -82,7 +82,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-bokka-ink truncate">
-                    {user?.name || 'Usuária'}
+                    {user?.name || 'Usuário'}
                   </div>
                   <div className="text-xs text-bokka-ink-3 truncate">{user?.email}</div>
                   {user?.clinicaCodigo && (

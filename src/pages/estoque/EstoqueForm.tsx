@@ -27,8 +27,8 @@ const categoriaOptions: { value: CategoriaEstoqueEnum; label: string }[] = [
   { value: 'MEDICAMENTO', label: 'Medicamento' },
   { value: 'INSTRUMENTO', label: 'Instrumento' },
   { value: 'ANESTESICO', label: 'Anestésico' },
-  { value: 'MATERIAL_RESTAURADOR', label: 'Material Restaurador' },
-  { value: 'MATERIAL_PROTESE', label: 'Material de Prótese' },
+  { value: 'MATERIAL_RESTAURADOR', label: 'Material restaurador' },
+  { value: 'MATERIAL_PROTESE', label: 'Material de prótese' },
   { value: 'EPI', label: 'EPI' },
   { value: 'LIMPEZA', label: 'Limpeza' },
   { value: 'OUTRO', label: 'Outro' },
@@ -39,8 +39,8 @@ export const categoriaLabel: Record<CategoriaEstoqueEnum, string> = {
   MEDICAMENTO: 'Medicamento',
   INSTRUMENTO: 'Instrumento',
   ANESTESICO: 'Anestésico',
-  MATERIAL_RESTAURADOR: 'Mat. Restaurador',
-  MATERIAL_PROTESE: 'Mat. Prótese',
+  MATERIAL_RESTAURADOR: 'Mat. restaurador',
+  MATERIAL_PROTESE: 'Mat. prótese',
   EPI: 'EPI',
   LIMPEZA: 'Limpeza',
   OUTRO: 'Outro',
@@ -153,7 +153,7 @@ export const EstoqueForm = ({ initial, onSubmit, onCancel }: EstoqueFormProps) =
             label="Valor de compra unitário"
             value={values.valorCompra}
             onChange={(v) => set('valorCompra', v)}
-            hint="Ao cadastrar, uma despesa será lançada automaticamente na Auditoria."
+            hint="Ao cadastrar, a compra entra como despesa no Financeiro."
             error={errors.valorCompra}
           />
           <Input

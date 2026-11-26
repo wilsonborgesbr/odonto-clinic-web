@@ -399,7 +399,7 @@ export const FuncionarioDetalheModal = ({
         open={editing}
         onClose={() => setEditing(false)}
         title="Editar funcionário"
-        subtitle="Atualize os dados do colaborador."
+        subtitle="Atualize os dados do funcionário."
         size="xl"
       >
         {funcionario && (

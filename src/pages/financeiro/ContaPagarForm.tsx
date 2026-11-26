@@ -114,7 +114,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
           required
           value={values.descricao}
           onChange={(e) => set('descricao', e.target.value)}
-          placeholder="Ex.: Conta de energia elétrica — julho"
+          placeholder="Ex.: Conta de energia elétrica, julho"
           error={errors.descricao}
           containerClassName="sm:col-span-2"
         />
@@ -130,7 +130,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
           label="Fornecedor"
           value={values.fornecedor ?? ''}
           onChange={(e) => set('fornecedor', e.target.value)}
-          placeholder="Ex.: Energisa Sergipe"
+          placeholder="Ex.: companhia de energia"
           error={errors.fornecedor}
         />
         <CurrencyInput
@@ -141,7 +141,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
           error={errors.valor}
         />
         <Input
-          label="Dia de pagamento (1º vencimento)"
+          label="Primeiro vencimento"
           type="date"
           required
           value={values.dataVencimento}
@@ -165,8 +165,8 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
             options={parcelaOptions}
             hint={
               values.valor && values.numeroParcelas
-                ? `${values.numeroParcelas}x de ${formatCurrency(values.valor / values.numeroParcelas)} — 1 despesa por mês`
-                : 'Cria uma despesa por mês a partir do dia de pagamento'
+                ? `${values.numeroParcelas}x de ${formatCurrency(values.valor / values.numeroParcelas)} · 1 despesa por mês`
+                : 'Cria uma despesa por mês a partir do primeiro vencimento'
             }
           />
         )}
@@ -198,7 +198,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial?.id ? 'Salvar alterações' : 'Criar despesa'}
+          {initial?.id ? 'Salvar alterações' : 'Salvar despesa'}
         </Button>
       </div>
     </form>

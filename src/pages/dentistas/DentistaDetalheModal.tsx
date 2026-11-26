@@ -20,6 +20,7 @@ import { Modal } from '../../components/ui/Modal';
 import { DentistaForm } from './DentistaForm';
 import { bokkaToast } from '../../components/ui/Toast';
 import { useDentista, useAtualizarDentista } from '../../services/dentistaService';
+import { useAuth } from '../../context/AuthContext';
 import { useAgendamentosPorDentista } from '../../services/agendamentoService';
 import { Avatar } from '../../components/ui/Avatar';
 import { photoKeys } from '../../lib/profilePhotos';
@@ -35,15 +36,15 @@ import {
 import type { Dentista, EspecialidadeEnum } from '../../types';
 
 const espLabel: Record<EspecialidadeEnum, string> = {
-  CLINICO_GERAL: 'Clinico Geral',
+  CLINICO_GERAL: 'Clínico geral',
   ORTODONTIA: 'Ortodontia',
   IMPLANTODONTIA: 'Implantodontia',
   ENDODONTIA: 'Endodontia',
   PERIODONTIA: 'Periodontia',
   ODONTOPEDIATRIA: 'Odontopediatria',
   CIRURGIA: 'Cirurgia',
-  PROTESE: 'Protese',
-  ESTETICA: 'Estetica',
+  PROTESE: 'Prótese',
+  ESTETICA: 'Estética',
   RADIOLOGIA: 'Radiologia',
 };
 
@@ -70,7 +71,9 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
   const [editing, setEditing] = useState(false);
 
   const dentistaQ = useDentista(dentistaId ?? undefined);
-  const agendamentosQ = useAgendamentosPorDentista(dentistaId ?? undefined);
+  const { hasPermissao } = useAuth();
+  const canAgendamentos = hasPermissao('AGENDAMENTOS');
+  const agendamentosQ = useAgendamentosPorDentista(dentistaId ?? undefined, { enabled: canAgendamentos });
   const atualizarM = useAtualizarDentista();
 
   const dentista = dentistaQ.data;
@@ -83,7 +86,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
   };
 
   const proximoAgendamento = useMemo(() => {
-    if (!agendamentosQ.data) return null;
+    if (!canAgendamentos || !agendamentosQ.data) return null;
     const now = Date.now();
     return (
       [...agendamentosQ.data]
@@ -91,14 +94,14 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
         .sort((a, b) => (a.dataHoraInicio || '').localeCompare(b.dataHoraInicio || ''))
         [0] ?? null
     );
-  }, [agendamentosQ.data]);
+  }, [canAgendamentos, agendamentosQ.data]);
 
   const stats = useMemo(() => {
     if (!agendamentosQ.data) return { total: 0, realizados: 0, agendados: 0 };
     const total = agendamentosQ.data.length;
     const realizados = agendamentosQ.data.filter((a) => a.status === 'REALIZADO').length;
     const agendados = agendamentosQ.data.filter(
-      (a) => a.status === 'AGENDADO' || a.status === 'CONFIRMADO',
+      (a) => a.status === 'AGENDADO' || a.status === 'CONFIRMADO' || a.status === 'EM_ATENDIMENTO',
     ).length;
     return { total, realizados, agendados };
   }, [agendamentosQ.data]);
@@ -206,7 +209,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', canAgendamentos && 'xl:grid-cols-3')}>
               <div className="bg-bokka-surface-2 border border-bokka-border rounded-2xl p-5">
                 <h3 className="text-base font-semibold text-bokka-ink mb-4">
                   Informações básicas
@@ -254,57 +257,64 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                 </ul>
               </div>
 
-              <div className="bg-bokka-surface-2 border border-bokka-border rounded-2xl p-5">
-                <h3 className="text-base font-semibold text-bokka-ink mb-4">
-                  Agendamentos
-                </h3>
-                {agendamentosQ.isLoading ? (
-                  <div className="space-y-3">
-                    <Skeleton className="h-12 w-full" rounded="lg" />
-                    <Skeleton className="h-12 w-full" rounded="lg" />
-                  </div>
-                ) : !agendamentosQ.data?.length ? (
-                  <p className="text-sm text-bokka-ink-3">Nenhum agendamento ainda.</p>
-                ) : (
-                  <ul className="space-y-3 relative">
-                    {[...agendamentosQ.data]
-                      .sort((a, b) => (b.dataHoraInicio || '').localeCompare(a.dataHoraInicio || ''))
-                      .slice(0, 4)
-                      .map((ag, i, arr) => (
-                        <li key={ag.id} className="flex gap-3 relative">
-                          <div className="flex flex-col items-center shrink-0">
-                            <div
-                              className={cn(
-                                'w-3 h-3 rounded-full ring-4 ring-bokka-surface-2',
-                                ag.status === 'CONFIRMADO'
-                                  ? 'bg-bokka-success'
-                                  : ag.status === 'CANCELADO'
-                                    ? 'bg-bokka-danger'
-                                    : ag.status === 'REALIZADO'
-                                      ? 'bg-bokka-ink-3'
-                                      : 'bg-bokka-primary',
+              {canAgendamentos && (
+                <div className="bg-bokka-surface-2 border border-bokka-border rounded-2xl p-5">
+                  <h3 className="text-base font-semibold text-bokka-ink mb-4">
+                    Agendamentos
+                  </h3>
+                  {agendamentosQ.isLoading ? (
+                    <div className="space-y-3">
+                      <Skeleton className="h-12 w-full" rounded="lg" />
+                      <Skeleton className="h-12 w-full" rounded="lg" />
+                    </div>
+                  ) : !agendamentosQ.data?.length ? (
+                    <p className="text-sm text-bokka-ink-3">Nenhum agendamento ainda.</p>
+                  ) : (
+                    <ul className="space-y-3 relative">
+                      {[...agendamentosQ.data]
+                        .sort((a, b) => (b.dataHoraInicio || '').localeCompare(a.dataHoraInicio || ''))
+                        .slice(0, 4)
+                        .map((ag, i, arr) => (
+                          <li key={ag.id} className="flex gap-3 relative">
+                            <div className="flex flex-col items-center shrink-0">
+                              <div
+                                className={cn(
+                                  'w-3 h-3 rounded-full ring-4 ring-bokka-surface-2',
+                                  ag.status === 'CONFIRMADO'
+                                    ? 'bg-bokka-success'
+                                    : ag.status === 'EM_ATENDIMENTO'
+                                      ? 'bg-bokka-tone-5-ink'
+                                      : ag.status === 'CANCELADO'
+                                        ? 'bg-bokka-danger'
+                                        : ag.status === 'REALIZADO'
+                                          ? 'bg-bokka-ink-3'
+                                          : 'bg-bokka-primary',
+                                )}
+                              />
+                              {i < arr.length - 1 && (
+                                <div className="w-px flex-1 bg-bokka-border mt-1 mb-1" style={{ minHeight: '32px' }} />
                               )}
-                            />
-                            {i < arr.length - 1 && (
-                              <div className="w-px flex-1 bg-bokka-border mt-1 mb-1" style={{ minHeight: '32px' }} />
-                            )}
-                          </div>
-                          <div className="min-w-0 pb-2">
-                            <p className="text-xs text-bokka-ink-3 tabular-nums font-medium">
-                              {formatDate(ag.dataHoraInicio)} · {formatTime(ag.dataHoraInicio)}
-                            </p>
-                            <p className="text-sm font-semibold text-bokka-ink truncate mt-0.5">
-                              {ag.observacoes || 'Consulta agendada'}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </div>
+                            </div>
+                            <div className="min-w-0 pb-2">
+                              <p className="text-xs text-bokka-ink-3 tabular-nums font-medium">
+                                {formatDate(ag.dataHoraInicio)} · {formatTime(ag.dataHoraInicio)}
+                              </p>
+                              <p className="text-sm font-semibold text-bokka-ink truncate mt-0.5">
+                                {ag.observacoes || 'Consulta agendada'}
+                              </p>
+                            </div>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               <div
-                className="rounded-2xl p-5 text-white relative overflow-hidden md:col-span-2 xl:col-span-1"
+                className={cn(
+                  'rounded-2xl p-5 text-white relative overflow-hidden',
+                  canAgendamentos && 'md:col-span-2 xl:col-span-1',
+                )}
                 style={{
                   background: 'var(--grad-clinico)',
                 }}
@@ -317,7 +327,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                     <p className="text-base font-bold mt-1 truncate">
                       {(dentista.especialidades ?? []).length > 0
                         ? espLabel[dentista.especialidades![0]] ?? dentista.especialidades![0]
-                        : 'Clinico Geral'}
+                        : 'Clínico geral'}
                     </p>
                   </div>
                   <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
@@ -328,14 +338,16 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                   {dentista.cro ? formatCro(dentista.cro) : '•••• ••••'}
                 </p>
                 <div className="flex justify-between items-end mt-6">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                      Atendimentos
-                    </p>
-                    <p className="text-sm font-semibold mt-0.5 tabular-nums">
-                      {stats.realizados} realizados
-                    </p>
-                  </div>
+                  {canAgendamentos && (
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
+                        Atendimentos
+                      </p>
+                      <p className="text-sm font-semibold mt-0.5 tabular-nums">
+                        {stats.realizados} realizados
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
                       Status

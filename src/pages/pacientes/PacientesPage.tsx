@@ -86,7 +86,7 @@ export const PacientesPage = () => {
       setFormOpen(true);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao carregar paciente',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o paciente. Tente de novo.',
       );
     }
   };
@@ -97,10 +97,10 @@ export const PacientesPage = () => {
     const payload = sanitizeEnderecoPayload(paciente);
     if (formInitial?.id) {
       await atualizarM.mutateAsync({ id: formInitial.id, paciente: payload });
-      bokkaToast.success(`${paciente.nomeCompleto} atualizada.`);
+      bokkaToast.success(`Cadastro de ${paciente.nomeCompleto} atualizado.`);
     } else {
       await criarM.mutateAsync(payload);
-      bokkaToast.success(`${paciente.nomeCompleto} cadastrada.`);
+      bokkaToast.success(`Paciente cadastrado: ${paciente.nomeCompleto}.`);
     }
     setFormOpen(false);
   };
@@ -111,22 +111,22 @@ export const PacientesPage = () => {
     try {
       await inativarM.mutateAsync(alvo.id);
       setConfirmar(null);
-      bokkaToast.info(`${alvo.nomeCompleto} foi inativada.`, {
+      bokkaToast.info(`Cadastro de ${alvo.nomeCompleto} inativado.`, {
         actionLabel: 'Desfazer',
         onAction: async () => {
           try {
             await reativarM.mutateAsync(alvo.id);
-            bokkaToast.success(`${alvo.nomeCompleto} reativada.`);
+            bokkaToast.success(`Cadastro de ${alvo.nomeCompleto} reativado.`);
           } catch (err) {
             bokkaToast.error(
-              err instanceof ApiError ? err.friendlyMessage() : 'Erro ao reativar',
+              err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o paciente. Tente de novo.',
             );
           }
         },
       });
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao inativar paciente',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o paciente. Tente de novo.',
       );
     }
   };
@@ -162,7 +162,7 @@ export const PacientesPage = () => {
           <div className="px-4 py-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft border-b border-bokka-danger/20">
             {listQuery.error instanceof ApiError
               ? listQuery.error.friendlyMessage()
-              : 'Erro ao carregar pacientes'}
+              : 'Não foi possível carregar os pacientes. Tente de novo.'}
           </div>
         )}
 
@@ -179,7 +179,7 @@ export const PacientesPage = () => {
             description={
               buscaDebounced
                 ? 'Tente outro termo de busca.'
-                : 'Comece adicionando o primeiro paciente da clínica.'
+                : 'Cadastre o primeiro paciente da sua clínica.'
             }
             action={
               !buscaDebounced && (

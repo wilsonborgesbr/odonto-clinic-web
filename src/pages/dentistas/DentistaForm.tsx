@@ -181,7 +181,7 @@ export const DentistaForm = ({ initial, photoKey, onSubmit, onCancel }: Dentista
           <div>
             <p className="text-sm font-semibold text-bokka-ink">Foto de perfil</p>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
-              {pendingPhoto ? 'Nova foto selecionada — será salva ao confirmar.' : 'Clique no avatar para alterar.'}
+              {pendingPhoto ? 'Nova foto selecionada. Ela será salva junto com o cadastro.' : 'Clique na foto para trocar.'}
             </p>
             {pendingPhoto && (
               <button
@@ -228,7 +228,7 @@ export const DentistaForm = ({ initial, photoKey, onSubmit, onCancel }: Dentista
 
           {/* CRO: UF + número + ano opcional (padrão dos sistemas brasileiros) */}
           <Select
-            label="CRO — UF"
+            label="UF do CRO"
             required
             value={croUf}
             onChange={(e) => setCroUf(e.target.value)}

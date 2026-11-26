@@ -24,7 +24,7 @@ export const EmailNaoConfirmadoBanner = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const ehDono = user?.role === 'PROPRIETARIO';
-  const meQ = useUsuarioMe({ enabled: ehDono });
+  const meQ = useUsuarioMe({ enabled: ehDono, auxiliar: true });
   const reenviarM = useReenviarConfirmacao();
   const [dispensado, setDispensado] = useState(jaDispensado);
   const [reenviadoEm, setReenviadoEm] = useState<number | null>(null);

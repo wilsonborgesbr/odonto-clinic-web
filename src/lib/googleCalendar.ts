@@ -11,18 +11,18 @@ export const ESCOPO: Record<EscopoGoogleCalendar, { titulo: string; descricao: s
   SOMENTE_PROPRIO: {
     titulo: 'Minha agenda de profissional',
     descricao:
-      'Só as consultas do dentista vinculado ao seu usuário, na sua agenda do Google. Exige um usuário vinculado a um dentista ativo.',
+      'Só as consultas do dentista vinculado ao seu usuário, na sua agenda do Google. Seu usuário precisa estar ligado a um dentista ativo.',
   },
   TODOS_DA_CLINICA: {
     titulo: 'Agenda completa da clínica',
     descricao:
-      'Todas as consultas da clínica, na sua agenda do Google. Não precisa ser dentista — serve pra quem organiza a agenda de todo mundo (ex: recepção). Só o proprietário ou sócio escolhe quem recebe esse acesso.',
+      'Todas as consultas da clínica, na sua agenda do Google. Não precisa ser dentista. Para quem organiza a agenda de todos, como a recepção. Só o proprietário ou sócio escolhe quem recebe esse acesso.',
   },
 };
 
 /** Mensagem do card de Configurações quando `podeConectar` é false (SEM_PERMISSAO e JA_CONECTADO têm tratamento próprio). */
 export const MENSAGEM_BLOQUEIO: Record<Exclude<MotivoBloqueioGoogle, 'SEM_PERMISSAO'>, string> = {
-  SEM_DENTISTA_VINCULADO: 'Peça ao proprietário para liberar "Todos os agendamentos da clínica" para você.',
+  SEM_DENTISTA_VINCULADO: 'Peça ao proprietário para liberar "Agenda completa da clínica" para você.',
   DENTISTA_INATIVO: 'O cadastro do dentista vinculado a você está inativo. Fale com o proprietário.',
   JA_CONECTADO: 'Já existe uma conexão ativa para o seu usuário.',
 };
@@ -36,7 +36,7 @@ export const SYNC_STATUS: Record<
     curto: 'Sincronizando',
     tom: 'success',
     explicacao:
-      'As consultas da Bokka estão sendo enviadas ao Google. Mudanças de horário feitas no Google chegam sozinhas à Bokka.',
+      'As consultas do Bokka estão sendo enviadas ao Google. Mudanças de horário feitas no Google chegam sozinhas ao Bokka.',
   },
   PAUSADO_PELO_DONO: {
     rotulo: 'Pausado pelo proprietário',
@@ -50,14 +50,14 @@ export const SYNC_STATUS: Record<
     curto: 'Revogado',
     tom: 'danger',
     explicacao:
-      'O acesso da Bokka foi removido na conta Google. Desconecte e conecte de novo para voltar a sincronizar. Como a Bokka perdeu o acesso, os eventos que ela já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
+      'O acesso do Bokka foi removido na conta Google. Desconecte e conecte de novo para voltar a sincronizar. Como o Bokka perdeu o acesso, os eventos que ele já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
   },
   ERRO_AUTENTICACAO: {
-    rotulo: 'Erro de autenticação',
+    rotulo: 'Conexão recusada pelo Google',
     curto: 'Erro de acesso',
     tom: 'danger',
     explicacao:
-      'O Google recusou a autenticação desta conexão. Desconecte e conecte de novo; se repetir, avise o suporte.',
+      'O Google recusou esta conexão. Desconecte e conecte de novo; se repetir, avise o suporte.',
   },
 };
 
@@ -69,13 +69,13 @@ export const explicacaoSync = (conexao: ConexaoGoogleCalendar, paraOutraPessoa =
   const st = SYNC_STATUS[conexao.syncStatus] ?? SYNC_STATUS.ERRO_AUTENTICACAO;
   if (conexao.syncStatus !== 'ATIVO' || conexao.webhookAtivo) return st.explicacao;
   return paraOutraPessoa
-    ? 'As consultas da Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam à Bokka.'
-    : 'As consultas da Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam à Bokka. Use "Sincronizar agora" para buscar as mudanças ou desconecte e conecte de novo.';
+    ? 'As consultas do Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam ao Bokka.'
+    : 'As consultas do Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam ao Bokka. Use "Sincronizar agora" para buscar as mudanças ou desconecte e conecte de novo.';
 };
 
 export const ATUALIZACAO_AUTOMATICA = {
-  ativa: 'Ativa. Mudanças de horário feitas no Google chegam sozinhas à Bokka.',
-  desligada: 'Desligada. O que você mudar no Google não chega à Bokka.',
+  ativa: 'Ativa. Mudanças de horário feitas no Google chegam sozinhas ao Bokka.',
+  desligada: 'Desligada. O que você mudar no Google não chega ao Bokka.',
 } as const;
 
 const doisDigitos = (n: number) => String(n).padStart(2, '0');
@@ -112,7 +112,7 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
     case 'acesso_negado':
       return {
         tom: 'warning',
-        texto: 'Você não autorizou o acesso ao Google Calendar. Para conectar, aceite as permissões pedidas pelo Google.',
+        texto: 'Você não autorizou o acesso ao Google Agenda. Para conectar, aceite as permissões pedidas pelo Google.',
       };
     case 'estado_invalido':
     case 'codigo_ausente':
@@ -136,7 +136,7 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
       return {
         tom: 'error',
         texto:
-          'O Google não liberou todas as permissões necessárias. Marque todas as opções na tela do Google; se não aparecer, remova o acesso da Bokka em myaccount.google.com/permissions e tente de novo.',
+          'O Google não liberou todas as permissões necessárias. Marque todas as opções na tela do Google; se não aparecer, remova o acesso do Bokka em myaccount.google.com/permissions e tente de novo.',
       };
     case 'falha_google':
       return { tom: 'error', texto: 'O Google não respondeu como esperado. Tente novamente em alguns minutos.' };
@@ -146,7 +146,7 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
     case 'erro_interno':
       return { tom: 'error', texto: 'Não foi possível concluir a conexão. Tente novamente; se repetir, avise o suporte.' };
     default:
-      return { tom: 'error', texto: 'Não foi possível conectar ao Google Calendar. Tente novamente.' };
+      return { tom: 'error', texto: 'Não foi possível conectar ao Google Agenda. Tente novamente.' };
   }
 };
 

@@ -64,7 +64,7 @@ const ItemLinha = ({ item }: { item: PendenciaItem }) => {
               <span className="break-all rounded bg-bokka-danger-soft px-1.5 py-0.5 font-mono text-bokka-danger-ink">
                 {c.valor?.trim() ? c.valor : 'vazio'}
               </span>{' '}
-              <span className="text-bokka-ink-3">— {c.motivo}</span>
+              <span className="text-bokka-ink-3">· {c.motivo}</span>
             </li>
           ))}
         </ul>
@@ -99,7 +99,7 @@ export const PendenciasPage = () => {
           {q.isLoading
             ? 'Carregando...'
             : total > 0
-              ? `${total} ${total === 1 ? 'cadastro tem' : 'cadastros têm'} dados inválidos (CPF, CNPJ, CRO, telefone ou CEP). Nada é bloqueado, mas vale corrigir.`
+              ? `${total} ${total === 1 ? 'cadastro tem' : 'cadastros têm'} dados para conferir (CPF, CNPJ, CRO, telefone ou CEP). Você pode continuar usando o sistema normalmente.`
               : 'Dados de documentos e contatos dos cadastros.'}
         </p>
       </div>

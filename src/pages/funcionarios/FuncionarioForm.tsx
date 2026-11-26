@@ -59,7 +59,7 @@ const cargoOptions: { value: CargoFuncionarioEnum; label: string }[] = [
   { value: 'TECNICO_RADIOLOGIA', label: 'Técnico em Radiologia' },
   { value: 'AUXILIAR_ADMINISTRATIVO', label: 'Auxiliar Administrativo' },
   { value: 'ADMINISTRATIVO', label: 'Administrativo' },
-  { value: 'SOCIO', label: 'Sócio(a) — controle equivalente ao proprietário' },
+  { value: 'SOCIO', label: 'Sócio(a)' },
   { value: 'COORDENADOR_CLINICO', label: 'Coordenador(a) Clínico(a)' },
   { value: 'GERENTE', label: 'Gerente' },
   { value: 'FINANCEIRO', label: 'Financeiro' },
@@ -140,7 +140,7 @@ export const FuncionarioForm = ({ initial, photoKey, onSubmit, onCancel }: Funci
           <div>
             <p className="text-sm font-semibold text-bokka-ink">Foto de perfil</p>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
-              {pendingPhoto ? 'Nova foto selecionada — será salva ao confirmar.' : 'Clique no avatar para alterar.'}
+              {pendingPhoto ? 'Nova foto selecionada. Ela será salva junto com o cadastro.' : 'Clique na foto para trocar.'}
             </p>
             {pendingPhoto && (
               <button

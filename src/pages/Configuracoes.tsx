@@ -2,22 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Settings,
   Bell,
-  Palette,
-  Webhook,
   Calendar,
   Wallet,
   CreditCard,
-  Building2,
-  Link2,
-  Info,
-  ArrowUpRight,
-  Check,
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Field';
 import { bokkaToast } from '../components/ui/Toast';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { useAuth } from '../context/AuthContext';
@@ -30,8 +20,6 @@ type Prefs = {
   notifyAgendamentos: boolean;
   notifyEstoqueBaixo: boolean;
   notifyDespesas: boolean;
-  compactDensity: boolean;
-  weekStartMonday: boolean;
 };
 
 const DEFAULTS: Prefs = {
@@ -39,24 +27,9 @@ const DEFAULTS: Prefs = {
   notifyAgendamentos: true,
   notifyEstoqueBaixo: true,
   notifyDespesas: true,
-  compactDensity: false,
-  weekStartMonday: true,
 };
 
 const PREFS_KEY = 'bokka:preferences';
-const WEBHOOKS_KEY = 'bokka:webhooks';
-
-type Webhooks = {
-  asaasApiKey: string;
-  infinityPayApiKey: string;
-  genericWebhookUrl: string;
-};
-
-const EMPTY_WEBHOOKS: Webhooks = {
-  asaasApiKey: '',
-  infinityPayApiKey: '',
-  genericWebhookUrl: '',
-};
 
 const readPrefs = (): Prefs => {
   try {
@@ -68,19 +41,6 @@ const readPrefs = (): Prefs => {
   }
 };
 
-const readWebhooks = (): Webhooks => {
-  try {
-    const raw = localStorage.getItem(WEBHOOKS_KEY);
-    if (!raw) return EMPTY_WEBHOOKS;
-    // googleCalendarUrl é de antes da integração real: descarta o campo antigo guardado no navegador.
-    const { googleCalendarUrl: _antigo, ...resto } = JSON.parse(raw) as Partial<Webhooks> & { googleCalendarUrl?: string };
-    void _antigo;
-    return { ...EMPTY_WEBHOOKS, ...resto };
-  } catch {
-    return EMPTY_WEBHOOKS;
-  }
-};
-
 export const Configuracoes = () => {
   const { hasPermissao } = useAuth();
   const canFinanceiro = hasPermissao('AUDITORIA_FINANCEIRA');
@@ -88,17 +48,11 @@ export const Configuracoes = () => {
   const canEstoque = hasPermissao('ESTOQUE');
 
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
-  const [webhooks, setWebhooks] = useState<Webhooks>(readWebhooks);
   useRetornoGoogleCalendar();
 
   useEffect(() => {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   }, [prefs]);
-
-  const salvarWebhooks = () => {
-    localStorage.setItem(WEBHOOKS_KEY, JSON.stringify(webhooks));
-    bokkaToast.success('Configurações de integração salvas localmente.');
-  };
 
   const togglePref = <K extends keyof Prefs>(k: K) =>
     setPrefs((prev) => ({ ...prev, [k]: !prev[k] }));
@@ -108,7 +62,7 @@ export const Configuracoes = () => {
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Personalize o comportamento do sistema e conecte a Bokka com serviços externos.
+          Escolha suas notificações e conecte sua agenda do Google.
         </p>
       </div>
 
@@ -133,7 +87,7 @@ export const Configuracoes = () => {
             <ToggleRow
               icon={<Calendar className="w-4 h-4" strokeWidth={1.75} />}
               title="Novos agendamentos"
-              description="Consultas criadas ou alteradas."
+              description="Consultas marcadas na agenda."
               enabled={prefs.notifyAgendamentos}
               onToggle={() => togglePref('notifyAgendamentos')}
             />
@@ -160,141 +114,8 @@ export const Configuracoes = () => {
       </Card>
       )}
 
-      {/* ============ Aparência ============ */}
-      <Card>
-        <CardHeader
-          title="Aparência e comportamento"
-          subtitle="Ajustes visuais e de fluxo aplicados na sua sessão."
-        />
-        <ul className="divide-y divide-bokka-border -mx-5 -my-1">
-          <ToggleRow
-            icon={<Palette className="w-4 h-4" strokeWidth={1.75} />}
-            title="Densidade compacta"
-            description="Reduz espaçamentos em tabelas e listas — ainda em preparação."
-            enabled={prefs.compactDensity}
-            onToggle={() => togglePref('compactDensity')}
-          />
-          <ToggleRow
-            icon={<Calendar className="w-4 h-4" strokeWidth={1.75} />}
-            title="Semana começa na segunda"
-            description="Calendários mostram segunda como primeiro dia."
-            enabled={prefs.weekStartMonday}
-            onToggle={() => togglePref('weekStartMonday')}
-          />
-        </ul>
-      </Card>
-
       {/* ============ Google Calendar (integração real) ============ */}
       <GoogleCalendarCard />
-
-      {/* ============ Integrações / Webhooks ============ */}
-      <Card>
-        <CardHeader
-          title="Integrações & Webhooks"
-          subtitle="Conecte a Bokka a serviços externos. Chaves ficam apenas no seu navegador até a integração ser ativada."
-          action={
-            <Button size="sm" onClick={salvarWebhooks}>
-              Salvar
-            </Button>
-          }
-        />
-
-        <div className="bg-bokka-primary-soft/60 border border-bokka-primary/15 rounded-xl p-4 mb-5 flex gap-3">
-          <span className="w-8 h-8 rounded-lg bg-bokka-primary text-white flex items-center justify-center shrink-0">
-            <Info className="w-4 h-4" strokeWidth={2} />
-          </span>
-          <div className="text-sm text-bokka-ink-2 leading-relaxed">
-            Essas conexões ainda não estão ativas — os campos ficam prontos para você guardar suas chaves.
-            A ativação real acontece quando implementarmos o endpoint no backend (roadmap na próxima leva).
-            Nada é enviado a servidores externos por enquanto.
-          </div>
-        </div>
-
-        <div className="space-y-5">
-          <IntegrationRow
-            icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
-            title="Asaas"
-            description="Geração de cobranças (Pix, boleto, cartão) e conciliação automática das Contas a Receber."
-            tag="Financeiro"
-            tone="success"
-            docsHref="https://docs.asaas.com/"
-          >
-            <Input
-              label="API Key Asaas"
-              type="password"
-              placeholder="$aact_..."
-              value={webhooks.asaasApiKey}
-              onChange={(e) => setWebhooks((w) => ({ ...w, asaasApiKey: e.target.value }))}
-              hint="Ambiente sandbox recomendado para testes. Endpoint: https://sandbox.asaas.com/api/v3"
-            />
-          </IntegrationRow>
-
-          <IntegrationRow
-            icon={<CreditCard className="w-5 h-5" strokeWidth={1.75} />}
-            title="InfinitePay / Cielo LIO"
-            description="Recebe eventos de vendas na maquininha e lança automaticamente na Auditoria."
-            tag="Financeiro"
-            tone="success"
-            docsHref="https://developers.infinitepay.io/"
-          >
-            <Input
-              label="Token da conta InfinitePay"
-              type="password"
-              placeholder="ipk_live_..."
-              value={webhooks.infinityPayApiKey}
-              onChange={(e) =>
-                setWebhooks((w) => ({ ...w, infinityPayApiKey: e.target.value }))
-              }
-              hint="Também aceita eventos via webhook: POST /webhooks/infinity-pay (a implementar)."
-            />
-          </IntegrationRow>
-
-          <IntegrationRow
-            icon={<Webhook className="w-5 h-5" strokeWidth={1.75} />}
-            title="Webhook genérico (n8n, Zapier, Make)"
-            description="Recebe uma cópia de todos os eventos internos para orquestração externa."
-            tag="Automação"
-            tone="neutral"
-            docsHref="https://webhook.site/"
-          >
-            <Input
-              label="URL do webhook de saída"
-              placeholder="https://hooks.example.com/bokka-events"
-              value={webhooks.genericWebhookUrl}
-              onChange={(e) =>
-                setWebhooks((w) => ({ ...w, genericWebhookUrl: e.target.value }))
-              }
-              hint="Cada evento (pagamento, agendamento) enviará um POST JSON assinado com HMAC-SHA256."
-            />
-          </IntegrationRow>
-        </div>
-      </Card>
-
-      {/* ============ Ambiente ============ */}
-      <Card>
-        <CardHeader
-          title="Ambiente"
-          subtitle="Informações da instalação atual do sistema."
-        />
-        <ul className="space-y-3 text-sm">
-          <EnvRow
-            icon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
-            label="Consultório"
-            value="Bokka · instância padrão"
-          />
-          <EnvRow
-            icon={<Link2 className="w-4 h-4" strokeWidth={1.75} />}
-            label="Backend"
-            value={import.meta.env.VITE_API_URL ?? 'http://localhost:8080'}
-            mono
-          />
-          <EnvRow
-            icon={<Settings className="w-4 h-4" strokeWidth={1.75} />}
-            label="Versão do frontend"
-            value="Bokka Web 0.1.0"
-          />
-        </ul>
-      </Card>
     </div>
   );
 };
@@ -313,7 +134,7 @@ const useRetornoGoogleCalendar = () => {
     if (!resultado || tratado.current) return;
     tratado.current = true;
     if (resultado === 'conectado') {
-      bokkaToast.success('Google Calendar conectado.');
+      bokkaToast.success('Google Agenda conectado.');
     } else {
       const m = mensagemRetornoGoogle(params.get('motivo'));
       if (m.tom === 'warning') bokkaToast.warning(m.texto, { duration: 9000 });
@@ -367,95 +188,5 @@ const ToggleRow = ({
         )}
       />
     </button>
-  </li>
-);
-
-const IntegrationRow = ({
-  icon,
-  title,
-  description,
-  tag,
-  tone,
-  docsHref,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  tag: string;
-  tone: 'primary' | 'success' | 'neutral';
-  docsHref: string;
-  children: React.ReactNode;
-}) => {
-  const tagClass = {
-    primary: 'bg-bokka-primary-soft text-bokka-primary-text',
-    success: 'bg-bokka-success-soft text-bokka-success-ink',
-    neutral: 'bg-bokka-surface-3 text-bokka-ink-2',
-  }[tone];
-
-  return (
-    <div className="rounded-2xl border border-bokka-border bg-bokka-surface-2/60 p-5">
-      <div className="flex items-start gap-4 mb-3">
-        <span className="w-11 h-11 rounded-xl bg-bokka-surface border border-bokka-border text-bokka-primary-text flex items-center justify-center shrink-0">
-          {icon}
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-semibold text-bokka-ink">{title}</h3>
-            <span className={cn('text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full', tagClass)}>
-              {tag}
-            </span>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-bokka-warning-soft text-bokka-warning-ink">
-              A ativar
-            </span>
-          </div>
-          <p className="text-xs text-bokka-ink-3 mt-1">{description}</p>
-        </div>
-        <a
-          href={docsHref}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover inline-flex items-center gap-1 shrink-0"
-        >
-          Docs
-          <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
-        </a>
-      </div>
-      {children}
-    </div>
-  );
-};
-
-const EnvRow = ({
-  icon,
-  label,
-  value,
-  mono,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  mono?: boolean;
-}) => (
-  <li className="flex items-center gap-3">
-    <span className="w-8 h-8 rounded-lg bg-bokka-surface-3 text-bokka-ink-2 flex items-center justify-center shrink-0">
-      {icon}
-    </span>
-    <div className="flex-1 min-w-0">
-      <p className="text-[11px] uppercase font-semibold text-bokka-ink-3 tracking-wider">
-        {label}
-      </p>
-      <p
-        className={cn(
-          'text-sm font-semibold text-bokka-ink truncate mt-0.5',
-          mono && 'font-mono text-xs',
-        )}
-      >
-        {value}
-      </p>
-    </div>
-    <span className="text-bokka-success shrink-0" title="Ativo">
-      <Check className="w-4 h-4" strokeWidth={2} />
-    </span>
   </li>
 );

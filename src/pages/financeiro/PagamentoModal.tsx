@@ -65,7 +65,7 @@ export const PagamentoModal = ({ conta, onClose, onSubmit }: PagamentoModalProps
             loading={submitting}
             disabled={!conta}
           >
-            Registrar
+            Registrar pagamento
           </Button>
         </>
       }

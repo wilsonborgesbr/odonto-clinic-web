@@ -86,7 +86,7 @@ export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCa
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-bokka-ink">Fluxo de caixa</h2>
-          <p className="mt-0.5 text-xs text-bokka-ink-3">Últimos 6 meses · receitas, despesas e lucro líquido</p>
+          <p className="mt-0.5 text-xs text-bokka-ink-3">Últimos 6 meses · receitas, despesas e lucro</p>
         </div>
         <MenuExportar
           contexto={contexto}
@@ -113,7 +113,7 @@ export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCa
         <dl className="mt-4 divide-y divide-bokka-border @[520px]:grid @[520px]:grid-cols-3 @[520px]:gap-x-8 @[520px]:divide-y-0">
           <ItemTotal cor="bg-(--positive)" rotulo="Receita" valor={valor(totais.receita)} carregando={loading} />
           <ItemTotal cor="bg-(--negative)" rotulo="Despesa" valor={valor(totais.despesa)} carregando={loading} />
-          <ItemTotal cor="bg-(--profit)" rotulo="Lucro líquido" valor={valor(totais.lucro)} carregando={loading} />
+          <ItemTotal cor="bg-(--profit)" rotulo="Lucro" valor={valor(totais.lucro)} carregando={loading} />
         </dl>
       )}
 
@@ -161,7 +161,7 @@ export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCa
                 <th scope="col">Mês</th>
                 <th scope="col">Receita</th>
                 <th scope="col">Despesa</th>
-                <th scope="col">Lucro líquido</th>
+                <th scope="col">Lucro</th>
               </tr>
             </thead>
             <tbody>

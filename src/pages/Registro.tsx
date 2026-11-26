@@ -34,7 +34,7 @@ export const Registro = () => {
         adminEmail: normalizeEmail(adminEmail),
         adminPassword,
       });
-      bokkaToast.success('Conta criada! Você tem acesso total como responsável.');
+      bokkaToast.success('Conta criada. Boas-vindas ao Bokka!');
       navigate('/', { replace: true });
     } catch (err) {
       applyApiError(err, {
@@ -58,7 +58,7 @@ export const Registro = () => {
           </h1>
           <p className="text-sm text-bokka-ink-3 mt-1 text-center max-w-xs">
             Para clínicas, consultórios e dentistas autônomos. Você terá acesso total e poderá
-            adicionar outros usuários depois em Configurações.
+            criar o acesso da equipe depois, em Usuários e permissões.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export const Registro = () => {
                 value={clinicaCodigo}
                 onChange={(e) => setClinicaCodigo(e.target.value)}
                 placeholder="minhaclinica"
-                hint="Identificador único usado no login. 4–40 caracteres, minúsculas e números."
+                hint="Sua equipe usa este código para entrar no sistema. De 4 a 40 letras minúsculas e números."
                 leadingIcon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
                 error={fieldErrors.clinicaCodigo}
                 minLength={4}
@@ -111,7 +111,7 @@ export const Registro = () => {
                 autoComplete="name"
                 value={adminNome}
                 onChange={(e) => setAdminNome(e.target.value)}
-                placeholder="Dra. Tainah Borges"
+                placeholder="Ex.: Ana Souza"
                 leadingIcon={<User className="w-4 h-4" strokeWidth={1.75} />}
                 error={fieldErrors.adminNome}
               />
@@ -144,6 +144,28 @@ export const Registro = () => {
           <Button type="submit" loading={loading} fullWidth size="lg">
             Criar minha conta
           </Button>
+
+          <p className="text-xs text-bokka-ink-3 text-center leading-relaxed">
+            Ao criar a conta, você concorda com os{' '}
+            <Link
+              to="/termos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-bokka-primary-text font-semibold hover:text-bokka-primary-text-hover"
+            >
+              Termos de Serviço
+            </Link>{' '}
+            e a{' '}
+            <Link
+              to="/privacidade"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-bokka-primary-text font-semibold hover:text-bokka-primary-text-hover"
+            >
+              Política de Privacidade
+            </Link>
+            .
+          </p>
 
           <p className="text-sm text-bokka-ink-3 text-center">
             Já tem conta?{' '}

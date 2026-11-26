@@ -109,7 +109,7 @@ export const Avatar = ({
       setPhoto(photoKey, uri);
       bokkaToast.success('Foto atualizada.');
     } catch (err) {
-      bokkaToast.error(err instanceof Error ? err.message : 'Erro ao processar imagem');
+      bokkaToast.error(err instanceof Error ? err.message : 'Não foi possível usar esta imagem. Tente outra.');
     } finally {
       setUploading(false);
     }

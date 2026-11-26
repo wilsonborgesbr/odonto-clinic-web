@@ -20,7 +20,7 @@ export const ConfirmarEmail = () => {
       size="lg"
       onClick={() => navigate(isAuthenticated ? '/' : '/login', { replace: true })}
     >
-      Acessar meu painel
+      {isAuthenticated ? 'Ir para o Início' : 'Entrar'}
     </Button>
   );
 
@@ -77,7 +77,7 @@ export const ConfirmarEmail = () => {
           </Button>
         }
       >
-        Entre no Bokka e use o aviso no topo do painel para pedir um novo link de confirmação.
+        Entre no Bokka e use o aviso no topo da tela para pedir um novo link de confirmação.
       </PainelEstado>
     </AuthShell>
   );

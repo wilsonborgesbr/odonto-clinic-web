@@ -270,7 +270,7 @@ export const condicaoLabel = (c: CondicaoDenteEnum): string => {
     case 'RESTAURACAO_SATISFATORIA':   return 'Restauração satisfatória';
     case 'RESTAURACAO_INSATISFATORIA': return 'Restauração insatisfatória';
     case 'AUSENTE':                    return 'Ausente';
-    case 'ENDODONTIA':                 return 'Endodontia';
+    case 'ENDODONTIA':                 return 'Canal (endodontia)';
     case 'PROTESE_FIXA':               return 'Prótese fixa';
     case 'PROTESE_REMOVIVEL':          return 'Prótese removível';
     case 'IMPLANTE':                   return 'Implante';
@@ -284,7 +284,7 @@ export const condicaoLabel = (c: CondicaoDenteEnum): string => {
     case 'RESTAURADO':    return 'Restauração satisfatória';
     case 'COROA':         return 'Prótese fixa';
     case 'FRATURADO':     return 'Fratura';
-    case 'EM_TRATAMENTO': return 'Endodontia';
+    case 'EM_TRATAMENTO': return 'Canal (endodontia)';
     case 'EXTRAIR':       return 'Extração indicada';
     default:              return c;
   }

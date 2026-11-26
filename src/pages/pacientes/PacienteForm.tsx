@@ -207,7 +207,7 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
           <div>
             <p className="text-sm font-semibold text-bokka-ink">Foto de perfil</p>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
-              {pendingPhoto ? 'Nova foto selecionada — será salva ao confirmar.' : 'Clique no avatar para alterar.'}
+              {pendingPhoto ? 'Nova foto selecionada. Ela será salva junto com o cadastro.' : 'Clique na foto para trocar.'}
             </p>
             {pendingPhoto && (
               <button

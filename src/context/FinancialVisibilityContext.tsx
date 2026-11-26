@@ -42,7 +42,7 @@ export const FinancialVisibilityProvider = ({ children }: { children: ReactNode 
   // /api/usuarios/me (fonte de verdade, por usuário) ainda não respondeu.
   const [visible, setVisible] = useState<boolean>(readStored);
 
-  const { data: usuarioMe } = useUsuarioMe({ enabled: isAuthenticated });
+  const { data: usuarioMe } = useUsuarioMe({ enabled: isAuthenticated, auxiliar: true });
   const atualizarPreferencias = useAtualizarPreferenciasUsuario();
 
   // Sincroniza entre abas — clicar no olho numa aba reflete nas outras (cache local).
@@ -85,7 +85,7 @@ export const FinancialVisibilityProvider = ({ children }: { children: ReactNode 
     );
   }, [visible, atualizarPreferencias]);
 
-  // O cache do React Query sobrevive ao logout: só vale o /me do mesmo usuário da sessão atual
+  // Só vale o /me do mesmo usuário da sessão atual (o cache já é limpo no login e no logout; esta é a segunda barreira)
   const pronto = !!usuarioMe && (!user?.id || usuarioMe.id === user.id);
 
   const value = useMemo<FinancialVisibilityContextType>(

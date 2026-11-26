@@ -50,53 +50,8 @@ import {
   validateEmail,
   validatePhone,
 } from '../../lib/utils';
+import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import type { Convenio, NomeProcedimentoEnum, Endereco } from '../../types';
-
-const procLabel: Record<NomeProcedimentoEnum, string> = {
-  RESTAURACAO_RESINA: 'Restauração em Resina',
-  RESTAURACAO_AMALGAMA: 'Restauração em Amálgama',
-  INLAY: 'Inlay',
-  ONLAY: 'Onlay',
-  FACETA_PORCELANA: 'Faceta de Porcelana',
-  FACETA_RESINA: 'Faceta de Resina',
-  TRATAMENTO_CANAL_UNIRRADICULAR: 'Canal Unirradicular',
-  TRATAMENTO_CANAL_BIRRADICULAR: 'Canal Birradicular',
-  TRATAMENTO_CANAL_MULTIRRADICULAR: 'Canal Multirradicular',
-  RETRATAMENTO_CANAL: 'Retratamento de Canal',
-  PROFILAXIA: 'Profilaxia',
-  RASPAGEM_SUPRAGENGIVAL: 'Raspagem Supragengival',
-  RASPAGEM_SUBGENGIVAL: 'Raspagem Subgengival',
-  GENGIVECTOMIA: 'Gengivectomia',
-  ENXERTO_GENGIVAL: 'Enxerto Gengival',
-  EXTRACAO_SIMPLES: 'Extração Simples',
-  EXTRACAO_DENTE_SISO: 'Extração de Siso',
-  CIRURGIA_PERIODONTAL: 'Cirurgia Periodontal',
-  FRENECTOMIA: 'Frenectomia',
-  BIOPSIA: 'Biópsia',
-  INSTALACAO_IMPLANTE: 'Implante',
-  INSTALACAO_PROTESE_SOBRE_IMPLANTE: 'Prótese sobre Implante',
-  ENXERTO_OSSEO: 'Enxerto Ósseo',
-  PROTESE_PARCIAL_REMOVIVEL: 'PPR',
-  PROTESE_TOTAL: 'Prótese Total',
-  COROA_PORCELANA: 'Coroa de Porcelana',
-  COROA_METALICA: 'Coroa Metálica',
-  PONTE_FIXA: 'Ponte Fixa',
-  APARELHO_METALICO: 'Aparelho Metálico',
-  APARELHO_ESTETICO: 'Aparelho Estético',
-  APARELHO_INVISIVEL: 'Aparelho Invisível',
-  MANUTENCAO_ORTODONTICA: 'Manutenção Ortodôntica',
-  CONTENCAO: 'Contenção',
-  SELANTE: 'Selante',
-  FLUORTERAPIA: 'Fluorterapia',
-  COROA_PEDIATRICA: 'Coroa Pediátrica',
-  PULPOTOMIA: 'Pulpotomia',
-  CLAREAMENTO_CASEIRO: 'Clareamento Caseiro',
-  CLAREAMENTO_CONSULTORIO: 'Clareamento Consultório',
-  MICROABRASAO: 'Microabrasão',
-  RADIOGRAFIA_PERIAPICAL: 'Rx Periapical',
-  RADIOGRAFIA_PANORAMICA: 'Rx Panorâmica',
-  TOMOGRAFIA: 'Tomografia',
-};
 
 interface ProcedureGroup {
   label: string;
@@ -299,7 +254,7 @@ const CoberturasPicker = ({
                       className="w-3.5 h-3.5 rounded border-bokka-border-strong text-bokka-primary-text focus:ring-bokka-primary-ring accent-bokka-primary"
                     />
                     <span className="text-sm text-bokka-ink-2">
-                      {procLabel[proc]}
+                      {nomeProcLabel[proc]}
                     </span>
                   </label>
                 ))}
@@ -417,7 +372,7 @@ const ConvenioForm = ({
             error={errors.email}
           />
           <Input
-            label="Website"
+            label="Site"
             value={values.website ?? ''}
             onChange={(e) => set('website', e.target.value)}
             placeholder="https://"
@@ -649,7 +604,7 @@ export const ConveniosPage = () => {
       bokkaToast.error(
         err instanceof ApiError
           ? err.friendlyMessage()
-          : 'Erro ao inativar.',
+          : 'Não foi possível inativar o convênio. Tente de novo.',
       );
     } finally {
       setConfirmar(null);
@@ -664,7 +619,7 @@ export const ConveniosPage = () => {
       bokkaToast.error(
         err instanceof ApiError
           ? err.friendlyMessage()
-          : 'Erro ao reativar.',
+          : 'Não foi possível reativar o convênio. Tente de novo.',
       );
     }
   };
@@ -674,7 +629,7 @@ export const ConveniosPage = () => {
       openEdit(await convenioService.buscarPorId(id));
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao carregar convênio.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o convênio. Tente de novo.',
       );
     }
   };
@@ -719,7 +674,7 @@ export const ConveniosPage = () => {
             Convênios
           </h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Cadastro e gerenciamento dos convênios odontológicos.
+            Convênios que sua clínica atende.
           </p>
         </div>
         <Button
@@ -793,7 +748,7 @@ export const ConveniosPage = () => {
             description={
               search.trim()
                 ? 'Nenhum resultado para essa busca.'
-                : 'Cadastre o primeiro convênio da clínica.'
+                : 'Cadastre o primeiro convênio da sua clínica.'
             }
             action={
               !search.trim() ? (
@@ -868,7 +823,7 @@ export const ConveniosPage = () => {
                     )}
                     {c.dataFimContrato && (
                       <span className="tabular-nums">
-                        Vig. {formatDate(c.dataFimContrato)}
+                        Vigência até {formatDate(c.dataFimContrato)}
                       </span>
                     )}
                   </div>

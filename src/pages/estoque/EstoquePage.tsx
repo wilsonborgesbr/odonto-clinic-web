@@ -22,7 +22,7 @@ import {
 } from '../../services/estoqueService';
 import { useCriarContaPagar } from '../../services/financeiroService';
 import { ApiError } from '../../lib/api';
-import { cn, formatDate, hojeIso } from '../../lib/utils';
+import { cn, formatCurrency, formatDate, hojeIso } from '../../lib/utils';
 import type { Estoque, CategoriaEstoqueEnum } from '../../types';
 
 const allCategorias: CategoriaEstoqueEnum[] = [
@@ -87,9 +87,9 @@ export const EstoquePage = () => {
               status: 'PAGO',
               dataPagamento: hojeIso(),
             });
-            bokkaToast.success(`Item cadastrado. Despesa de R$ ${total.toFixed(2)} lançada na Auditoria.`);
+            bokkaToast.success(`Item cadastrado. Despesa de ${formatCurrency(total)} lançada no Financeiro.`);
           } catch {
-            bokkaToast.success('Item cadastrado. (Falha ao lançar despesa automática)');
+            bokkaToast.warning('Item cadastrado, mas a despesa não foi lançada. Registre no Financeiro.');
           }
         } else {
           bokkaToast.success('Item cadastrado.');
@@ -109,7 +109,7 @@ export const EstoquePage = () => {
       bokkaToast.success('Item excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao excluir.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o item. Tente de novo.',
       );
     } finally {
       setConfirmar(null);
@@ -129,7 +129,7 @@ export const EstoquePage = () => {
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Estoque</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Controle de insumos, materiais e medicamentos.
+            Materiais e medicamentos, com aviso de reposição.
           </p>
         </div>
         <Button
@@ -364,7 +364,7 @@ export const EstoquePage = () => {
         subtitle={
           formInitial?.id
             ? 'Atualize os dados do material.'
-            : 'Preencha os dados para cadastrar um novo insumo.'
+            : 'Preencha os dados do material.'
         }
         size="xl"
       >

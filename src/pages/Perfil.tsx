@@ -12,8 +12,8 @@ import { photoKeys, removePhoto } from '../lib/profilePhotos';
 import type { RoleEnum } from '../types';
 
 const roleLabel: Record<RoleEnum, string> = {
-  PROPRIETARIO: 'Proprietário(a) — controle total',
-  SOCIO: 'Sócio(a) — controle total',
+  PROPRIETARIO: 'Proprietário(a)',
+  SOCIO: 'Sócio(a)',
   ADMINISTRADOR: 'Administrador(a)',
   DENTISTA: 'Dentista',
   RECEPCIONISTA: 'Recepcionista',
@@ -74,7 +74,7 @@ export const Perfil = () => {
       setEditingName(false);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao atualizar o nome.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o nome. Tente de novo.',
       );
     } finally {
       setSavingName(false);
@@ -118,7 +118,7 @@ export const Perfil = () => {
       setEditingEmail(false);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao atualizar o e-mail.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o e-mail. Tente de novo.',
       );
     } finally {
       setSavingEmail(false);
@@ -135,14 +135,14 @@ export const Perfil = () => {
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Meu perfil</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Como proprietária do consultório, você pode trocar sua foto e a de qualquer dentista ou funcionário na ficha dele.
+          Atualize sua foto e seus dados de acesso.
         </p>
       </div>
 
       <Card>
         <CardHeader
           title="Sua foto"
-          subtitle="Aparece na sidebar, no topo e em toda ação sua no sistema."
+          subtitle="Aparece no topo do sistema."
         />
         <div className="flex flex-wrap items-center gap-6">
           <Avatar
@@ -154,8 +154,7 @@ export const Perfil = () => {
           />
           <div className="flex-1 min-w-[240px] space-y-2">
             <p className="text-sm text-bokka-ink-2 leading-relaxed">
-              Clique na foto (ou no ícone de câmera) pra enviar uma nova imagem.
-              A foto é reduzida pra 512px e otimizada automaticamente antes de salvar.
+              Clique na foto para trocar.
             </p>
             <p className="text-xs text-bokka-ink-3">
               Formatos aceitos: JPG, PNG ou WEBP. Tamanho máximo depois de comprimida: 400 KB.
@@ -290,7 +289,7 @@ export const Perfil = () => {
               )}
               {editingEmail && (
                 <p className="text-[11px] text-bokka-warning-ink mt-1.5">
-                  Você continuará logada com este e-mail — o token será renovado.
+                  Você continua conectado e passa a entrar com este e-mail.
                 </p>
               )}
             </div>
@@ -335,7 +334,7 @@ export const Perfil = () => {
         onClose={() => setConfirmLogout(false)}
         onConfirm={logout}
         title="Sair da conta?"
-        message="Você precisará entrar novamente pra continuar."
+        message="Você precisará entrar novamente para continuar."
         confirmLabel="Sair"
         danger
       />

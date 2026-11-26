@@ -27,12 +27,12 @@ import type { Documento, TipoDocumentoEnum } from '../../types';
 
 const tipoLabel: Record<TipoDocumentoEnum, string> = {
   RADIOGRAFIA: 'Radiografia',
-  FOTO_INTRAORAL: 'Foto Intraoral',
-  FOTO_EXTRAORAL: 'Foto Extraoral',
+  FOTO_INTRAORAL: 'Foto intraoral',
+  FOTO_EXTRAORAL: 'Foto extraoral',
   LAUDO: 'Laudo',
   CONTRATO: 'Contrato',
-  ORCAMENTO_ASSINADO: 'Orçamento Assinado',
-  TERMO_CONSENTIMENTO: 'Termo de Consentimento',
+  ORCAMENTO_ASSINADO: 'Orçamento assinado',
+  TERMO_CONSENTIMENTO: 'Termo de consentimento',
   OUTRO: 'Outro',
 };
 
@@ -96,7 +96,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
       bokkaToast.success('Documento excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao excluir.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o documento. Tente de novo.',
       );
     } finally {
       setConfirmar(null);
@@ -119,7 +119,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
             icon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => setFormOpen(true)}
           >
-            Adicionar
+            Adicionar documento
           </Button>
         </div>
 
@@ -134,7 +134,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
               compact
               icon={<FileText className="w-6 h-6" strokeWidth={1.75} />}
               title="Nenhum documento"
-              description="Adicione documentos como radiografias, contratos e laudos."
+              description="Guarde aqui os links de radiografias, contratos e laudos."
             />
           </div>
         ) : (
@@ -216,7 +216,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title="Novo documento"
-        subtitle="Registre um novo arquivo para este paciente."
+        subtitle="Informe o link do arquivo."
         size="lg"
       >
         <DocumentoFormInline
@@ -266,7 +266,7 @@ const DocumentoFormInline = ({
       await onSubmit({ pacienteId, tipo, descricao, urlArquivo });
     } catch (err) {
       setGlobalError(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao salvar.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o documento. Tente de novo.',
       );
     } finally {
       setSubmitting(false);
@@ -294,7 +294,7 @@ const DocumentoFormInline = ({
         placeholder="Ex: Radiografia panorâmica inicial"
       />
       <Input
-        label="URL do arquivo"
+        label="Link do arquivo"
         value={urlArquivo}
         onChange={(e) => setUrlArquivo(e.target.value)}
         placeholder="https://..."
@@ -304,7 +304,7 @@ const DocumentoFormInline = ({
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          Registrar documento
+          Adicionar documento
         </Button>
       </div>
     </form>

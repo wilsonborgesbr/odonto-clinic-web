@@ -326,7 +326,7 @@ export const AuditoriaPage = () => {
       setPagamentoConta(null);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao registrar pagamento.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível registrar o pagamento. Tente de novo.',
       );
     }
   };
@@ -342,10 +342,10 @@ export const AuditoriaPage = () => {
           dataPagamento: hojeIso(),
         },
       });
-      bokkaToast.success('Despesa quitada.');
+      bokkaToast.success('Pagamento da despesa registrado.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao quitar despesa.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível dar baixa na despesa.',
       );
     }
   };
@@ -363,7 +363,7 @@ export const AuditoriaPage = () => {
       setConfirmar(null);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao excluir.',
+        err instanceof ApiError ? err.friendlyMessage() : `Não foi possível excluir a ${confirmar.tipo === 'receber' ? 'receita' : 'despesa'}. Tente de novo.`,
       );
     }
   };
@@ -375,7 +375,7 @@ export const AuditoriaPage = () => {
       {/* ============ Header ============ */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Auditoria Financeira</h1>
+          <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Financeiro</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
             Controle completo do fluxo de caixa da clínica: receitas, despesas e lucratividade.
           </p>
@@ -1227,11 +1227,11 @@ const CaixaHero = ({
         <div>
           <div className="inline-flex items-center gap-2 text-white/70 text-xs font-semibold uppercase tracking-wider">
             <Vault className="w-4 h-4" strokeWidth={2} />
-            Caixa disponível
+            Saldo em caixa
             <VisibilityToggle className="text-white/70 hover:text-white hover:bg-white/15 normal-case tracking-normal" />
           </div>
           <p className="text-white/70 text-sm mt-2 max-w-md">
-            Saldo total em caixa da clínica · soma cumulativa de todas as receitas pagas menos todas as despesas quitadas.
+            Tudo o que já foi recebido menos tudo o que já foi pago.
           </p>
         </div>
         {/* Com os valores ocultos a pílula também some: ela revelaria o sinal do saldo que o número mascarado esconde. */}
@@ -1305,7 +1305,7 @@ const EstoqueIntegracaoCard = ({
         {baixoCount > 0 && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bokka-danger-soft text-bokka-danger-ink font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-bokka-danger" />
-            {baixoCount} em falta
+            {baixoCount} com estoque baixo
           </span>
         )}
       </div>

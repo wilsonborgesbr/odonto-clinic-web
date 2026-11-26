@@ -35,7 +35,7 @@ export const RequirePermission = ({
         <h2 className="text-xl font-bold text-bokka-ink">Sem acesso a esta área</h2>
         <p className="text-sm text-bokka-ink-3 mt-2">
           Seu perfil atual não tem permissão para acessar este módulo. Fale com o proprietário da
-          clínica para ajustar suas permissões em Usuários &amp; Permissões.
+          clínica para ajustar suas permissões em Usuários e permissões.
         </p>
       </div>
     </div>

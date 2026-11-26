@@ -25,13 +25,13 @@ interface NavItem {
 }
 
 interface NavGroup {
-  label: string;
+  /** Sem título quando o grupo tem um item só. */
+  label?: string;
   items: NavItem[];
 }
 
 const groups: NavGroup[] = [
   {
-    label: 'Principal',
     items: [
       { to: '/', label: 'Início', icon: LayoutDashboard, permissao: 'DASHBOARD', end: true },
     ],
@@ -39,24 +39,19 @@ const groups: NavGroup[] = [
   {
     label: 'Clínico',
     items: [
+      { to: '/agenda', label: 'Agenda', icon: CalendarDays, permissao: 'AGENDAMENTOS' },
       { to: '/pacientes', label: 'Pacientes', icon: Users, permissao: 'PACIENTES' },
       { to: '/dentistas', label: 'Dentistas', icon: Stethoscope, permissao: 'DENTISTAS' },
-      { to: '/agenda', label: 'Agendamentos', icon: CalendarDays, permissao: 'AGENDAMENTOS' },
     ],
   },
   {
-    label: 'Financeiro',
+    label: 'Gestão',
     items: [
-      { to: '/financeiro/auditoria', label: 'Auditoria', icon: ClipboardList, permissao: 'AUDITORIA_FINANCEIRA' },
-    ],
-  },
-  {
-    label: 'Administrativo',
-    items: [
+      { to: '/financeiro/auditoria', label: 'Financeiro', icon: ClipboardList, permissao: 'AUDITORIA_FINANCEIRA' },
       { to: '/funcionarios', label: 'Funcionários', icon: UserCog, permissao: 'FUNCIONARIOS' },
       { to: '/estoque', label: 'Estoque', icon: Package, permissao: 'ESTOQUE' },
       { to: '/convenios', label: 'Convênios', icon: ShieldCheck, permissao: 'CONVENIOS' },
-      { to: '/usuarios', label: 'Usuários & Permissões', icon: KeyRound, permissao: 'USUARIOS_E_PERMISSOES' },
+      { to: '/usuarios', label: 'Usuários e permissões', icon: KeyRound, permissao: 'USUARIOS_E_PERMISSOES' },
     ],
   },
 ];
@@ -97,10 +92,12 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
 
         <nav className="flex-1 overflow-y-auto py-4 px-3">
           {visibleGroups.map((group) => (
-            <div key={group.label} className="mb-5">
-              <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-bokka-ink-3">
-                {group.label}
-              </div>
+            <div key={group.label ?? group.items[0].to} className="mb-5">
+              {group.label && (
+                <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-bokka-ink-3">
+                  {group.label}
+                </div>
+              )}
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;

@@ -75,9 +75,9 @@ export const periodoFluxoTexto = (fluxo: MesFluxo[]): string => {
 };
 
 export const textoResumoFluxo = (fluxo: MesFluxo[], mascarado: boolean): string => {
-  if (mascarado) return 'Gráfico de receitas, despesas e lucro líquido dos últimos 6 meses. Valores financeiros ocultos.';
+  if (mascarado) return 'Gráfico de receitas, despesas e lucro dos últimos 6 meses. Valores financeiros ocultos.';
   const t = totaisFluxo(fluxo);
-  let texto = `Gráfico de receitas, despesas e lucro líquido dos últimos 6 meses. Receita total ${formatCurrency(t.receita)}, despesa total ${formatCurrency(t.despesa)}, lucro líquido ${formatCurrency(t.lucro)}.`;
+  let texto = `Gráfico de receitas, despesas e lucro dos últimos 6 meses. Receita total ${formatCurrency(t.receita)}, despesa total ${formatCurrency(t.despesa)}, lucro ${formatCurrency(t.lucro)}.`;
   const negativos = fluxo.filter((m) => m.lucro < 0).map((m) => nomeMes(mesAno(m.chave).mes).toLowerCase());
   if (negativos.length) texto += ` Lucro negativo em ${negativos.join(', ')}.`;
   return texto;
@@ -109,13 +109,13 @@ export const montarRelatorioFluxo = (
     resumoLista: [
       { rotulo: 'Receitas', valor: t.receita, tipo: 'moeda' },
       { rotulo: 'Despesas', valor: t.despesa, tipo: 'moeda' },
-      { rotulo: 'Lucro líquido', valor: t.lucro, tipo: 'moeda' },
+      { rotulo: 'Lucro', valor: t.lucro, tipo: 'moeda' },
     ],
     colunas: [
       { titulo: 'Mês', tipo: 'texto' },
       { titulo: 'Receitas (R$)', tipo: 'moeda' },
       { titulo: 'Despesas (R$)', tipo: 'moeda' },
-      { titulo: 'Lucro líquido (R$)', tipo: 'moeda' },
+      { titulo: 'Lucro (R$)', tipo: 'moeda' },
     ],
     linhas,
     total: ['Total', t.receita, t.despesa, t.lucro],

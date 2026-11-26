@@ -42,7 +42,7 @@ const ConteudoTooltip = ({ active, payload, mascarado }: TooltipProps) => {
       <div className="space-y-1">
         <Linha cor="bg-(--positive)" rotulo="Receita" valor={valor(mes.receita)} />
         <Linha cor="bg-(--negative)" rotulo="Despesa" valor={valor(mes.despesa)} />
-        <Linha cor="bg-(--profit)" rotulo="Lucro líquido" valor={valor(mes.lucro)} />
+        <Linha cor="bg-(--profit)" rotulo="Lucro" valor={valor(mes.lucro)} />
       </div>
     </div>
   );
@@ -133,7 +133,7 @@ export const GraficoFluxoCaixa = ({ fluxo, mascarado, reduzirMovimento, resumo }
           <Line
             type="monotone"
             dataKey="lucro"
-            name="Lucro líquido"
+            name="Lucro"
             strokeWidth={2.5}
             style={{ stroke: 'var(--profit)' }}
             dot={false}

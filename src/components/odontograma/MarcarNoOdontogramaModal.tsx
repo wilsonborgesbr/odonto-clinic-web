@@ -126,7 +126,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
           </div>
         ) : odontogramasQ.isError || recenteQ.isError ? (
           <div className="rounded-xl border border-bokka-danger/20 bg-bokka-danger-soft px-4 py-3 text-sm text-bokka-danger-ink flex items-center justify-between gap-3 flex-wrap">
-            <span>Não foi possível carregar os odontogramas da paciente.</span>
+            <span>Não foi possível carregar os odontogramas deste paciente.</span>
             <Button
               size="sm"
               variant="secondary"
@@ -142,8 +142,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
           <div className="rounded-xl border border-bokka-border bg-bokka-surface-2 p-4 flex items-start gap-3">
             <Plus className="w-4 h-4 mt-0.5 shrink-0 text-bokka-ink-2" strokeWidth={2} aria-hidden="true" />
             <p className="text-sm text-bokka-ink-2">
-              Esta paciente ainda não tem odontograma. Ao vincular, criamos um odontograma mínimo agora e marcamos o dente
-              nele, sem sair daqui.
+              Este paciente ainda não tem odontograma. Vamos criar um agora com este dente marcado.
             </p>
           </div>
         ) : (
@@ -181,7 +180,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
                         <>
                           Automático: o odontograma mais recente
                           {recente?.dataAvaliacao ? ` (${formatDate(recente.dataAvaliacao)})` : ''}
-                          <span className="block text-xs text-bokka-ink-3">O sistema decide; se o procedimento já tem vínculo, vale o dele.</span>
+                          <span className="block text-xs text-bokka-ink-3">Usa o mais recente. Se o procedimento já está em um odontograma, continua nele.</span>
                         </>
                       )
                     ) : (
@@ -213,7 +212,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
         </h3>
         {varios && (
           <p className="text-xs text-bokka-ink-3 mb-3">
-            O procedimento cita mais de um dente ({procedimento.dente}). Marque um por vez: este fluxo vincula um dente.
+            O procedimento cita mais de um dente ({procedimento.dente}). Marque um dente por vez.
           </p>
         )}
         <SeletorDenteFace value={selecao} onChange={setSelecao} modo="unico" condicoes={condicoes} />

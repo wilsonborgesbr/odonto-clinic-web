@@ -43,13 +43,13 @@ export const GoogleCalendarCard = () => {
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-base font-semibold text-bokka-ink">Google Calendar</h2>
+            <h2 className="text-base font-semibold text-bokka-ink">Google Agenda</h2>
             <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-bokka-primary-soft text-bokka-primary-text">
               Agenda
             </span>
           </div>
           <p className="text-xs text-bokka-ink-3 mt-1">
-            Veja as consultas da Bokka no seu Google Calendar. O que você marca, remarca ou cancela aqui aparece lá.
+            Veja as consultas do Bokka no seu Google Agenda. O que você marca, remarca ou cancela aqui aparece lá.
           </p>
         </div>
       </div>
@@ -64,7 +64,7 @@ export const GoogleCalendarCard = () => {
         ) : statusQ.isError || !status ? (
           <div role="alert" className="rounded-xl border border-bokka-danger/30 bg-bokka-danger-soft p-4 text-sm">
             <p className="text-bokka-danger-ink">
-              Não foi possível consultar o Google Calendar agora.
+              Não foi possível consultar o Google Agenda agora.
               {statusQ.error instanceof ApiError && statusQ.error.status !== 0 ? '' : ' Verifique a conexão.'}
             </p>
             <Button
@@ -82,19 +82,18 @@ export const GoogleCalendarCard = () => {
           <ConexaoAtual conexao={status.conexao} />
         ) : !status.permitido || status.motivoBloqueio === 'SEM_PERMISSAO' ? (
           <Aviso icone={<Lock className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
-            Seu usuário não tem a permissão da integração com o Google Calendar. Peça ao proprietário da clínica para
-            liberar em Usuários &amp; Permissões.
+            Seu usuário não tem a permissão da integração com o Google Agenda. Peça ao proprietário da clínica para
+            liberar em Usuários e permissões.
           </Aviso>
         ) : !status.configurada ? (
           <Aviso icone={<Info className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
-            A integração com o Google Calendar ainda não está disponível neste ambiente. Assim que for configurada,
-            o botão de conectar aparece aqui.
+            A conexão com o Google Agenda ainda não está disponível.
           </Aviso>
         ) : status.podeConectar === false ? (
           <Aviso icone={<Info className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
             {status.motivoBloqueio
               ? MENSAGEM_BLOQUEIO[status.motivoBloqueio]
-              : 'Não é possível conectar o Google Calendar para o seu usuário agora.'}
+              : 'Não é possível conectar o Google Agenda para o seu usuário agora.'}
           </Aviso>
         ) : (
           <Conectar />
@@ -155,12 +154,12 @@ const ComoFunciona = () => {
             Bokka). As observações do agendamento nunca são enviadas.
           </p>
           <p>
-            <strong className="font-semibold text-bokka-ink">Do Google para a Bokka:</strong> se você mudar o horário de
-            um evento, a Bokka atualiza a consulta, desde que o dentista esteja livre. Se não estiver, vale o horário da
+            <strong className="font-semibold text-bokka-ink">Do Google para o Bokka:</strong> se você mudar o horário de
+            um evento, o Bokka atualiza a consulta, desde que o dentista esteja livre. Se não estiver, vale o horário do
             Bokka e o evento volta ao horário certo. Isso acontece por atualização automática, sem você fazer nada.
-            Excluir um evento no Google não cancela a consulta na Bokka.
+            Excluir um evento no Google não cancela a consulta no Bokka.
           </p>
-          <p>Para marcar, remarcar ou cancelar, use a Bokka. O Google serve para conferir e para ajustar horários.</p>
+          <p>Para marcar, remarcar ou cancelar, use o Bokka. O Google serve para conferir e para ajustar horários.</p>
           <p>
             <strong className="font-semibold text-bokka-ink">Privacidade:</strong> os eventos levam o nome completo do
             paciente e o procedimento, que são dados de saúde (LGPD, art. 11). Ao conectar, esses dados passam a ficar
@@ -171,7 +170,7 @@ const ComoFunciona = () => {
           {/* Vale enquanto o código gravar na agenda principal ("primary"); apagar se for adotado o calendário dedicado. */}
           <p>
             Na tela de permissão, o Google vai dizer "ver e editar eventos em todas as suas agendas". É assim que o
-            Google descreve essa permissão; a Bokka só altera os eventos que ela mesma criou.
+            Google descreve essa permissão; o Bokka só altera os eventos que ele mesmo criou.
           </p>
         </div>
       )}
@@ -190,7 +189,7 @@ const Conectar = () => {
     try {
       const { url } = await authUrlM.mutateAsync();
       if (!urlDeAutorizacaoSegura(url)) {
-        setErro('O endereço de autorização recebido não é seguro. Avise o suporte.');
+        setErro('Por segurança, não abrimos a conexão com o Google. Avise o suporte.');
         return;
       }
       // Redirect de navegador inteiro: o Google devolve para o backend, que volta para /configuracoes.
@@ -301,7 +300,7 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
   const desconectar = async () => {
     try {
       await desconectarM.mutateAsync();
-      bokkaToast.success('Google Calendar desconectado. Os eventos da Bokka estão sendo removidos da sua agenda do Google.');
+      bokkaToast.success('Google Agenda desconectado. Os eventos do Bokka estão sendo removidos da sua agenda do Google.');
     } catch (err) {
       bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível desconectar.');
     } finally {
@@ -366,8 +365,8 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
         open={confirmar}
         onClose={() => setConfirmar(false)}
         onConfirm={() => void desconectar()}
-        title="Desconectar o Google Calendar?"
-        message="A Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ela criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. Você pode conectar de novo quando quiser."
+        title="Desconectar o Google Agenda?"
+        message="O Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ele criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. Você pode conectar de novo quando quiser."
         confirmLabel="Desconectar e remover eventos"
         danger
         loading={desconectarM.isPending}

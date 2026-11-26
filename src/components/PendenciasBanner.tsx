@@ -19,7 +19,7 @@ const lerDispensado = (): number => {
  */
 export const PendenciasBanner = () => {
   const habilitado = usePodeVerPendencias();
-  const { data } = usePendenciasCadastro({ enabled: habilitado });
+  const { data } = usePendenciasCadastro({ enabled: habilitado, auxiliar: true });
   const { pathname } = useLocation();
   const [dispensado, setDispensado] = useState(lerDispensado);
 

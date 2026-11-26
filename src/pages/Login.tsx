@@ -73,7 +73,7 @@ export const Login = () => {
       const msg =
         err instanceof ApiError
           ? err.friendlyMessage()
-          : 'Não foi possível entrar. Verifique suas credenciais.';
+          : 'Não foi possível entrar. Confira o e-mail, a senha e o código da clínica.';
       setError(msg);
     } finally {
       setLoading(false);

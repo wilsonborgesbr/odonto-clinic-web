@@ -85,7 +85,7 @@ export const processImageFile = async (file: File): Promise<string> => {
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Falha ao processar imagem.');
+    if (!ctx) throw new Error('Não foi possível usar esta imagem. Tente outra.');
     ctx.drawImage(bitmap, 0, 0, targetW, targetH);
 
     // Tenta qualidades decrescentes até caber
