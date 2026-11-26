@@ -9,7 +9,7 @@ Bokka é um sistema clínico operado por dentista brasileira entre atendimentos.
 ## Direção (contract)
 
 - **THESIS:** o painel clínico que a dentista consulta doze vezes por dia sem cansar. Densidade legível. Um azul que carrega a marca sem cobrir a informação. Fundo claro sempre.
-- **OWN-WORLD:** superfícies branco/quase-branco com um azul-cobalto único como carrier de marca (`#2A6BF2`), grafite grave para texto principal (`#0B1220`), superfícies elevadas em cinza-frio muito leve, badges de status em quatro tonalidades semânticas fixas. Cards com border 1px + shadow-sm — nunca `shadow-lg`, nunca glass, nunca gradient. Sidebar branca com item ativo em `#EAF1FF` e texto `#2A6BF2`.
+- **OWN-WORLD:** superfícies branco/quase-branco com um azul-cobalto único como carrier de marca (`#2A6BF2`), grafite grave para texto principal (`#0B1220`), superfícies elevadas em cinza-frio muito leve, badges de status em quatro tonalidades semânticas fixas, mais o violeta reservado a "Em atendimento". Cards com border 1px + shadow-sm — nunca `shadow-lg`, nunca glass, nunca gradient. Sidebar branca com item ativo em `#EAF1FF` e texto `#2A6BF2`.
 - **STORY:** a dentista abre o Dashboard, vê agenda do dia + KPIs + estoque baixo em um viewport; clica no paciente da próxima consulta e cai direto na ficha com abas (Dados / Anamnese / Odontograma / Agendamentos). Zero fricção.
 - **FIRST VIEWPORT (Dashboard):** sidebar 240px à esquerda, top bar com data e avatar, saudação personalizada, quatro KPI cards em linha (Agendamentos hoje, Receita mês, Saldo pendente, Pacientes ativos), tabela da agenda do dia ocupando 2/3 do restante e coluna lateral com estoque baixo + alertas.
 - **FORM:** dashboard denso à la Moru/DentalPro. Não invento composição — sigo o canon que a categoria já provou funcionar em uso diário.
@@ -19,7 +19,7 @@ Bokka é um sistema clínico operado por dentista brasileira entre atendimentos.
 
 ## Color tokens (Tailwind v4 `@theme`)
 
-Paleta restrained: neutrals + um azul carrier + quatro semânticas fixas.
+Paleta restrained: neutrals + um azul carrier + quatro semânticas fixas + um violeta de status (só "Em atendimento").
 
 | Token | Hex | Uso |
 |---|---|---|
@@ -42,8 +42,12 @@ Paleta restrained: neutrals + um azul carrier + quatro semânticas fixas.
 | `--color-bokka-danger` | `#EF4444` | Cancelado, erro, faltou |
 | `--color-bokka-danger-soft` | `#FEE2E2` | Badge danger bg |
 | `--color-bokka-neutral-soft` | `#F1F5F9` | Badge neutro bg (realizado) |
+| `--color-bokka-tone-5` | `#EDE9FE` | Badge violet bg (em atendimento). Também é um dos seis tons do avatar |
+| `--color-bokka-tone-5-ink` | `#7008E7` | Badge violet: texto e bolinha. Também texto do avatar |
 
 **Contraste verificado:** `bokka-ink` sobre `bokka-surface` = 18.7:1 (AAA). `bokka-primary` sobre `bokka-surface` = 4.9:1 (AA large + AA body). Semânticas soft carregam texto em tom escuro do mesmo hue.
+
+**Violeta ("Em atendimento"), medido:** claro, texto sobre fundo 6,13:1 e bolinha sobre `surface` 7,29:1. Escuro (`tone-5` = `rgb(139 92 246 / 0.2)`, `tone-5-ink` = `#C4B5FD`), texto 8,16:1 sobre `surface`, 7,58:1 sobre `surface-2` e 6,88:1 sobre `surface-3`; bolinha 8,67:1 ou mais. Em deuteranopia e protanopia, o violeta e o azul de "Agendado" ficam próximos no tema claro: o status sempre leva o nome escrito, nunca só a cor (WCAG 1.4.1).
 
 ---
 
@@ -94,12 +98,12 @@ Todos em `src/components/ui/`. Cada componente estritamente sob os tokens acima.
 - **Input, Textarea, Select** — border-strong, focus ring 2px em primary-ring, error state em `bokka-danger` com mensagem `text-sm` abaixo.
 - **Card** — variantes `default`, `kpi`, `panel`. Sempre `bg-bokka-surface` + `border` + `shadow-sm` + `rounded-xl`. Nunca aninhado. `KpiCard` tem ícone Lucide 20px em box `rounded-lg` de fundo soft por tom + label + valor 30px bold tabular + delta opcional.
 - **Table** — header em `bg-bokka-surface-3`, texto uppercase `text-xs tracking-wide` cinza. Rows com `hover:bg-bokka-surface-3`. Divide-y em `bokka-border`. Actions à direita como ícones ghost (Edit, Eye, Trash) com tooltip nativo `title`.
-- **Badge** — 5 variantes semânticas fixas (success, warning, danger, info, neutral), sempre `text-xs font-medium` em background soft com texto em hue escuro do mesmo tom. Não emitir cor arbitrária.
+- **Badge** — 5 variantes semânticas fixas (success, warning, danger, info, neutral) mais `violet`, reservada ao status EM_ATENDIMENTO (não usar para outra coisa). Sempre `text-xs font-medium` em background soft com texto em hue escuro do mesmo tom. Não emitir cor arbitrária.
 - **Modal** — `@headlessui/react Dialog` + Transition. Overlay `bg-black/40 backdrop-blur-sm`. Card `rounded-2xl shadow-md p-6`, max-w responsivo por prop (`sm`/`md`/`lg`/`xl`). Fechar com Esc + click fora + botão X.
 - **Sidebar** — 240px desktop, drawer em mobile (com backdrop). Logo Bokka 32px no topo. Grupos com label uppercase `text-xs` cinza em `px-3 pt-4 pb-1`. Items com ícone Lucide 18px + label. Item ativo: `bg-bokka-primary-soft text-bokka-primary`. Logout no rodapé em separado.
 - **TopBar** — 64px altura, sticky top-0, border-bottom `bokka-border`, `bg-bokka-surface/80 backdrop-blur`. Contém: hamburger (mobile), breadcrumb/título, busca (icon Lucide + input ghost), sino de notificação, avatar + nome + data.
 - **StatusBadge** — mapeamento fixo por enum:
-  - Agendamento: AGENDADO=info, CONFIRMADO=success, REALIZADO=neutral, FALTOU=warning, CANCELADO=danger
+  - Agendamento: AGENDADO=info, CONFIRMADO=success, EM_ATENDIMENTO=violet, REALIZADO=neutral, FALTOU=warning, CANCELADO=danger
   - Financeiro: PENDENTE=warning, PARCIAL=info, PAGO=success, ATRASADO=danger, CANCELADO=neutral
 - **Skeleton** — retângulos `rounded-md bg-bokka-surface-3` com `animate-pulse`. Padrão de tabela: 5 linhas de altura h-10.
 - **EmptyState** — ícone Lucide 32px em círculo `bg-bokka-primary-soft text-bokka-primary`, título 18px medium, descrição 14px cinza, CTA opcional. Copy útil sempre em pt-BR ("Nenhum paciente cadastrado. Comece adicionando o primeiro!").

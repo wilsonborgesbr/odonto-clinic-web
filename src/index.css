@@ -90,6 +90,9 @@
   --color-bokka-block-ok-fg: #0B1220;
   --color-bokka-block-warn: #F59E0B;
   --color-bokka-block-warn-fg: #0B1220;
+  /* Em atendimento: bloco cheio, para a consulta de agora se destacar de Realizado (texto 7,3:1 no claro e 6,5:1 no escuro). */
+  --color-bokka-block-now: #7008E7;
+  --color-bokka-block-now-fg: #FFFFFF;
   /* CONTORNO DOS CAMPOS (input, select, textarea, caixas do código): um token só, contraste não-textual >= 3:1.
      Para voltar ao visual antigo, basta trocar este valor por var(--color-bokka-border-strong) (#CBD5E1 claro / #33456B escuro). */
   --color-bokka-field-edge: #7D8DA6;
@@ -289,6 +292,8 @@ body,
   --color-bokka-block-ok-fg: #ECFDF5;
   --color-bokka-block-warn: #92400E;
   --color-bokka-block-warn-fg: #FFFBEB;
+  --color-bokka-block-now: #6D28D9;
+  --color-bokka-block-now-fg: #F5F3FF;
   --color-bokka-field-edge: #566B93;
   --color-bokka-swatch: #94A3B8;
   --color-bokka-tone-1: rgb(59 130 246 / 0.2);
