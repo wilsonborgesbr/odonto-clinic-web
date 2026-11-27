@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type {
   ConexaoGoogleCalendar,
   GoogleCalendarAuthUrl,
@@ -25,23 +27,25 @@ export const googleCalendarKeys = {
 };
 
 /** Estado da integração para o usuário logado (qualquer perfil pode consultar). */
-export const useGoogleCalendarStatus = () =>
+export const useGoogleCalendarStatus = (options?: Pick<OpcoesConsulta, 'auxiliar'>) =>
   useQuery({
     queryKey: googleCalendarKeys.status(),
     queryFn: googleCalendarService.status,
     staleTime: 15_000,
+    ...semDerrubar(options?.auxiliar),
     // Enquanto uma sincronização roda (inclusive disparada em outra aba), acompanha até terminar.
     refetchInterval: (query) => (query.state.data?.conexao?.sincronizando ? 2_000 : false),
   });
 
 /** Conexões da clínica inteira. Exige a permissão de Usuários & Permissões. */
-export const useGoogleCalendarConexoes = (enabled = true) =>
+export const useGoogleCalendarConexoes = (enabled = true, options?: Pick<OpcoesConsulta, 'auxiliar'>) =>
   useQuery({
     queryKey: googleCalendarKeys.conexoes(),
     queryFn: googleCalendarService.conexoes,
     enabled,
     staleTime: 15_000,
     retry: false,
+    ...semDerrubar(options?.auxiliar),
   });
 
 /** Pede ao backend a URL de autorização do Google; quem chama redireciona o navegador para ela. */

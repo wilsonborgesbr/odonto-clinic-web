@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type { PendenciasCadastro } from '../types';
 
 const SEM_PENDENCIAS: PendenciasCadastro = { total: 0, porEntidade: {}, itens: [] };
@@ -26,10 +28,11 @@ export const cadastroKeys = {
 };
 
 /** O aviso é complementar: falha de rede não gera toast nem tela de erro, só some. */
-export const usePendenciasCadastro = (options?: { enabled?: boolean }) =>
+export const usePendenciasCadastro = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: cadastroKeys.pendencias(),
     queryFn: cadastroService.pendencias,
     staleTime: 60_000,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });

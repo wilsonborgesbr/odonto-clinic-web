@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type { Paciente, PacienteListagemDTO, PacienteResumo, PageResponse } from '../types';
 import { cadastroKeys } from './cadastroService';
 
@@ -66,13 +68,14 @@ export const pacienteKeys = {
 
 export const usePacientes = (
   params: ListarPacientesParams,
-  options?: { enabled?: boolean },
+  options?: OpcoesConsulta,
 ) =>
   useQuery({
     queryKey: pacienteKeys.list(params),
     queryFn: () => pacienteService.listar(params),
     placeholderData: (prev) => prev,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 const combineNomes = (results: UseQueryResult<PacienteResumo[]>[]) => {
@@ -92,7 +95,7 @@ const combineNomes = (results: UseQueryResult<PacienteResumo[]>[]) => {
  */
 export const usePacienteNomes = (
   ids: ReadonlyArray<string | null | undefined>,
-  options?: { enabled?: boolean },
+  options?: OpcoesConsulta,
 ) => {
   const idsKey = ids.filter(Boolean).join(',');
   const blocos = useMemo(() => {
@@ -110,6 +113,7 @@ export const usePacienteNomes = (
       queryFn: () => pacienteService.resumo(bloco),
       placeholderData: (prev: PacienteResumo[] | undefined) => prev,
       enabled: options?.enabled ?? true,
+      ...semDerrubar(options?.auxiliar),
     })),
     combine: combineNomes,
   });

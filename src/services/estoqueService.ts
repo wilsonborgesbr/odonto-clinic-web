@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type { CategoriaEstoqueEnum, Estoque } from '../types';
 
 export const estoqueService = {
@@ -23,11 +25,12 @@ export const estoqueKeys = {
   detail: (id: string) => [...estoqueKeys.all, 'detail', id] as const,
 };
 
-export const useEstoque = (options?: { enabled?: boolean }) =>
+export const useEstoque = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: estoqueKeys.lists(),
     queryFn: estoqueService.listar,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useEstoqueAbaixoMinimo = () =>

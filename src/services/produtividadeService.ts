@@ -28,5 +28,7 @@ export const useProdutividade = (params: ConsultarProdutividadeParams, options?:
     placeholderData: (prev) => prev,
     enabled: options?.enabled ?? true,
     retry: false,
+    // O cartão tem o próprio estado de erro; o resto do Início continua.
+    throwOnError: false,
     staleTime: 30_000,
   });

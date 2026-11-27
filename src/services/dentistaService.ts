@@ -1,18 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Dentista, DentistaListagemDTO, PageResponse } from '../types';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
+import type { Dentista, DentistaListagemDTO, PageResponse, SituacaoCadastro } from '../types';
 import { cadastroKeys } from './cadastroService';
 
 export interface ListarDentistasParams {
   pagina?: number;
   tamanho?: number;
   ordem?: string;
+  /** Ausente = só ativos. INATIVOS dá 403 para quem não é proprietário/sócio. */
+  situacao?: SituacaoCadastro;
 }
 
 export const dentistaService = {
   listar: async (params: ListarDentistasParams = {}) => {
     const { data } = await api.get<PageResponse<DentistaListagemDTO>>('/api/dentistas', {
-      params: { pagina: params.pagina, tamanho: params.tamanho, ordem: params.ordem },
+      params: {
+        pagina: params.pagina,
+        tamanho: params.tamanho,
+        ordem: params.ordem,
+        situacao: params.situacao,
+      },
     });
     return data;
   },
@@ -41,11 +50,13 @@ export const dentistaKeys = {
   detail: (id: string) => [...dentistaKeys.all, 'detail', id] as const,
 };
 
-export const useDentistas = (params: ListarDentistasParams) =>
+export const useDentistas = (params: ListarDentistasParams, options?: OpcoesConsulta) =>
   useQuery({
     queryKey: dentistaKeys.list(params),
     queryFn: () => dentistaService.listar(params),
     placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useDentistasAtivos = (options?: { enabled?: boolean }) =>
@@ -56,11 +67,12 @@ export const useDentistasAtivos = (options?: { enabled?: boolean }) =>
     enabled: options?.enabled ?? true,
   });
 
-export const useDentista = (id: string | undefined) =>
+export const useDentista = (id: string | undefined, options?: Pick<OpcoesConsulta, 'auxiliar'>) =>
   useQuery({
     queryKey: dentistaKeys.detail(id ?? ''),
     queryFn: () => dentistaService.buscarPorId(id!),
     enabled: !!id,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useCriarDentista = () => {

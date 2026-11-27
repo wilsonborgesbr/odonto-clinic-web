@@ -1,18 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Funcionario, FuncionarioListagemDTO, PageResponse } from '../types';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
+import type { Funcionario, FuncionarioListagemDTO, PageResponse, SituacaoCadastro } from '../types';
 import { cadastroKeys } from './cadastroService';
 
 export interface ListarFuncionariosParams {
   pagina?: number;
   tamanho?: number;
   ordem?: string;
+  /** Ausente = só ativos. INATIVOS dá 403 para quem não é proprietário/sócio. */
+  situacao?: SituacaoCadastro;
 }
 
 export const funcionarioService = {
   listar: async (params: ListarFuncionariosParams = {}) => {
     const { data } = await api.get<PageResponse<FuncionarioListagemDTO>>('/api/funcionarios', {
-      params: { pagina: params.pagina, tamanho: params.tamanho, ordem: params.ordem },
+      params: {
+        pagina: params.pagina,
+        tamanho: params.tamanho,
+        ordem: params.ordem,
+        situacao: params.situacao,
+      },
     });
     return data;
   },
@@ -35,18 +44,21 @@ export const funcionarioKeys = {
   detail: (id: string) => [...funcionarioKeys.all, 'detail', id] as const,
 };
 
-export const useFuncionarios = (params: ListarFuncionariosParams) =>
+export const useFuncionarios = (params: ListarFuncionariosParams, options?: OpcoesConsulta) =>
   useQuery({
     queryKey: funcionarioKeys.list(params),
     queryFn: () => funcionarioService.listar(params),
     placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
-export const useFuncionario = (id: string | undefined) =>
+export const useFuncionario = (id: string | undefined, options?: Pick<OpcoesConsulta, 'auxiliar'>) =>
   useQuery({
     queryKey: funcionarioKeys.detail(id ?? ''),
     queryFn: () => funcionarioService.buscarPorId(id!),
     enabled: !!id,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useCriarFuncionario = () => {

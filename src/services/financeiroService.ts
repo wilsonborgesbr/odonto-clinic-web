@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type { ContaPagar, ContaReceber, StatusFinanceiroEnum } from '../types';
 
 // ============ CONTAS A RECEBER ============
@@ -33,11 +35,12 @@ export const contaReceberKeys = {
   detail: (id: string) => [...contaReceberKeys.all, 'detail', id] as const,
 };
 
-export const useContasReceber = (options?: { enabled?: boolean }) =>
+export const useContasReceber = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: contaReceberKeys.lists(),
     queryFn: contaReceberService.listar,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useContasReceberPorPaciente = (pacienteId: string | undefined) =>
@@ -102,11 +105,12 @@ export const contaPagarKeys = {
   detail: (id: string) => [...contaPagarKeys.all, 'detail', id] as const,
 };
 
-export const useContasPagar = (options?: { enabled?: boolean }) =>
+export const useContasPagar = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: contaPagarKeys.lists(),
     queryFn: contaPagarService.listar,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useCriarContaPagar = () => {

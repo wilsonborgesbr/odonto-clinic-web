@@ -1,16 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import type { Tema } from '../lib/tema';
-import type { EscopoGoogleCalendar, PermissaoEnum, RoleEnum, UsuarioDTO } from '../types';
+import type { EscopoGoogleCalendar, PermissaoEnum, RoleEnum, UsuarioDTO, VinculoUsuarioDTO } from '../types';
 
+/** Sem senha: quem é convidado cria a própria pelo link do e-mail. */
 export interface CriarUsuarioPayload {
   name: string;
   email: string;
-  password: string;
   role: RoleEnum;
   permissoes?: PermissaoEnum[];
   /** Só proprietário/sócio podem enviar; ausente = SOMENTE_PROPRIO. */
   escopoGoogleCalendar?: EscopoGoogleCalendar;
+  /** Cadastro vinculado, opcional: no máximo um dos dois. */
+  funcionarioId?: string;
+  dentistaId?: string;
 }
 
 export interface AtualizarUsuarioPayload {
@@ -21,6 +26,9 @@ export interface AtualizarUsuarioPayload {
   /** Ausente mantém o atual; para quem não é proprietário/sócio, mudar o valor dá 403. */
   escopoGoogleCalendar?: EscopoGoogleCalendar;
   novaSenha?: string;
+  /** Cadastro vinculado: ausente mantém o atual, vazio remove. */
+  funcionarioId?: string;
+  dentistaId?: string;
 }
 
 /** PATCH parcial: só os campos enviados mudam no backend. */
@@ -43,19 +51,26 @@ export const usuarioService = {
   },
   reativar: async (id: string) =>
     (await api.patch<UsuarioDTO>(`/api/usuarios/${id}/reativar`)).data,
+  vinculos: async () => (await api.get<VinculoUsuarioDTO[]>('/api/usuarios/vinculos')).data,
+  /** Só para quem ainda não ativou a conta; o backend limita a quantidade de pedidos (429). */
+  reenviarConvite: async (id: string) => {
+    await api.post(`/api/usuarios/${id}/reenviar-convite`);
+  },
 };
 
 export const usuarioKeys = {
   all: ['usuarios'] as const,
   list: () => [...usuarioKeys.all, 'list'] as const,
   me: () => [...usuarioKeys.all, 'me'] as const,
+  vinculos: () => [...usuarioKeys.all, 'vinculos'] as const,
 };
 
-export const useUsuarioMe = (options?: { enabled?: boolean }) =>
+export const useUsuarioMe = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: usuarioKeys.me(),
     queryFn: usuarioService.me,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 /**
@@ -68,6 +83,8 @@ export const useUsuarioMeParaTema = (userId: string | undefined, enabled: boolea
     queryKey: [...usuarioKeys.me(), 'tema', userId] as const,
     queryFn: usuarioService.me,
     enabled: enabled && !!userId,
+    // Só aplica o tema: se falhar, fica o do navegador.
+    throwOnError: false,
     staleTime: 0,
     gcTime: 0,
   });
@@ -106,11 +123,31 @@ export const useUsuarios = () =>
     queryFn: usuarioService.listar,
   });
 
+/** Cadastros livres (sem usuário). O vínculo atual de quem está sendo editado não vem nesta lista. */
+export const useVinculosUsuario = () =>
+  useQuery({
+    queryKey: usuarioKeys.vinculos(),
+    queryFn: usuarioService.vinculos,
+    // O seletor tem aviso próprio e o usuário pode ser salvo sem mudar o vínculo.
+    throwOnError: false,
+  });
+
+export const useReenviarConvite = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: usuarioService.reenviarConvite,
+    // Também em erro: a pessoa pode ter ativado a conta nesse meio-tempo, e a lista mostraria o botão à toa.
+    onSettled: () => qc.invalidateQueries({ queryKey: usuarioKeys.list() }),
+  });
+};
+
 export const useCriarUsuario = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: usuarioService.criar,
     onSuccess: () => qc.invalidateQueries({ queryKey: usuarioKeys.all }),
+    // O vínculo escolhido pode ter sido ocupado ou inativado por outra pessoa: a lista precisa refletir isso.
+    onError: () => qc.invalidateQueries({ queryKey: usuarioKeys.vinculos() }),
   });
 };
 
@@ -120,6 +157,8 @@ export const useAtualizarUsuario = () => {
     mutationFn: ({ id, payload }: { id: string; payload: AtualizarUsuarioPayload }) =>
       usuarioService.atualizar(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: usuarioKeys.all }),
+    // Mesmo motivo da criação: o vínculo escolhido pode não estar mais livre.
+    onError: () => qc.invalidateQueries({ queryKey: usuarioKeys.vinculos() }),
   });
 };
 

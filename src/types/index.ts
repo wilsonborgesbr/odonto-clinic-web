@@ -149,6 +149,7 @@ export type SexoEnum =
 export type StatusAgendamentoEnum =
   | 'AGENDADO'
   | 'CONFIRMADO'
+  | 'EM_ATENDIMENTO'
   | 'REALIZADO'
   | 'FALTOU'
   | 'CANCELADO';
@@ -304,6 +305,16 @@ export interface UsuarioPreferencesDTO {
   theme?: 'light' | 'dark' | 'system';
 }
 
+/** Espelha StatusContaEnum do backend; ausente = ATIVO. */
+export type StatusConta = 'ATIVO' | 'PENDENTE_ATIVACAO' | 'BLOQUEADO';
+
+/** Funcionário ou dentista ativo da clínica que ainda não tem usuário (GET /api/usuarios/vinculos). */
+export interface VinculoUsuarioDTO {
+  id: string;
+  nome: string;
+  tipo: 'FUNCIONARIO' | 'DENTISTA';
+}
+
 export interface UsuarioDTO {
   id: string;
   name: string;
@@ -313,6 +324,9 @@ export interface UsuarioDTO {
   /** Quais consultas esta pessoa envia ao Google (só proprietário/sócio mudam). Padrão SOMENTE_PROPRIO. */
   escopoGoogleCalendar?: EscopoGoogleCalendar;
   ativo: boolean;
+  statusConta?: StatusConta;
+  funcionarioId?: string;
+  dentistaId?: string;
   /** Só o proprietário precisa confirmar o e-mail; ausente = nada a confirmar. */
   emailConfirmado?: boolean;
   createdAt?: string;
@@ -627,6 +641,14 @@ export interface ValidarTokenResponseDTO {
   nomeUsuario?: string;
   clinicaNome?: string;
   clinicaCodigo?: string;
+  /** Só no convite (ATIVACAO_CONTA): quem convidou. */
+  nomeConvidante?: string;
+}
+
+/** POST /auth/ativar-conta: define a primeira senha e devolve o JWT (AuthResponseDTO). */
+export interface AtivarContaRequestDTO {
+  token: string;
+  novaSenha: string;
 }
 
 /** POST /auth/validar-codigo-recuperacao: `codigo` são exatamente 6 dígitos, sem espaço nem hífen. */
@@ -659,6 +681,9 @@ export interface ConfirmarEmailResponseDTO {
   mensagem?: string;
   jaConfirmado?: boolean;
 }
+
+/** Filtro da listagem de funcionários e dentistas. Sem ele vêm só os ativos; INATIVOS é restrito a proprietário/sócio. */
+export type SituacaoCadastro = 'ATIVOS' | 'INATIVOS';
 
 export interface DentistaListagemDTO {
   id: string;

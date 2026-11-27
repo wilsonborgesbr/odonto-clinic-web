@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { semDerrubar } from '../lib/erros';
+import type { OpcoesConsulta } from '../lib/erros';
 import { produtividadeKeys } from './produtividadeService';
 import type { Agendamento, PageResponse } from '../types';
 
@@ -51,13 +53,14 @@ export const agendamentoKeys = {
 
 export const useAgendamentos = (
   params: ListarAgendamentosParams,
-  options?: { enabled?: boolean },
+  options?: OpcoesConsulta,
 ) =>
   useQuery({
     queryKey: agendamentoKeys.list(params),
     queryFn: () => agendamentoService.listar(params),
     placeholderData: (prev) => prev,
     enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useAgendamento = (id: string | undefined) =>
@@ -67,18 +70,24 @@ export const useAgendamento = (id: string | undefined) =>
     enabled: !!id,
   });
 
-export const useAgendamentosPorPaciente = (pacienteId: string | undefined) =>
+export const useAgendamentosPorPaciente = (
+  pacienteId: string | undefined,
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: agendamentoKeys.byPaciente(pacienteId ?? ''),
     queryFn: () => agendamentoService.listarPorPaciente(pacienteId!),
-    enabled: !!pacienteId,
+    enabled: !!pacienteId && (options?.enabled ?? true),
   });
 
-export const useAgendamentosPorDentista = (dentistaId: string | undefined) =>
+export const useAgendamentosPorDentista = (
+  dentistaId: string | undefined,
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: agendamentoKeys.byDentista(dentistaId ?? ''),
     queryFn: () => agendamentoService.listarPorDentista(dentistaId!),
-    enabled: !!dentistaId,
+    enabled: !!dentistaId && (options?.enabled ?? true),
   });
 
 export const useCriarAgendamento = () => {

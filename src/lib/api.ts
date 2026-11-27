@@ -25,8 +25,12 @@ export const limparPendenciasDispensado = () => {
   }
 };
 
+/** Sem resposta em 30 s a requisição desiste e conta como falha de conexão (status 0), como a rede caída. */
+export const API_TIMEOUT_MS = 30_000;
+
 export const api = axios.create({
   baseURL: API_URL,
+  timeout: API_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -57,9 +61,11 @@ api.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorResponse>) => {
     const url = error.config?.url ?? '';
+    // 403 de falta de permissão vem do backend com `mensagem`; o de sessão inválida vem sem ela.
+    const semPermissao = typeof error.response?.data?.mensagem === 'string';
     const sessaoInvalida =
       error.response?.status === 401 ||
-      (error.response?.status === 403 && !isento403(url));
+      (error.response?.status === 403 && !semPermissao && !isento403(url));
     if (sessaoInvalida) {
       if (localStorage.getItem(TOKEN_STORAGE_KEY)) {
         localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -76,6 +82,8 @@ api.interceptors.response.use(
 export class ApiError extends Error {
   status: number;
   payload: ApiErrorResponse | null;
+  /** Desistiu depois de API_TIMEOUT_MS sem resposta (status 0). */
+  tempoEsgotado: boolean;
 
   constructor(error: AxiosError<ApiErrorResponse>) {
     const status = error.response?.status ?? 0;
@@ -90,6 +98,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.payload = payload;
+    this.tempoEsgotado = error.code === AxiosError.ECONNABORTED || error.code === AxiosError.ETIMEDOUT;
   }
 
   fieldErrors(): Record<string, string> {
@@ -104,8 +113,8 @@ export class ApiError extends Error {
       return this.payload.mensagem;
     }
     if (this.status === 0) return 'Não foi possível se conectar ao servidor.';
-    if (this.status >= 500) return 'O servidor teve um problema. Tente novamente em instantes.';
-    return this.message;
+    if (this.status >= 500) return 'Ocorreu uma instabilidade no servidor. Tente novamente em instantes.';
+    return 'Não foi possível concluir. Tente novamente.';
   }
 }
 

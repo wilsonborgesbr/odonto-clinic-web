@@ -17,11 +17,14 @@ export const odontogramaKeys = {
   detail: (id: string) => [...odontogramaKeys.all, 'detail', id] as const,
 };
 
-export const useOdontogramasPorPaciente = (pacienteId: string | undefined) =>
+export const useOdontogramasPorPaciente = (
+  pacienteId: string | undefined,
+  options?: { enabled?: boolean },
+) =>
   useQuery({
     queryKey: odontogramaKeys.byPaciente(pacienteId ?? ''),
     queryFn: () => odontogramaService.listarPorPaciente(pacienteId!),
-    enabled: !!pacienteId,
+    enabled: !!pacienteId && (options?.enabled ?? true),
   });
 
 /**
