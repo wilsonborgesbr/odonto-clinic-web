@@ -89,10 +89,10 @@ export const AgendaPage = () => {
   const handleSubmit = async (ag: Agendamento) => {
     if (formInitial?.id) {
       await atualizarM.mutateAsync({ id: formInitial.id, agendamento: ag });
-      bokkaToast.success('Agendamento atualizado.');
+      bokkaToast.success('Consulta atualizada.');
     } else {
       await criarM.mutateAsync(ag);
-      bokkaToast.success('Agendamento criado.');
+      bokkaToast.success('Consulta agendada.');
     }
     setFormOpen(false);
   };
@@ -102,10 +102,10 @@ export const AgendaPage = () => {
     try {
       await excluirM.mutateAsync(confirmar.id);
       setConfirmar(null);
-      bokkaToast.success('Agendamento excluído.');
+      bokkaToast.success('Consulta excluída da agenda.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao excluir agendamento',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir a consulta. Tente de novo.',
       );
     }
   };
@@ -116,9 +116,9 @@ export const AgendaPage = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-bokka-ink">Agendamentos</h1>
+          <h1 className="text-2xl font-semibold text-bokka-ink">Agenda</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            {doDia.length} {doDia.length === 1 ? 'consulta' : 'consultas'} para o dia selecionado
+            {doDia.length} {doDia.length === 1 ? 'consulta' : 'consultas'} neste dia
           </p>
         </div>
         <Button onClick={abrirNovo} icon={<Plus />}>
@@ -181,13 +181,13 @@ export const AgendaPage = () => {
           <div className="px-4 py-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft">
             {listQuery.error instanceof ApiError
               ? listQuery.error.friendlyMessage()
-              : 'Erro ao carregar agendamentos'}
+              : 'Não foi possível carregar a agenda. Tente de novo.'}
           </div>
         ) : doDia.length === 0 ? (
           <EmptyState
             icon={<CalendarDays className="w-6 h-6" strokeWidth={1.75} />}
-            title="Nenhum agendamento para esta data"
-            description="Escolha outro dia ou crie um novo agendamento."
+            title="Nenhuma consulta neste dia"
+            description='Clique em "Novo agendamento" para marcar a primeira.'
             action={
               <Button onClick={abrirNovo} icon={<Plus />}>
                 Novo agendamento
@@ -278,7 +278,7 @@ export const AgendaPage = () => {
         title={formInitial?.id ? 'Editar agendamento' : 'Novo agendamento'}
         subtitle={
           formInitial?.id
-            ? 'Ajuste horários, dentista ou status.'
+            ? 'Altere horário, dentista ou status.'
             : 'Reserve um horário na agenda da clínica.'
         }
         size="lg"
@@ -295,7 +295,7 @@ export const AgendaPage = () => {
         onClose={() => setConfirmar(null)}
         onConfirm={handleExcluir}
         title="Excluir agendamento?"
-        message="Esta ação não pode ser desfeita. O agendamento será removido definitivamente."
+        message="A exclusão é permanente e não pode ser desfeita."
         confirmLabel="Excluir"
         danger
         loading={excluirM.isPending}

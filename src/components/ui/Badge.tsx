@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import { statusAgendamentoLabel } from '../../lib/agendamentoLabels';
 import { cn } from '../../lib/utils';
 import type { StatusAgendamentoEnum, StatusFinanceiroEnum } from '../../types';
 
-export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'primary';
+export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'primary' | 'violet';
 
 interface BadgeProps {
   tone?: BadgeTone;
@@ -18,6 +19,7 @@ const toneClasses: Record<BadgeTone, string> = {
   info: 'bg-bokka-info-soft text-bokka-info-ink',
   neutral: 'bg-bokka-neutral-soft text-bokka-neutral-ink',
   primary: 'bg-bokka-primary-soft text-bokka-primary-ink',
+  violet: 'bg-bokka-tone-5 text-bokka-tone-5-ink',
 };
 
 const dotClasses: Record<BadgeTone, string> = {
@@ -27,6 +29,7 @@ const dotClasses: Record<BadgeTone, string> = {
   info: 'bg-bokka-info',
   neutral: 'bg-bokka-ink-3',
   primary: 'bg-bokka-primary',
+  violet: 'bg-bokka-tone-5-ink',
 };
 
 export const Badge = ({ tone = 'neutral', children, dot, className }: BadgeProps) => (
@@ -45,11 +48,12 @@ export const Badge = ({ tone = 'neutral', children, dot, className }: BadgeProps
 // ============ STATUS BADGES (bind to backend enums) ============
 
 const agendamentoStatusMap: Record<StatusAgendamentoEnum, { tone: BadgeTone; label: string }> = {
-  AGENDADO: { tone: 'info', label: 'Agendado' },
-  CONFIRMADO: { tone: 'success', label: 'Confirmado' },
-  REALIZADO: { tone: 'neutral', label: 'Realizado' },
-  FALTOU: { tone: 'warning', label: 'Faltou' },
-  CANCELADO: { tone: 'danger', label: 'Cancelado' },
+  AGENDADO: { tone: 'info', label: statusAgendamentoLabel.AGENDADO },
+  CONFIRMADO: { tone: 'success', label: statusAgendamentoLabel.CONFIRMADO },
+  EM_ATENDIMENTO: { tone: 'violet', label: statusAgendamentoLabel.EM_ATENDIMENTO },
+  REALIZADO: { tone: 'neutral', label: statusAgendamentoLabel.REALIZADO },
+  FALTOU: { tone: 'warning', label: statusAgendamentoLabel.FALTOU },
+  CANCELADO: { tone: 'danger', label: statusAgendamentoLabel.CANCELADO },
 };
 
 export const AgendamentoStatusBadge = ({ status }: { status: StatusAgendamentoEnum }) => {

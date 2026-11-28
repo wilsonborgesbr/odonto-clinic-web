@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { KpiCard, Card } from '../components/ui/Card';
 import { AgendamentoStatusBadge } from '../components/ui/Badge';
+import { statusAgendamentoLabel } from '../lib/agendamentoLabels';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Avatar } from '../components/ui/Avatar';
 import { Modal } from '../components/ui/Modal';
@@ -94,8 +95,17 @@ export const Dashboard = () => {
     [agendamentos, now],
   );
 
+  // Quem já entrou em atendimento ou foi atendido também tinha confirmado: a métrica não pode cair ao longo do dia.
   const confirmadosHoje = useMemo(
-    () => agendamentosHoje.filter((a) => a.status === 'CONFIRMADO').length,
+    () =>
+      agendamentosHoje.filter(
+        (a) => a.status === 'CONFIRMADO' || a.status === 'EM_ATENDIMENTO' || a.status === 'REALIZADO',
+      ).length,
+    [agendamentosHoje],
+  );
+  // Base da métrica: consulta cancelada não conta; falta conta, porque a consulta estava prevista.
+  const previstasHoje = useMemo(
+    () => agendamentosHoje.filter((a) => a.status !== 'CANCELADO').length,
     [agendamentosHoje],
   );
 
@@ -202,7 +212,7 @@ export const Dashboard = () => {
 
   const handleCriarAgendamento = async (ag: Agendamento) => {
     await criarM.mutateAsync(ag);
-    bokkaToast.success('Agendamento criado.');
+    bokkaToast.success('Consulta agendada.');
     setNovoAgDate(null);
   };
 
@@ -241,7 +251,7 @@ export const Dashboard = () => {
           <Avatar photoKey={userPhotoKey} name={user?.name || user?.email} size="lg" />
           <div>
             <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
-              {getGreeting()}, {user?.name || 'Dra. Tainah'}
+              {user?.name ? `${getGreeting()}, ${user.name}` : getGreeting()}
             </h1>
             <p className="text-sm text-bokka-ink-3 capitalize mt-1">{formatDateLong(now)}</p>
           </div>
@@ -253,7 +263,7 @@ export const Dashboard = () => {
         <div className={cn('grid gap-4 tv:gap-6', kpiGridCols)}>
           {canAgendamentos && (
             <KpiCard
-              label="Agendamentos hoje"
+              label="Consultas hoje"
               value={loading ? '—' : agendamentosHoje.length}
               hint={agendamentosHoje.length ? 'Consultas do dia' : 'Nenhuma hoje'}
               icon={<CalendarDays className="w-5 h-5" strokeWidth={1.75} />}
@@ -265,14 +275,14 @@ export const Dashboard = () => {
             <HighlightKpi
               label="Confirmadas"
               value={loading ? '—' : confirmadosHoje}
-              hint={`de ${agendamentosHoje.length} agendadas`}
+              hint={`de ${previstasHoje} ${previstasHoje === 1 ? 'agendada' : 'agendadas'}`}
               icon={<CalendarDays className="w-5 h-5" strokeWidth={2} />}
               loading={loading}
             />
           )}
           {canFinanceiro && (
             <KpiCard
-              label="Receita mês"
+              label="Recebido no mês"
               value={loading ? '—' : formatCurrency(receitaMes)}
               icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
               tone="success"
@@ -282,9 +292,9 @@ export const Dashboard = () => {
           )}
           {canFinanceiro && (
             <KpiCard
-              label="Pendente"
+              label="A receber"
               value={loading ? '—' : formatCurrency(saldoPendente)}
-              hint={saldoPendente > 0 ? 'A receber' : 'Sem pendências'}
+              hint={saldoPendente > 0 ? 'Cobranças em aberto' : 'Sem pendências'}
               icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
               tone="warning"
               loading={loading}
@@ -335,7 +345,7 @@ export const Dashboard = () => {
                 Nenhum agendamento para hoje
               </h3>
               <p className="text-sm text-bokka-ink-3 mt-1.5 max-w-sm">
-                Sua agenda de hoje está livre. Clique em qualquer dia do calendário ao lado para marcar uma consulta.
+                Sua agenda de hoje está livre. Escolha um dia no calendário para marcar uma consulta.
               </p>
               <Link
                 to="/agenda"
@@ -379,7 +389,8 @@ export const Dashboard = () => {
                   {miniCalendar.monthLabel}
                 </h2>
                 <p className="text-xs text-bokka-ink-2/80 mt-0.5">
-                  {miniCalendar.daysWithEvents.size} dias com consultas · clique pra agendar
+                  {miniCalendar.daysWithEvents.size}{' '}
+                  {miniCalendar.daysWithEvents.size === 1 ? 'dia com consulta' : 'dias com consultas'} · clique para agendar
                 </p>
               </div>
               <div className="flex gap-3 lg:gap-1">
@@ -436,7 +447,7 @@ export const Dashboard = () => {
                     )}
                     aria-label={
                       hasEvent
-                        ? `Dia ${n} — clínica atendendo. Clique para agendar.`
+                        ? `Dia ${n}: clínica atendendo. Clique para agendar.`
                         : `Agendar dia ${n}`
                     }
                   >
@@ -486,7 +497,7 @@ export const Dashboard = () => {
                 <p className="text-xs text-bokka-ink-3 mt-1">
                   {estoqueOrdenado.length} {estoqueOrdenado.length === 1 ? 'item' : 'itens'}
                   {estoqueAlertaCount > 0 && (
-                    <span className="text-bokka-danger-ink font-semibold"> · {estoqueAlertaCount} em falta</span>
+                    <span className="text-bokka-danger-ink font-semibold"> · {estoqueAlertaCount} com estoque baixo</span>
                   )}
                 </p>
               </div>
@@ -499,9 +510,9 @@ export const Dashboard = () => {
             </div>
             {estoqueOrdenado.length === 0 ? (
               <div className="px-5 pb-5">
-                <p className="text-sm font-semibold text-bokka-success-ink">Tudo em dia</p>
+                <p className="text-sm font-semibold text-bokka-ink">Estoque vazio</p>
                 <p className="text-xs text-bokka-ink-3 mt-0.5">
-                  Nenhum item cadastrado no estoque.
+                  Cadastre o primeiro material para receber avisos de reposição.
                 </p>
               </div>
             ) : (
@@ -600,9 +611,9 @@ export const Dashboard = () => {
           <div className="w-16 h-16 rounded-2xl bg-bokka-surface-3 text-bokka-ink-3 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-7 h-7" strokeWidth={1.75} />
           </div>
-          <h2 className="text-lg font-bold text-bokka-ink">Sem cards para exibir</h2>
+          <h2 className="text-lg font-bold text-bokka-ink">Nada para mostrar aqui</h2>
           <p className="text-sm text-bokka-ink-3 mt-2 max-w-md mx-auto">
-            Seu cargo atual não tem permissão para nenhum dos módulos exibidos aqui. Use o menu ao lado para acessar as áreas do seu perfil.
+            Use o menu para abrir as áreas do seu acesso.
           </p>
         </div>
       )}
@@ -735,6 +746,7 @@ const TeamCard = ({
 const statusTone: Record<string, string> = {
   AGENDADO: 'bg-bokka-primary text-white',
   CONFIRMADO: 'bg-bokka-block-ok text-bokka-block-ok-fg',
+  EM_ATENDIMENTO: 'bg-bokka-block-now text-bokka-block-now-fg',
   REALIZADO: 'bg-bokka-surface-3 text-bokka-ink border border-bokka-border',
   FALTOU: 'bg-bokka-block-warn text-bokka-block-warn-fg',
   CANCELADO: 'bg-bokka-danger-soft text-bokka-danger-ink border border-bokka-danger/30',
@@ -749,7 +761,7 @@ const TimelineDia = ({
   nowMin,
   pacienteMap,
 }: {
-  byHour: Record<number, Array<{ id?: string; observacoes?: string; pacienteId?: string; status: string }>>;
+  byHour: Record<number, Array<{ id?: string; observacoes?: string; pacienteId?: string; status: Agendamento['status'] }>>;
   nowSlotIdx: number;
   nowMin: number;
   pacienteMap: Map<string, string>;
@@ -834,16 +846,20 @@ const TimelineDia = ({
                     const nome = pacienteMap.get(ag.pacienteId ?? '') || '—';
                     const obs = ag.observacoes || 'Consulta';
                     const tone = statusTone[ag.status] || statusTone.AGENDADO;
+                    const statusNome = statusAgendamentoLabel[ag.status] ?? ag.status;
                     return (
                       <div
                         key={ag.id ?? idx}
                         className={cn(
-                          'rounded-lg px-1.5 py-1.5 text-[10px] font-semibold mb-1 shadow-sm truncate',
+                          'relative rounded-lg px-1.5 py-1.5 text-[10px] font-semibold mb-1 shadow-sm truncate',
                           tone,
                         )}
-                        title={`${nome} — ${obs}`}
+                        title={`${nome} · ${statusNome} · ${obs}`}
                       >
-                        <div className="truncate leading-tight">{nome}</div>
+                        <div className="truncate leading-tight">
+                          {nome}
+                          <span className="sr-only">, {statusNome}</span>
+                        </div>
                       </div>
                     );
                   })}
@@ -861,7 +877,7 @@ const TimelineDia = ({
 
       {/* Legenda de status — FORA do scroll horizontal, sempre visível */}
       <div className="flex flex-wrap items-center gap-3 pt-4 mt-2 px-5 border-t border-bokka-border">
-        {['AGENDADO', 'CONFIRMADO', 'REALIZADO', 'CANCELADO'].map((s) => (
+        {['AGENDADO', 'CONFIRMADO', 'EM_ATENDIMENTO', 'REALIZADO', 'FALTOU', 'CANCELADO'].map((s) => (
           <AgendamentoStatusBadge key={s} status={s as never} />
         ))}
       </div>

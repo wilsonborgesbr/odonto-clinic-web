@@ -7,6 +7,7 @@ import { useDentistasAtivos } from '../../services/dentistaService';
 import { PacienteCombobox } from '../../components/PacienteCombobox';
 import { usePaciente } from '../../services/pacienteService';
 import { compararNomes, formatCro, formatCurrency, ordenarPorNome } from '../../lib/utils';
+import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import type {
   Agendamento,
   NomeProcedimentoEnum,
@@ -25,55 +26,8 @@ const parcelaOptions = Array.from({ length: 23 }, (_, i) => ({
   label: `${i + 2}x`,
 }));
 
-// Mesmo mapa usado em PacienteProcedimentos — mantém rótulos consistentes.
-const nomeProcedimentoLabel: Record<NomeProcedimentoEnum, string> = {
-  RESTAURACAO_RESINA: 'Restauração em Resina',
-  RESTAURACAO_AMALGAMA: 'Restauração em Amálgama',
-  INLAY: 'Inlay',
-  ONLAY: 'Onlay',
-  FACETA_PORCELANA: 'Faceta de Porcelana',
-  FACETA_RESINA: 'Faceta de Resina',
-  TRATAMENTO_CANAL_UNIRRADICULAR: 'Tratamento de Canal (Uni)',
-  TRATAMENTO_CANAL_BIRRADICULAR: 'Tratamento de Canal (Bi)',
-  TRATAMENTO_CANAL_MULTIRRADICULAR: 'Tratamento de Canal (Multi)',
-  RETRATAMENTO_CANAL: 'Retratamento de Canal',
-  PROFILAXIA: 'Profilaxia',
-  RASPAGEM_SUPRAGENGIVAL: 'Raspagem Supragengival',
-  RASPAGEM_SUBGENGIVAL: 'Raspagem Subgengival',
-  GENGIVECTOMIA: 'Gengivectomia',
-  ENXERTO_GENGIVAL: 'Enxerto Gengival',
-  EXTRACAO_SIMPLES: 'Extração Simples',
-  EXTRACAO_DENTE_SISO: 'Extração de Siso',
-  CIRURGIA_PERIODONTAL: 'Cirurgia Periodontal',
-  FRENECTOMIA: 'Frenectomia',
-  BIOPSIA: 'Biópsia',
-  INSTALACAO_IMPLANTE: 'Instalação de Implante',
-  INSTALACAO_PROTESE_SOBRE_IMPLANTE: 'Prótese sobre Implante',
-  ENXERTO_OSSEO: 'Enxerto Ósseo',
-  PROTESE_PARCIAL_REMOVIVEL: 'Prótese Parcial Removível',
-  PROTESE_TOTAL: 'Prótese Total',
-  COROA_PORCELANA: 'Coroa de Porcelana',
-  COROA_METALICA: 'Coroa Metálica',
-  PONTE_FIXA: 'Ponte Fixa',
-  APARELHO_METALICO: 'Aparelho Metálico',
-  APARELHO_ESTETICO: 'Aparelho Estético',
-  APARELHO_INVISIVEL: 'Aparelho Invisível',
-  MANUTENCAO_ORTODONTICA: 'Manutenção Ortodôntica',
-  CONTENCAO: 'Contenção',
-  SELANTE: 'Selante',
-  FLUORTERAPIA: 'Fluorterapia',
-  COROA_PEDIATRICA: 'Coroa Pediátrica',
-  PULPOTOMIA: 'Pulpotomia',
-  CLAREAMENTO_CASEIRO: 'Clareamento Caseiro',
-  CLAREAMENTO_CONSULTORIO: 'Clareamento em Consultório',
-  MICROABRASAO: 'Microabrasão',
-  RADIOGRAFIA_PERIAPICAL: 'Radiografia Periapical',
-  RADIOGRAFIA_PANORAMICA: 'Radiografia Panorâmica',
-  TOMOGRAFIA: 'Tomografia',
-};
-
 const nomeProcedimentoOptions = (
-  Object.entries(nomeProcedimentoLabel) as [NomeProcedimentoEnum, string][]
+  Object.entries(nomeProcLabel) as [NomeProcedimentoEnum, string][]
 )
   .map(([value, label]) => ({ value, label }))
   .sort((a, b) => compararNomes(a.label, b.label));
@@ -81,10 +35,10 @@ const nomeProcedimentoOptions = (
 const tipoAgendamentoOptions: { value: TipoAgendamentoEnum; label: string }[] = [
   { value: 'AVALIACAO', label: 'Avaliação' },
   { value: 'CONSULTA', label: 'Consulta de rotina' },
-  { value: 'RETORNO', label: 'Retorno / Reavaliação' },
+  { value: 'RETORNO', label: 'Retorno' },
   { value: 'PROCEDIMENTO', label: 'Procedimento' },
   { value: 'MANUTENCAO', label: 'Manutenção (ortodontia / prótese)' },
-  { value: 'URGENCIA', label: 'Urgência / Emergência' },
+  { value: 'URGENCIA', label: 'Urgência' },
   { value: 'DOCUMENTACAO', label: 'Documentação (radiografia / fotos)' },
 ];
 
@@ -107,6 +61,7 @@ const emptyAgendamento: Agendamento = {
 const statusOptions = [
   { value: 'AGENDADO', label: 'Agendado' },
   { value: 'CONFIRMADO', label: 'Confirmado' },
+  { value: 'EM_ATENDIMENTO', label: 'Em atendimento' },
   { value: 'REALIZADO', label: 'Realizado' },
   { value: 'FALTOU', label: 'Faltou' },
   { value: 'CANCELADO', label: 'Cancelado' },
@@ -288,7 +243,7 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
 
         {values.tipoAgendamento === 'PROCEDIMENTO' && isConveniado && (
           <div className="sm:col-span-2 text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
-            Paciente conveniado — o valor e parcelamento serão cobrados via convênio.
+            Paciente de convênio: a cobrança é feita pelo convênio.
           </div>
         )}
 
@@ -330,7 +285,7 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial?.id ? 'Salvar alterações' : 'Criar agendamento'}
+          {initial?.id ? 'Salvar alterações' : 'Agendar consulta'}
         </Button>
       </div>
     </form>
