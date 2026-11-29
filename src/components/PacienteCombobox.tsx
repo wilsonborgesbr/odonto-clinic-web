@@ -8,7 +8,7 @@ import {
 } from '@headlessui/react';
 import { Check } from 'lucide-react';
 import { FieldWrap, SelectChevron, inputBase } from './ui/Field';
-import { usePaciente, usePacientes } from '../services/pacienteService';
+import { usePacienteNomes, usePacientes } from '../services/pacienteService';
 import { cn, formatCpf } from '../lib/utils';
 
 interface PacienteOption {
@@ -59,16 +59,17 @@ export const PacienteCombobox = ({
 
   const listQ = usePacientes({ pagina: 0, tamanho: PAGE_SIZE, nome: debouncedQuery });
 
-  // Valor inicial (edição) ou vindo de fora: resolve o nome pelo id, sem depender da lista.
+  // Valor inicial (edição) ou vindo de fora: resolve só o nome pelo id, sem depender da lista nem abrir a ficha completa.
   const needsLookup = !!value && picked?.id !== value;
-  const lookupQ = usePaciente(needsLookup ? value : undefined);
+  const { nomes } = usePacienteNomes([needsLookup ? value : null]);
+  const nomeDoValor = nomes.get(value);
 
   const current: PacienteOption | null = !value
     ? null
     : picked?.id === value
       ? picked
-      : lookupQ.data?.id
-        ? { id: value, nomeCompleto: lookupQ.data.nomeCompleto, cpf: lookupQ.data.cpf }
+      : nomeDoValor
+        ? { id: value, nomeCompleto: nomeDoValor }
         : null;
 
   const items = listQ.data?.content ?? [];
@@ -134,7 +135,7 @@ export const PacienteCombobox = ({
           className="z-[60] w-(--input-width) max-h-64 overflow-auto rounded-md border border-bokka-border bg-bokka-surface shadow-md py-1 mt-1 text-sm focus:outline-none [--anchor-gap:4px]"
         >
           {listQ.isError ? (
-            <div className="px-3 py-2 text-bokka-danger-ink">Erro ao buscar pacientes.</div>
+            <div className="px-3 py-2 text-bokka-danger-ink">Não foi possível buscar os pacientes. Tente de novo.</div>
           ) : items.length === 0 ? (
             <div className="px-3 py-2 text-bokka-ink-3">
               {searching ? 'Buscando…' : 'Nenhum paciente encontrado.'}
@@ -161,7 +162,7 @@ export const PacienteCombobox = ({
           )}
           {total > items.length && (
             <div className="border-t border-bokka-border px-3 py-2 text-xs text-bokka-ink-3">
-              Mostrando {items.length} de {total} — digite para refinar a busca.
+              Mostrando {items.length} de {total}. Digite para refinar a busca.
             </div>
           )}
         </ComboboxOptions>

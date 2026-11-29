@@ -34,6 +34,7 @@ import {
   useAtualizarPaciente,
 } from '../../services/pacienteService';
 import { useConvenio } from '../../services/convenioService';
+import { useAuth } from '../../context/AuthContext';
 import { useAgendamentosPorPaciente } from '../../services/agendamentoService';
 import { useOdontogramasPorPaciente } from '../../services/odontogramaService';
 import { ApiError } from '../../lib/api';
@@ -60,13 +61,24 @@ export const PacienteDetalhePage = () => {
   const [queueSort, setQueueSort] = useState<'recent' | 'oldest' | 'all'>('all');
 
   const pacienteQ = usePaciente(id);
-  const agendamentosQ = useAgendamentosPorPaciente(id);
-  const odontogramasQ = useOdontogramasPorPaciente(id);
+  const { hasPermissao } = useAuth();
+  const canAgendamentos = hasPermissao('AGENDAMENTOS');
+  const canAnamnese = hasPermissao('ANAMNESE');
+  const canDocumentos = hasPermissao('DOCUMENTOS');
+  const canOdontograma = hasPermissao('ODONTOGRAMA');
+  const canProcedimentos = hasPermissao('PROCEDIMENTOS');
+  const agendamentosQ = useAgendamentosPorPaciente(id, { enabled: canAgendamentos });
+  const odontogramasQ = useOdontogramasPorPaciente(id, { enabled: canOdontograma });
 
   const queueQ = usePacientes({
     pagina: 0,
     tamanho: 20,
-    ordem: queueSort === 'oldest' ? 'createdAt,asc' : 'nomeCompleto',
+    ordem:
+      queueSort === 'oldest'
+        ? 'createdAt,asc'
+        : queueSort === 'recent'
+          ? 'createdAt,desc'
+          : 'nomeCompleto',
     nome: queueSearch.trim() || undefined,
   });
 
@@ -84,7 +96,7 @@ export const PacienteDetalhePage = () => {
   };
 
   const proximoAgendamento = useMemo(() => {
-    if (!agendamentosQ.data) return null;
+    if (!canAgendamentos || !agendamentosQ.data) return null;
     const now = Date.now();
     return (
       [...agendamentosQ.data]
@@ -93,7 +105,7 @@ export const PacienteDetalhePage = () => {
           (a.dataHoraInicio || '').localeCompare(b.dataHoraInicio || ''),
         )[0] ?? null
     );
-  }, [agendamentosQ.data]);
+  }, [canAgendamentos, agendamentosQ.data]);
 
   if (pacienteQ.isLoading) {
     return (
@@ -110,11 +122,11 @@ export const PacienteDetalhePage = () => {
       <div className="bg-bokka-surface border border-bokka-border rounded-xl">
         <EmptyState
           icon={<UserIcon className="w-6 h-6" strokeWidth={1.75} />}
-          title="Paciente não encontrada"
+          title="Paciente não encontrado"
           description={
             pacienteQ.error instanceof ApiError
               ? pacienteQ.error.friendlyMessage()
-              : 'A paciente pedida não existe ou foi removida.'
+              : 'Este cadastro não existe ou foi removido.'
           }
           action={
             <Button variant="secondary" onClick={() => navigate('/pacientes')} icon={<ArrowLeft />}>
@@ -165,7 +177,7 @@ export const PacienteDetalhePage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl overflow-hidden sticky top-24">
             <div className="p-4 pb-3">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-semibold text-bokka-ink">Fila de pacientes</h2>
+                <h2 className="text-base font-semibold text-bokka-ink">Lista de pacientes</h2>
                 <div className="w-8 h-8 rounded-full bg-bokka-surface-3 flex items-center justify-center text-bokka-ink-3">
                   <Search className="w-4 h-4" strokeWidth={2} />
                 </div>
@@ -178,12 +190,12 @@ export const PacienteDetalhePage = () => {
                 className="w-full text-sm bg-bokka-surface-2 border border-bokka-field-edge rounded-md px-3 h-9 placeholder:text-bokka-ink-3 outline-none focus:border-bokka-primary-ring"
               />
             </div>
-            <div className="px-4 pb-3 flex gap-1">
+            <div className="px-4 pb-3 flex flex-wrap gap-1">
               {(
                 [
-                  { v: 'all', l: 'Todos' },
-                  { v: 'oldest', l: 'Antigos' },
-                  { v: 'recent', l: 'Recentes' },
+                  { v: 'all', l: 'De A a Z' },
+                  { v: 'oldest', l: 'Mais antigos' },
+                  { v: 'recent', l: 'Mais recentes' },
                 ] as const
               ).map((t) => (
                 <button
@@ -191,7 +203,7 @@ export const PacienteDetalhePage = () => {
                   type="button"
                   onClick={() => setQueueSort(t.v)}
                   className={cn(
-                    'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
+                    'px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors',
                     queueSort === t.v
                       ? 'bg-bokka-primary-soft text-bokka-primary-text'
                       : 'text-bokka-ink-3 hover:bg-bokka-surface-3',
@@ -283,7 +295,7 @@ export const PacienteDetalhePage = () => {
                   { icon: Phone, label: 'Ligar', href: paciente.telefoneCelular ? `tel:${paciente.telefoneCelular}` : undefined },
                   { icon: MessageCircle, label: 'WhatsApp', href: paciente.telefoneCelular ? `https://wa.me/55${paciente.telefoneCelular.replace(/\D/g, '')}` : undefined },
                   { icon: Smartphone, label: 'SMS', href: paciente.telefoneCelular ? `sms:${paciente.telefoneCelular.replace(/\D/g, '')}` : undefined },
-                  { icon: Video, label: 'Chamada de vídeo', href: paciente.email ? `https://meet.google.com/new?email=${paciente.email}` : undefined },
+                  { icon: Video, label: 'Abrir Google Meet', href: paciente.email ? `https://meet.google.com/new?email=${paciente.email}` : undefined },
                 ].map((btn, i) => {
                   const Icon = btn.icon;
                   const disabled = !btn.href;
@@ -323,7 +335,7 @@ export const PacienteDetalhePage = () => {
           </div>
 
           {/* Row 1: 3 cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', canAgendamentos && 'xl:grid-cols-3')}>
             {/* Card 1: Basic Info */}
             <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-5">
               <h3 className="text-base font-semibold text-bokka-ink mb-4">
@@ -373,58 +385,65 @@ export const PacienteDetalhePage = () => {
             </div>
 
             {/* Card 2: Timeline vertical */}
-            <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-5">
-              <h3 className="text-base font-semibold text-bokka-ink mb-4">
-                Agendamentos
-              </h3>
-              {agendamentosQ.isLoading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-12 w-full" rounded="lg" />
-                  <Skeleton className="h-12 w-full" rounded="lg" />
-                </div>
-              ) : !agendamentosQ.data?.length ? (
-                <p className="text-sm text-bokka-ink-3">Nenhum agendamento ainda.</p>
-              ) : (
-                <ul className="space-y-3 relative">
-                  {[...agendamentosQ.data]
-                    .sort((a, b) => (b.dataHoraInicio || '').localeCompare(a.dataHoraInicio || ''))
-                    .slice(0, 4)
-                    .map((ag, i, arr) => (
-                      <li key={ag.id} className="flex gap-3 relative">
-                        <div className="flex flex-col items-center shrink-0">
-                          <div
-                            className={cn(
-                              'w-3 h-3 rounded-full ring-4 ring-bokka-surface',
-                              ag.status === 'CONFIRMADO'
-                                ? 'bg-bokka-success'
-                                : ag.status === 'CANCELADO'
-                                  ? 'bg-bokka-danger'
-                                  : ag.status === 'REALIZADO'
-                                    ? 'bg-bokka-ink-3'
-                                    : 'bg-bokka-primary',
+            {canAgendamentos && (
+              <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-5">
+                <h3 className="text-base font-semibold text-bokka-ink mb-4">
+                  Consultas
+                </h3>
+                {agendamentosQ.isLoading ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-12 w-full" rounded="lg" />
+                    <Skeleton className="h-12 w-full" rounded="lg" />
+                  </div>
+                ) : !agendamentosQ.data?.length ? (
+                  <p className="text-sm text-bokka-ink-3">Nenhum agendamento ainda.</p>
+                ) : (
+                  <ul className="space-y-3 relative">
+                    {[...agendamentosQ.data]
+                      .sort((a, b) => (b.dataHoraInicio || '').localeCompare(a.dataHoraInicio || ''))
+                      .slice(0, 4)
+                      .map((ag, i, arr) => (
+                        <li key={ag.id} className="flex gap-3 relative">
+                          <div className="flex flex-col items-center shrink-0">
+                            <div
+                              className={cn(
+                                'w-3 h-3 rounded-full ring-4 ring-bokka-surface',
+                                ag.status === 'CONFIRMADO'
+                                  ? 'bg-bokka-success'
+                                  : ag.status === 'EM_ATENDIMENTO'
+                                    ? 'bg-bokka-tone-5-ink'
+                                    : ag.status === 'CANCELADO'
+                                      ? 'bg-bokka-danger'
+                                      : ag.status === 'REALIZADO'
+                                        ? 'bg-bokka-ink-3'
+                                        : 'bg-bokka-primary',
+                              )}
+                            />
+                            {i < arr.length - 1 && (
+                              <div className="w-px flex-1 bg-bokka-border mt-1 mb-1" style={{ minHeight: '32px' }} />
                             )}
-                          />
-                          {i < arr.length - 1 && (
-                            <div className="w-px flex-1 bg-bokka-border mt-1 mb-1" style={{ minHeight: '32px' }} />
-                          )}
-                        </div>
-                        <div className="min-w-0 pb-2">
-                          <p className="text-xs text-bokka-ink-3 tabular-nums font-medium">
-                            {formatDate(ag.dataHoraInicio)} · {formatTime(ag.dataHoraInicio)}
-                          </p>
-                          <p className="text-sm font-semibold text-bokka-ink truncate mt-0.5">
-                            {ag.observacoes || 'Consulta agendada'}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </div>
+                          </div>
+                          <div className="min-w-0 pb-2">
+                            <p className="text-xs text-bokka-ink-3 tabular-nums font-medium">
+                              {formatDate(ag.dataHoraInicio)} · {formatTime(ag.dataHoraInicio)}
+                            </p>
+                            <p className="text-sm font-semibold text-bokka-ink truncate mt-0.5">
+                              {ag.observacoes || 'Consulta agendada'}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {/* Card 3: Convênio (gradient) */}
             <div
-              className="rounded-2xl p-5 text-white relative overflow-hidden md:col-span-2 xl:col-span-1"
+              className={cn(
+                'rounded-2xl p-5 text-white relative overflow-hidden',
+                canAgendamentos && 'md:col-span-2 xl:col-span-1',
+              )}
               style={{
                 background: 'var(--grad-atendimento)',
               }}
@@ -459,7 +478,7 @@ export const PacienteDetalhePage = () => {
               <div className="flex justify-between items-end mt-6">
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                    Prontuário
+                    Código
                   </p>
                   <p className="text-sm font-semibold mt-0.5">
                     #{(paciente.id || '').slice(-6).toUpperCase()}
@@ -478,57 +497,63 @@ export const PacienteDetalhePage = () => {
           </div>
 
           {/* Row 2: Anamneses + Odontograma preview */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <div className="xl:col-span-2">
-              <PacienteAnamneses pacienteId={paciente.id!} />
-            </div>
-
-            {/* Odontograma preview */}
-            <div className="bg-bokka-strong rounded-2xl p-5 text-white overflow-hidden relative flex flex-col">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h3 className="text-base font-semibold">Odontograma</h3>
-                  <p className="text-xs text-white/60 mt-0.5">
-                    {odontogramasQ.data?.length
-                      ? `${odontogramasQ.data.length} registros`
-                      : 'Nenhum registro'}
-                  </p>
+          {(canAnamnese || canOdontograma) && (
+            <div className={cn('grid grid-cols-1 gap-4', canAnamnese && canOdontograma && 'xl:grid-cols-3')}>
+              {canAnamnese && (
+                <div className={cn(canOdontograma && 'xl:col-span-2')}>
+                  <PacienteAnamneses pacienteId={paciente.id!} />
                 </div>
-                <span className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
-                  <Grid3X3 className="w-4 h-4" strokeWidth={1.75} />
-                </span>
-              </div>
+              )}
 
-              <div className="flex-1 flex items-center justify-center py-4">
-                <ArcadaMiniIllustration />
-              </div>
+              {/* Odontograma preview */}
+              {canOdontograma && (
+                <div className="bg-bokka-strong rounded-2xl p-5 text-white overflow-hidden relative flex flex-col">
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <h3 className="text-base font-semibold">Odontograma</h3>
+                      <p className="text-xs text-white/60 mt-0.5">
+                        {odontogramasQ.data?.length
+                          ? `${odontogramasQ.data.length} ${odontogramasQ.data.length === 1 ? 'registro' : 'registros'}`
+                          : 'Nenhum registro'}
+                      </p>
+                    </div>
+                    <span className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
+                      <Grid3X3 className="w-4 h-4" strokeWidth={1.75} />
+                    </span>
+                  </div>
 
-              <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] uppercase font-semibold text-white/60 tracking-wider">
-                    Último registro
-                  </p>
-                  <p className="text-sm font-semibold mt-0.5">
-                    {odontogramasQ.data?.[0]
-                      ? formatDate(odontogramasQ.data[0].dataAvaliacao)
-                      : 'Sem histórico'}
-                  </p>
+                  <div className="flex-1 flex items-center justify-center py-4">
+                    <ArcadaMiniIllustration />
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase font-semibold text-white/60 tracking-wider">
+                        Último registro
+                      </p>
+                      <p className="text-sm font-semibold mt-0.5">
+                        {odontogramasQ.data?.[0]
+                          ? formatDate(odontogramasQ.data[0].dataAvaliacao)
+                          : 'Sem histórico'}
+                      </p>
+                    </div>
+                    <Link
+                      to={`/pacientes/${id}/odontograma`}
+                      className="text-xs font-semibold bg-bokka-surface text-bokka-ink hover:bg-bokka-surface/90 ring-1 ring-bokka-edge px-3 py-1.5 rounded-md inline-flex items-center gap-1"
+                    >
+                      Abrir <ChevronRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
-                <Link
-                  to={`/pacientes/${id}/odontograma`}
-                  className="text-xs font-semibold bg-bokka-surface text-bokka-ink hover:bg-bokka-surface/90 ring-1 ring-bokka-edge px-3 py-1.5 rounded-md inline-flex items-center gap-1"
-                >
-                  Abrir <ChevronRight className="w-3 h-3" />
-                </Link>
-              </div>
+              )}
             </div>
-          </div>
+          )}
 
           {/* Procedimentos do paciente */}
-          <PacienteProcedimentos pacienteId={paciente.id!} />
+          {canProcedimentos && <PacienteProcedimentos pacienteId={paciente.id!} />}
 
           {/* Documentos do paciente */}
-          <PacienteDocumentos pacienteId={paciente.id!} />
+          {canDocumentos && <PacienteDocumentos pacienteId={paciente.id!} />}
 
           {/* Próxima consulta destaque, se houver */}
           {proximoAgendamento && (

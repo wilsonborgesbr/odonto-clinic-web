@@ -12,6 +12,7 @@ import { usePacienteNomes, usePacientes } from '../services/pacienteService';
 import { useDentistas } from '../services/dentistaService';
 import { useFuncionarios } from '../services/funcionarioService';
 import { useAgendamentos } from '../services/agendamentoService';
+import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 
 type SearchResult = {
@@ -36,6 +37,11 @@ const groupOrder: SearchResult['tipo'][] = ['paciente', 'dentista', 'funcionario
 
 export const GlobalSearch = () => {
   const navigate = useNavigate();
+  const { hasPermissao } = useAuth();
+  const canAgendamentos = hasPermissao('AGENDAMENTOS');
+  const canPacientes = hasPermissao('PACIENTES');
+  const canDentistas = hasPermissao('DENTISTAS');
+  const canFuncionarios = hasPermissao('FUNCIONARIOS');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -54,16 +60,24 @@ export const GlobalSearch = () => {
 
   const pacientesQ = usePacientes(
     { pagina: 0, tamanho: 20, nome: debouncedQuery },
-    { enabled: debouncedQuery.length >= 2 },
+    { enabled: canPacientes && debouncedQuery.length >= 2, auxiliar: true },
   );
-  const dentistasQ = useDentistas({ pagina: 0, tamanho: 200 });
-  const funcionariosQ = useFuncionarios({ pagina: 0, tamanho: 200 });
-  const agendamentosQ = useAgendamentos({ pagina: 0, tamanho: 300, ordem: 'dataHoraInicio' });
+  const dentistasQ = useDentistas({ pagina: 0, tamanho: 200 }, { enabled: canDentistas, auxiliar: true });
+  const funcionariosQ = useFuncionarios({ pagina: 0, tamanho: 200 }, { enabled: canFuncionarios, auxiliar: true });
+  const agendamentosQ = useAgendamentos(
+    { pagina: 0, tamanho: 300, ordem: 'dataHoraInicio' },
+    { enabled: canAgendamentos, auxiliar: true },
+  );
+  // Sem a permissão também não usa o que já estiver em cache.
+  const agendamentos = useMemo(
+    () => (canAgendamentos ? (agendamentosQ.data?.content ?? []) : []),
+    [canAgendamentos, agendamentosQ.data],
+  );
 
   // Nomes dos pacientes dos agendamentos (para buscar agendamento pelo nome do paciente)
   const { nomes: pacienteMap, isLoading: nomesLoading } = usePacienteNomes(
-    (agendamentosQ.data?.content ?? []).map((a) => a.pacienteId),
-    { enabled: searching },
+    agendamentos.map((a) => a.pacienteId),
+    { enabled: searching, auxiliar: true },
   );
 
   const results = useMemo<SearchResult[]>(() => {
@@ -72,7 +86,7 @@ export const GlobalSearch = () => {
     const out: SearchResult[] = [];
 
     // Já filtrados pelo servidor (?nome=)
-    (pacientesQ.data?.content ?? []).forEach((p) => {
+    ((canPacientes && pacientesQ.data?.content) || []).forEach((p) => {
       out.push({
         id: p.id,
         tipo: 'paciente',
@@ -82,7 +96,7 @@ export const GlobalSearch = () => {
       });
     });
 
-    (dentistasQ.data?.content ?? []).forEach((d) => {
+    ((canDentistas && dentistasQ.data?.content) || []).forEach((d) => {
       if (norm(d.nomeCompleto).includes(q) || norm(d.cro).includes(q) || norm(d.email).includes(q)) {
         out.push({
           id: d.id,
@@ -94,7 +108,7 @@ export const GlobalSearch = () => {
       }
     });
 
-    (funcionariosQ.data?.content ?? []).forEach((f) => {
+    ((canFuncionarios && funcionariosQ.data?.content) || []).forEach((f) => {
       if (norm(f.nomeCompleto).includes(q) || norm(f.cpf).includes(q) || norm(f.email).includes(q)) {
         out.push({
           id: f.id,
@@ -106,7 +120,7 @@ export const GlobalSearch = () => {
       }
     });
 
-    (agendamentosQ.data?.content ?? []).forEach((a) => {
+    agendamentos.forEach((a) => {
       const nomePaciente = a.pacienteId ? pacienteMap.get(a.pacienteId) ?? '' : '';
       if (norm(nomePaciente).includes(q) || norm(a.observacoes).includes(q)) {
         const data = a.dataHoraInicio
@@ -128,7 +142,17 @@ export const GlobalSearch = () => {
     });
 
     return out.slice(0, 20);
-  }, [query, pacientesQ.data, dentistasQ.data, funcionariosQ.data, agendamentosQ.data, pacienteMap]);
+  }, [
+    query,
+    canPacientes,
+    canDentistas,
+    canFuncionarios,
+    pacientesQ.data,
+    dentistasQ.data,
+    funcionariosQ.data,
+    agendamentos,
+    pacienteMap,
+  ]);
 
   const groupedResults = useMemo(() => {
     const map = new Map<SearchResult['tipo'], SearchResult[]>();

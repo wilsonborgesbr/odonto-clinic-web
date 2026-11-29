@@ -24,6 +24,7 @@ import {
   useAtualizarProcedimento,
   useExcluirProcedimento,
 } from '../../services/procedimentoService';
+import { useAuth } from '../../context/AuthContext';
 import { usePaciente } from '../../services/pacienteService';
 import { useOdontogramaRecente, useOdontogramasPorPaciente } from '../../services/odontogramaService';
 import { SeletorDenteFace } from '../../components/odontograma/SeletorDenteFace';
@@ -99,6 +100,8 @@ interface PacienteProcedimentosProps {
 }
 
 export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps) => {
+  const { hasPermissao } = useAuth();
+  const canOdontograma = hasPermissao('ODONTOGRAMA');
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<Procedimento | null>(null);
   // Um Dialog só, que troca de conteúdo: empilhar dois Dialogs do Headless UI na mesma leva de estado
@@ -143,7 +146,7 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
       bokkaToast.success('Procedimento atualizado.');
     } else {
       salvo = await criarM.mutateAsync(values);
-      bokkaToast.success('Procedimento cadastrado.');
+      bokkaToast.success('Procedimento lançado.');
     }
     await marcarDente(salvo.id, marca);
     fecharModal();
@@ -156,7 +159,7 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
       bokkaToast.success('Procedimento excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao excluir.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o procedimento. Tente de novo.',
       );
     } finally {
       setConfirmar(null);
@@ -183,7 +186,7 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
               setFormOpen(true);
             }}
           >
-            Adicionar
+            Lançar procedimento
           </Button>
         </div>
 
@@ -198,7 +201,7 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
               compact
               icon={<Syringe className="w-6 h-6" strokeWidth={1.75} />}
               title="Nenhum procedimento"
-              description="Registre procedimentos realizados neste paciente."
+              description="Lance os procedimentos planejados ou realizados."
             />
           </div>
         ) : (
@@ -237,9 +240,9 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
                           )}
                         >
                           <Link2 className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
-                          {item.odontogramaId ? 'Vinculado ao odontograma' : 'Sem vínculo com o odontograma'}
+                          {item.odontogramaId ? 'No odontograma' : 'Fora do odontograma'}
                         </span>
-                        {item.id && (
+                        {canOdontograma && item.id && (
                           <button
                             type="button"
                             onClick={() => abrirMarcar(item)}
@@ -340,7 +343,7 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
             pacienteId={pacienteId}
             onCancel={fecharModal}
             onSubmit={handleSubmit}
-            onMarcarNoOdontograma={() => setModo('marcar')}
+            onMarcarNoOdontograma={canOdontograma ? () => setModo('marcar') : undefined}
           />
         )}
       </Modal>
@@ -385,6 +388,11 @@ export const ProcedimentoFormInline = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
 
+  const { hasPermissao } = useAuth();
+  // Vincular ao odontograma exige esta permissão além da de procedimentos; sem ela o dente e as faces
+  // continuam valendo no procedimento, mas nada é marcado no odontograma.
+  const canOdontograma = hasPermissao('ODONTOGRAMA');
+
   const pacienteQ = usePaciente(pacienteId);
   const odontogramasQ = useOdontogramasPorPaciente(pacienteId);
   const recenteQ = useOdontogramaRecente(pacienteId);
@@ -418,7 +426,7 @@ export const ProcedimentoFormInline = ({
     set('dente', nova.dentes.join(', '));
     setFaces(nova.faces);
     setCondicaoEscolhida({ dente: nova.dentes.length === 1 ? nova.dentes[0] : '', condicao: nova.condicao });
-    setMarcouNoSeletor(true);
+    setMarcouNoSeletor(canOdontograma);
   };
 
   const unicoDente = selecao.dentes.length === 1 ? selecao.dentes[0] : undefined;
@@ -434,7 +442,7 @@ export const ProcedimentoFormInline = ({
     // A API só aceita um código FDI válido (permanente ou decíduo) em "dente", ou vazio.
     const tokens = separarDentes(values.dente);
     if (tokens.length > 1 || (tokens.length === 1 && !denteValido(tokens[0]))) {
-      setErrors({ dente: 'Informe um único dente com código FDI válido (ex.: 36).' });
+      setErrors({ dente: 'Informe o número de um dente válido (ex.: 36).' });
       return;
     }
     setSubmitting(true);
@@ -497,7 +505,7 @@ export const ProcedimentoFormInline = ({
             value={values.dente ?? ''}
             onChange={(e) => set('dente', e.target.value)}
             placeholder="ex: 36"
-            hint="Um dente, código FDI. Ou clique nele no arco abaixo."
+            hint="Número do dente (ex.: 36) ou clique nele no desenho abaixo."
             error={errors.dente}
           />
           <Select
@@ -516,11 +524,11 @@ export const ProcedimentoFormInline = ({
             <h3 className="text-sm font-semibold text-bokka-ink">Odontograma</h3>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
               {values.odontogramaId
-                ? `Vinculado ao odontograma${vinculado?.dataAvaliacao ? ` de ${formatDate(vinculado.dataAvaliacao)}` : ' da paciente'}.`
-                : 'Sem vínculo com o odontograma. Nada é vinculado sem você escolher.'}
+                ? `Vinculado ao odontograma${vinculado?.dataAvaliacao ? ` de ${formatDate(vinculado.dataAvaliacao)}` : ' do paciente'}.`
+                : 'Ainda não está no odontograma.'}
             </p>
           </div>
-          {showOdontogramaLink && (
+          {showOdontogramaLink && canOdontograma && (
             <Link
               to={`/pacientes/${pacienteId}/odontograma`}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-strong"
@@ -536,6 +544,7 @@ export const ProcedimentoFormInline = ({
             onChange={aoSelecionar}
             modo="unico"
             condicoes={condicoes}
+            comCondicao={canOdontograma}
             className="w-full"
           />
           <div className="flex-1 min-w-[180px] space-y-2">
@@ -558,7 +567,7 @@ export const ProcedimentoFormInline = ({
                     ? `Ao salvar, o dente ${unicoDente} também será marcado no odontograma.`
                     : recenteQ.data
                       ? `Ao salvar, o dente ${unicoDente} também será marcado no odontograma mais recente (${formatDate(recenteQ.data.dataAvaliacao)}).`
-                      : `Ao salvar, será criado um odontograma mínimo e o dente ${unicoDente} será marcado nele.`}
+                      : `Ao salvar, um odontograma será criado com o dente ${unicoDente} marcado.`}
               </p>
             )}
             {initial?.id && onMarcarNoOdontograma && (
@@ -572,14 +581,14 @@ export const ProcedimentoFormInline = ({
                 {values.odontogramaId ? 'Alterar odontograma' : 'Marcar no odontograma'}
               </Button>
             )}
-            {!values.odontogramaId && !initial?.id && !marcouNoSeletor && (
+            {canOdontograma && !values.odontogramaId && !initial?.id && !marcouNoSeletor && (
               <p className="text-[11px] text-bokka-ink-3 leading-relaxed">
-                Salve o procedimento para marcá-lo no odontograma da paciente.
+                Salve o procedimento para marcá-lo no odontograma do paciente.
               </p>
             )}
-            {!odontogramasQ.isLoading && (odontogramasQ.data?.length ?? 0) === 0 && (
+            {canOdontograma && !odontogramasQ.isLoading && (odontogramasQ.data?.length ?? 0) === 0 && (
               <p className="text-[11px] text-bokka-ink-3 leading-relaxed">
-                A paciente ainda não tem odontograma; você poderá criar um ao marcar.
+                O paciente ainda não tem odontograma; você poderá criar um ao marcar.
               </p>
             )}
           </div>
@@ -606,7 +615,7 @@ export const ProcedimentoFormInline = ({
           />
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="N. de sessões"
+              label="Número de sessões"
               type="number"
               min="1"
               value={String(values.numeroDeSessoes ?? 1)}
@@ -651,7 +660,7 @@ export const ProcedimentoFormInline = ({
               onChange={(e) => set('dataPrimeiroPagamento', e.target.value)}
               hint={
                 values.tipoPagamento === 'PARCELADO'
-                  ? 'As parcelas subsequentes vencem 1 mês depois cada.'
+                  ? 'As próximas parcelas vencem uma por mês.'
                   : 'Data em que o pagamento vence.'
               }
               error={errors.dataPrimeiroPagamento}
@@ -680,7 +689,7 @@ export const ProcedimentoFormInline = ({
               Ao salvar, {values.tipoPagamento === 'PARCELADO' && (values.numeroParcelas ?? 0) > 1
                 ? `${values.numeroParcelas} cobranças serão criadas`
                 : '1 cobrança será criada'}{' '}
-              na Auditoria Financeira, a partir de{' '}
+              no Financeiro, a partir de{' '}
               {new Date(`${values.dataPrimeiroPagamento}T00:00:00`).toLocaleDateString('pt-BR')}.
             </p>
           )}
@@ -689,7 +698,7 @@ export const ProcedimentoFormInline = ({
 
       {isConveniado && !pacienteQ.isLoading && (
         <div className="text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
-          Este paciente é conveniado — cobrança será feita via convênio, sem valor ou parcelamento aqui.
+          Paciente de convênio: a cobrança é feita pelo convênio.
         </div>
       )}
 
@@ -718,7 +727,7 @@ export const ProcedimentoFormInline = ({
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial?.id ? 'Salvar alterações' : 'Cadastrar procedimento'}
+          {initial?.id ? 'Salvar alterações' : 'Lançar procedimento'}
         </Button>
       </div>
     </form>

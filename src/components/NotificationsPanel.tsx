@@ -15,7 +15,7 @@ import {
 import { useContasReceber, useContasPagar } from '../services/financeiroService';
 import { useAgendamentos } from '../services/agendamentoService';
 import { useEstoque } from '../services/estoqueService';
-import { usePacientes } from '../services/pacienteService';
+import { usePacienteNomes, usePacientes } from '../services/pacienteService';
 import { useAuth } from '../context/AuthContext';
 import { cn, formatCurrency, formatDescricaoFinanceira } from '../lib/utils';
 
@@ -143,18 +143,33 @@ export const NotificationsPanel = () => {
   const canPacientes = hasPermissao('PACIENTES');
 
   // Fetch condicional — usuário sem permissão não faz a request
-  const receberQ = useContasReceber({ enabled: canFinanceiro });
-  const pagarQ = useContasPagar({ enabled: canFinanceiro });
+  const receberQ = useContasReceber({ enabled: canFinanceiro, auxiliar: true });
+  const pagarQ = useContasPagar({ enabled: canFinanceiro, auxiliar: true });
   const agendamentosQ = useAgendamentos(
     { pagina: 0, tamanho: 200, ordem: 'dataHoraInicio' },
-    { enabled: canAgendamentos },
+    { enabled: canAgendamentos, auxiliar: true },
   );
-  const estoqueQ = useEstoque({ enabled: canEstoque });
+  const estoqueQ = useEstoque({ enabled: canEstoque, auxiliar: true });
   // Só cadastros dos últimos 14 dias (a regra fina de 14 dias continua no filtro abaixo)
   const desde = useMemo(() => toDateIso(new Date(now - 14 * 86_400_000)), [now]);
   const pacientesQ = usePacientes(
     { pagina: 0, tamanho: 50, desde, sort: 'createdAt,desc' },
-    { enabled: canPacientes },
+    { enabled: canPacientes, auxiliar: true },
+  );
+
+  // O painel mostra no máximo 50 itens: só as 50 consultas mais novas precisam do nome do paciente.
+  const agendamentosRecentes = useMemo(
+    () =>
+      (agendamentosQ.data?.content ?? [])
+        .map((a) => ({ a, ts: parseTs(a.createdAt) || parseTs(a.dataHoraInicio) }))
+        .filter(({ ts }) => ts > 0)
+        .sort((x, y) => y.ts - x.ts)
+        .slice(0, 50),
+    [agendamentosQ.data],
+  );
+  const { nomes: pacienteNomes } = usePacienteNomes(
+    agendamentosRecentes.map(({ a }) => a.pacienteId),
+    { enabled: canPacientes && canAgendamentos && prefs.notifyAgendamentos, auxiliar: true },
   );
 
   const notifs = useMemo<Notif[]>(() => {
@@ -168,7 +183,7 @@ export const NotificationsPanel = () => {
             id: `pag-receber-${c.id}`,
             tipo: 'pagamento',
             titulo: `Pagamento recebido · ${formatCurrency(c.valorPago ?? c.valorTotal ?? 0)}`,
-            descricao: formatDescricaoFinanceira(c.descricao) || 'Cobrança quitada por paciente',
+            descricao: formatDescricaoFinanceira(c.descricao) || 'Pagamento de paciente',
             timestamp: parseTs(c.dataPagamento) || parseTs(c.updatedAt),
             href: '/financeiro/auditoria',
           });
@@ -176,20 +191,16 @@ export const NotificationsPanel = () => {
     }
 
     if (prefs.notifyAgendamentos && canAgendamentos) {
-      (agendamentosQ.data?.content ?? [])
-        .filter((a) => a.createdAt || a.dataHoraInicio)
-        .forEach((a) => {
-          const ts = parseTs(a.createdAt) || parseTs(a.dataHoraInicio);
-          if (!ts) return;
-          out.push({
-            id: `ag-${a.id}`,
-            tipo: 'agendamento',
-            titulo: 'Novo agendamento',
-            descricao: a.observacoes || 'Consulta agendada',
-            timestamp: ts,
-            href: '/agenda',
-          });
+      agendamentosRecentes.forEach(({ a, ts }) => {
+        out.push({
+          id: `ag-${a.id}`,
+          tipo: 'agendamento',
+          titulo: 'Consulta agendada',
+          descricao: pacienteNomes.get(a.pacienteId) || a.observacoes || '',
+          timestamp: ts,
+          href: '/agenda',
         });
+      });
     }
 
     if (prefs.notifyDespesas && canFinanceiro) {
@@ -266,7 +277,8 @@ export const NotificationsPanel = () => {
   }, [
     receberQ.data,
     pagarQ.data,
-    agendamentosQ.data,
+    agendamentosRecentes,
+    pacienteNomes,
     estoqueQ.data,
     pacientesQ.data,
     prefs,
@@ -353,7 +365,7 @@ export const NotificationsPanel = () => {
         <EmptyPanel
           icon={<Bell className="w-6 h-6" strokeWidth={1.75} />}
           titulo="Nada por enquanto"
-          descricao="Assim que houver movimento — pagamento, agendamento, alerta de estoque — aparece aqui."
+          descricao="Assim que houver movimento, como pagamento, agendamento ou alerta de estoque, aparece aqui."
         />
       ) : (
         <ul className="max-h-[420px] overflow-y-auto divide-y divide-bokka-border">
@@ -388,9 +400,11 @@ export const NotificationsPanel = () => {
                         <span className="w-1.5 h-1.5 rounded-full bg-bokka-primary shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-bokka-ink-3 mt-0.5 truncate">
-                      {n.descricao}
-                    </p>
+                    {n.descricao && (
+                      <p className="text-xs text-bokka-ink-3 mt-0.5 truncate">
+                        {n.descricao}
+                      </p>
+                    )}
                     <p className="text-[10px] text-bokka-ink-3 mt-1 inline-flex items-center gap-1 uppercase font-semibold tracking-wider">
                       <Clock className="w-3 h-3" strokeWidth={2} />
                       {relativeTime(n.timestamp, now)}
@@ -424,7 +438,7 @@ export const NotificationsPanel = () => {
     <div ref={wrapperRef} className="relative">
       <button
         type="button"
-        aria-label={`Notificações${unreadCount ? ` — ${unreadCount} não lidas` : ''}`}
+        aria-label={`Notificações${unreadCount ? `: ${unreadCount} não lidas` : ''}`}
         onClick={() => (open ? setOpen(false) : openPanel())}
         className={cn(
           'relative w-10 h-10 rounded-full border border-bokka-border flex items-center justify-center transition-colors',

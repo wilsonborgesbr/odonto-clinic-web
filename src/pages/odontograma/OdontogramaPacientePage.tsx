@@ -18,6 +18,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
+import { useAuth } from '../../context/AuthContext';
 import { usePaciente } from '../../services/pacienteService';
 import {
   useCriarOdontograma,
@@ -70,6 +71,8 @@ const TODAS_CONDICOES: CondicaoDenteEnum[] = [
 export const OdontogramaPacientePage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermissao } = useAuth();
+  const canProcedimentos = hasPermissao('PROCEDIMENTOS');
 
   const pacienteQ = usePaciente(id);
   const historicoQ = useOdontogramasPorPaciente(id);
@@ -204,7 +207,7 @@ export const OdontogramaPacientePage = () => {
       } as Odontograma);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao salvar odontograma',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o odontograma. Tente de novo.',
       );
       return undefined;
     }
@@ -213,7 +216,9 @@ export const OdontogramaPacientePage = () => {
   const salvar = async () => {
     const salvo = await salvarAvaliacao();
     if (!salvo) return;
-    bokkaToast.success('Odontograma salvo. Agora você pode vincular procedimentos.');
+    bokkaToast.success(
+      canProcedimentos ? 'Odontograma salvo. Agora você pode lançar procedimentos.' : 'Odontograma salvo.',
+    );
     setEditing(false);
     setDentes(new Map());
     setSelectedTooth(null);
@@ -302,7 +307,7 @@ export const OdontogramaPacientePage = () => {
       <div className="bg-bokka-surface border border-bokka-border rounded-xl">
         <EmptyState
           icon={<Grid3X3 className="w-6 h-6" strokeWidth={1.75} />}
-          title="Paciente não encontrada"
+          title="Paciente não encontrado"
           action={
             <Button variant="secondary" onClick={() => navigate('/pacientes')} icon={<ArrowLeft />}>
               Voltar
@@ -402,7 +407,7 @@ export const OdontogramaPacientePage = () => {
                   abaixo), porque sticky não reserva espaço de layout: como esse card é alto (13
                   condições) e fica por cima em z-20, ele cobria os botões quando estavam no card
                   seguinte. Aqui dentro, os botões fazem parte do que cobre — nunca ficam cobertos. */}
-              {selectedTooth && (
+              {selectedTooth && (canProcedimentos || dentes.get(selectedTooth)) && (
                 <div className="mt-3 pt-3 border-t border-bokka-border">
                   {dentes.get(selectedTooth) && (
                     <button
@@ -413,16 +418,18 @@ export const OdontogramaPacientePage = () => {
                       <Trash2 className="w-3 h-3" /> Remover marcação
                     </button>
                   )}
-                  <Button
-                    size="sm"
-                    fullWidth
-                    className="mt-2"
-                    icon={<Syringe className="w-3.5 h-3.5" strokeWidth={1.75} />}
-                    onClick={lancarProcedimentoNoDenteAtual}
-                    loading={criarM.isPending}
-                  >
-                    Lançar procedimento
-                  </Button>
+                  {canProcedimentos && (
+                    <Button
+                      size="sm"
+                      fullWidth
+                      className="mt-2"
+                      icon={<Syringe className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                      onClick={lancarProcedimentoNoDenteAtual}
+                      loading={criarM.isPending}
+                    >
+                      Lançar procedimento
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -451,7 +458,7 @@ export const OdontogramaPacientePage = () => {
                 <p className="text-xs text-bokka-ink-3 mt-1 mb-3">
                   {selectedTooth
                     ? 'Clique na grade abaixo do dente ou nos botões:'
-                    : 'Selecione um dente primeiro pra marcar faces.'}
+                    : 'Selecione um dente para marcar as faces.'}
                 </p>
                 <FacePicker
                   disabled={!selectedTooth}
@@ -482,11 +489,11 @@ export const OdontogramaPacientePage = () => {
           <div className="order-1 xl:order-2 xl:col-span-3 bg-bokka-surface border border-bokka-border rounded-2xl p-4 lg:p-6">
             <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
               <h3 className="text-sm font-semibold text-bokka-ink">
-                Odontograma — {dentes.size} dentes marcados
+                Odontograma: {dentes.size} {dentes.size === 1 ? 'dente marcado' : 'dentes marcados'}
               </h3>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="ghost" size="sm" onClick={limparTudo} icon={<RotateCcw />}>
-                  Limpar
+                  Limpar marcações
                 </Button>
                 <Button variant="secondary" size="sm" onClick={cancelarEdicao}>
                   Cancelar
@@ -515,7 +522,7 @@ export const OdontogramaPacientePage = () => {
           <div className="xl:col-span-1 bg-bokka-surface border border-bokka-border rounded-2xl overflow-hidden">
             <div className="p-4 border-b border-bokka-border">
               <h3 className="text-base font-semibold text-bokka-ink">Histórico</h3>
-              <p className="text-xs text-bokka-ink-3 mt-0.5">Registros imutáveis</p>
+              <p className="text-xs text-bokka-ink-3 mt-0.5">Avaliações salvas não podem ser alteradas</p>
             </div>
             {historicoQ.isLoading ? (
               <div className="p-4 space-y-2">
@@ -554,12 +561,12 @@ export const OdontogramaPacientePage = () => {
                         </p>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                           <span className="text-xs text-bokka-ink-3">
-                            {o.dentes?.length ?? 0} dentes
+                            {o.dentes?.length ?? 0} {o.dentes?.length === 1 ? 'dente' : 'dentes'}
                           </span>
                           {vinculados > 0 && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-bokka-primary-text font-semibold">
                               <Link2 className="w-3 h-3" strokeWidth={2} />
-                              {vinculados} proc.
+                              {vinculados} {vinculados === 1 ? 'procedimento' : 'procedimentos'}
                             </span>
                           )}
                         </div>
@@ -585,11 +592,13 @@ export const OdontogramaPacientePage = () => {
                     <h3 className="text-base font-semibold text-bokka-ink">
                       Odontograma de {formatDate(viewing.dataAvaliacao)}
                     </h3>
-                    <p className="text-xs text-bokka-ink-3 mt-0.5">
-                      Clique num dente para vincular um procedimento.
-                    </p>
+                    {canProcedimentos && (
+                      <p className="text-xs text-bokka-ink-3 mt-0.5">
+                        Clique num dente para vincular um procedimento.
+                      </p>
+                    )}
                   </div>
-                  {selectedTooth && (
+                  {canProcedimentos && selectedTooth && (
                     <Button
                       size="sm"
                       icon={<Syringe className="w-3.5 h-3.5" strokeWidth={1.75} />}
@@ -636,7 +645,7 @@ export const OdontogramaPacientePage = () => {
               <EmptyState
                 icon={<Grid3X3 className="w-6 h-6" strokeWidth={1.75} />}
                 title="Nenhum odontograma ainda"
-                description="Registre a primeira avaliação clínica desta paciente."
+                description="Registre a primeira avaliação deste paciente."
                 action={
                   <Button onClick={iniciarNovaAvaliacao} icon={<Plus />}>
                     Nova avaliação
@@ -652,7 +661,7 @@ export const OdontogramaPacientePage = () => {
               <div className="p-4 border-b border-bokka-border">
                 <h3 className="text-sm font-semibold text-bokka-ink">Condições</h3>
                 <p className="text-xs text-bokka-ink-3 mt-0.5">
-                  {viewing ? `${dentesDoViewing.length} dentes marcados` : 'Selecione um registro'}
+                  {viewing ? `${dentesDoViewing.length} ${dentesDoViewing.length === 1 ? 'dente marcado' : 'dentes marcados'}` : 'Selecione um registro'}
                 </p>
               </div>
               {viewing ? (
@@ -708,7 +717,7 @@ export const OdontogramaPacientePage = () => {
                       : 'Selecione um registro'}
                   </p>
                 </div>
-                {viewing && (
+                {canProcedimentos && viewing && (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -723,8 +732,13 @@ export const OdontogramaPacientePage = () => {
                 procedimentosVinculados.length === 0 ? (
                   <div className="p-4">
                     <p className="text-xs text-bokka-ink-3 leading-relaxed">
-                      Ainda sem procedimentos vinculados. Selecione um dente e clique em{' '}
-                      <b>Criar procedimento</b>.
+                      Ainda sem procedimentos vinculados.
+                      {canProcedimentos && (
+                        <>
+                          {' '}
+                          Selecione um dente e clique em <b>Criar procedimento</b>.
+                        </>
+                      )}
                     </p>
                   </div>
                 ) : (
