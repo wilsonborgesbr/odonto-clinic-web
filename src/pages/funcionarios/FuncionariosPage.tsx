@@ -29,8 +29,9 @@ import {
   useInativarFuncionario,
   useReativarFuncionario,
 } from '../../services/funcionarioService';
+import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
-import { formatCpf, formatPhone, ordenarPorNome, sanitizeEnderecoPayload } from '../../lib/utils';
+import { cn, formatCpf, formatPhone, ordenarPorNome, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Funcionario, CargoFuncionarioEnum } from '../../types';
 
 const cargoLabel: Record<CargoFuncionarioEnum, string> = {
@@ -66,10 +67,20 @@ export const FuncionariosPage = () => {
   const funcionariosQ = useFuncionarios({ pagina: 0, tamanho: 100 });
   const criarM = useCriarFuncionario();
   const atualizarM = useAtualizarFuncionario();
+  const { user } = useAuth();
+  // Inativar e reativar mexem no acesso de quem está vinculado ao cadastro: só proprietário ou sócio (o backend também exige).
+  const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
   const inativarM = useInativarFuncionario();
   const reativarM = useReativarFuncionario();
+  const inativosQ = useFuncionarios({ pagina: 0, tamanho: 100, situacao: 'INATIVOS' }, { enabled: ehDono, auxiliar: true });
 
-  const todos = funcionariosQ.data?.content ?? [];
+  // A listagem padrão só traz os ativos; os inativos vêm de outra consulta. Enquanto as duas se atualizam,
+  // o mesmo cadastro pode estar em ambas: o Map não deixa repetir.
+  const todos = useMemo(() => {
+    const porId = new Map((funcionariosQ.data?.content ?? []).map((f) => [f.id, f]));
+    if (ehDono) (inativosQ.data?.content ?? []).forEach((f) => porId.set(f.id, f));
+    return [...porId.values()];
+  }, [funcionariosQ.data, inativosQ.data, ehDono]);
 
   const filtrados = useMemo(() => {
     let list = todos;
@@ -116,7 +127,7 @@ export const FuncionariosPage = () => {
       bokkaToast.success('Funcionário inativado.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao inativar.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o funcionário. Tente novamente.',
       );
     } finally {
       setConfirmar(null);
@@ -129,7 +140,7 @@ export const FuncionariosPage = () => {
       bokkaToast.success('Funcionário reativado.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao reativar.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o funcionário. Tente novamente.',
       );
     }
   };
@@ -140,7 +151,7 @@ export const FuncionariosPage = () => {
       setFormOpen(true);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Erro ao carregar funcionário.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o funcionário. Tente novamente.',
       );
     }
   };
@@ -166,7 +177,7 @@ export const FuncionariosPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Funcionários</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Cadastro e gerenciamento da equipe administrativa e auxiliar.
+            Recepção, auxiliares e administrativo da sua clínica.
           </p>
         </div>
         <Button
@@ -181,31 +192,42 @@ export const FuncionariosPage = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
-          <p className="text-xs font-semibold text-bokka-ink-3">Total</p>
-          <p className="text-2xl font-bold text-bokka-ink mt-1 tabular-nums">{stats.total}</p>
-        </div>
+        {ehDono && (
+          <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
+            <p className="text-xs font-semibold text-bokka-ink-3">Total</p>
+            <p className="text-2xl font-bold text-bokka-ink mt-1 tabular-nums">
+              {inativosQ.data ? stats.total : '–'}
+            </p>
+          </div>
+        )}
         <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
           <p className="text-xs font-semibold text-bokka-ink-3">Ativos</p>
           <p className="text-2xl font-bold text-bokka-success-ink mt-1 tabular-nums">{stats.ativos}</p>
         </div>
-        <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
-          <p className="text-xs font-semibold text-bokka-ink-3">Inativos</p>
-          <p className="text-2xl font-bold text-bokka-ink-3 mt-1 tabular-nums">{stats.inativos}</p>
-        </div>
+        {ehDono && (
+          <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
+            <p className="text-xs font-semibold text-bokka-ink-3">Inativos</p>
+            <p className="text-2xl font-bold text-bokka-ink-3 mt-1 tabular-nums">
+              {inativosQ.data ? stats.inativos : '–'}
+            </p>
+          </div>
+        )}
       </div>
 
       <Card padded={false}>
         <div className="p-4 border-b border-bokka-border flex flex-wrap items-center gap-3">
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as typeof filter)}
-            className="text-sm bg-bokka-surface-2 border border-bokka-field-edge rounded-lg px-3 h-9 text-bokka-ink outline-none focus:border-bokka-primary-ring"
-          >
-            <option value="todos">Todos</option>
-            <option value="ativos">Ativos</option>
-            <option value="inativos">Inativos</option>
-          </select>
+          {/* Quem não é dono só vê os ativos: não há o que filtrar. */}
+          {ehDono && (
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as typeof filter)}
+              className="text-sm bg-bokka-surface-2 border border-bokka-field-edge rounded-lg px-3 h-9 text-bokka-ink outline-none focus:border-bokka-primary-ring"
+            >
+              <option value="todos">Todos</option>
+              <option value="ativos">Ativos</option>
+              <option value="inativos">Inativos</option>
+            </select>
+          )}
           <div className="flex-1 min-w-[200px] relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bokka-ink-3" />
             <input
@@ -218,23 +240,37 @@ export const FuncionariosPage = () => {
           </div>
         </div>
 
-        {funcionariosQ.isLoading ? (
+        {ehDono && inativosQ.isError && filter !== 'ativos' && (
+          <div
+            role="alert"
+            className="px-5 py-3 border-b border-bokka-border flex flex-wrap items-center justify-between gap-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft"
+          >
+            Não foi possível carregar os inativos.
+            <Button size="sm" variant="secondary" loading={inativosQ.isFetching} onClick={() => void inativosQ.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+
+        {funcionariosQ.isLoading || (filter === 'inativos' && inativosQ.isLoading) ? (
           <div className="p-5 space-y-3">
             <Skeleton className="h-20 w-full" rounded="xl" />
             <Skeleton className="h-20 w-full" rounded="xl" />
             <Skeleton className="h-20 w-full" rounded="xl" />
           </div>
-        ) : filtrados.length === 0 ? (
+        ) : filter === 'inativos' && inativosQ.isError && !inativosQ.data ? null : filtrados.length === 0 ? (
           <EmptyState
             icon={<UserCog className="w-6 h-6" strokeWidth={1.75} />}
-            title="Nenhum funcionário encontrado"
+            title={filter === 'inativos' && !search.trim() ? 'Nenhum funcionário inativo' : 'Nenhum funcionário encontrado'}
             description={
               search.trim()
                 ? 'Nenhum resultado para essa busca.'
-                : 'Cadastre o primeiro funcionário da clínica.'
+                : filter === 'inativos'
+                  ? 'Funcionários inativados aparecem aqui e podem ser reativados quando necessário.'
+                  : 'Cadastre o primeiro funcionário da sua clínica.'
             }
             action={
-              !search.trim() ? (
+              !search.trim() && filter !== 'inativos' ? (
                 <Button
                   icon={<Plus className="w-4 h-4" />}
                   onClick={() => {
@@ -252,8 +288,11 @@ export const FuncionariosPage = () => {
             {filtrados.map((f) => (
               <div
                 key={f.id}
-                onClick={() => setDetalheId(f.id)}
-                className="flex items-center gap-4 px-5 py-4 hover:bg-bokka-surface-3/50 transition-colors cursor-pointer"
+                onClick={f.ativo ? () => setDetalheId(f.id) : undefined}
+                className={cn(
+                  'flex items-center gap-4 px-5 py-4',
+                  f.ativo && 'hover:bg-bokka-surface-3/50 transition-colors cursor-pointer',
+                )}
               >
                 <Avatar
                   photoKey={photoKeys.funcionario(f.id)}
@@ -312,16 +351,18 @@ export const FuncionariosPage = () => {
                       >
                         <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmar({ id: f.id, nome: f.nomeCompleto })}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
-                        title="Inativar"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      </button>
+                      {ehDono && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmar({ id: f.id, nome: f.nomeCompleto })}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
+                          title="Inativar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        </button>
+                      )}
                     </>
-                  ) : (
+                  ) : ehDono ? (
                     <button
                       type="button"
                       onClick={() => handleReativar(f.id)}
@@ -330,7 +371,7 @@ export const FuncionariosPage = () => {
                     >
                       <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -367,7 +408,7 @@ export const FuncionariosPage = () => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         title="Inativar funcionário"
-        message={`Tem certeza que deseja inativar ${confirmar?.nome}? O funcionário poderá ser reativado depois.`}
+        message={`Tem certeza que deseja inativar ${confirmar?.nome}? Se houver um usuário vinculado a este cadastro, a pessoa perde o acesso ao sistema e o Google Agenda dela é desconectado. Ao reativar, o acesso volta, mas o Google precisa ser conectado de novo.`}
         confirmLabel="Inativar"
         danger
         onConfirm={handleInativar}
