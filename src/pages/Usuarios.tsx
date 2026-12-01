@@ -11,6 +11,7 @@ import {
   Check,
   X,
   Calendar,
+  Send,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -25,8 +26,13 @@ import {
   useCriarUsuario,
   useInativarUsuario,
   useReativarUsuario,
+  useReenviarConvite,
   useUsuarios,
+  useVinculosUsuario,
 } from '../services/usuarioService';
+import type { CriarUsuarioPayload } from '../services/usuarioService';
+import { useDentista } from '../services/dentistaService';
+import { useFuncionario } from '../services/funcionarioService';
 import { useAuth } from '../context/AuthContext';
 import {
   useGoogleCalendarConexoes,
@@ -50,32 +56,32 @@ const roleLabel: Record<RoleEnum, string> = {
 };
 
 const roleDescricao: Record<RoleEnum, string> = {
-  PROPRIETARIO: 'Controle total. Único, não pode ser criado.',
-  SOCIO: 'Mesmo poder do proprietário — acesso a tudo.',
-  ADMINISTRADOR: 'Gerencia a clínica exceto configurações críticas.',
+  PROPRIETARIO: 'Dono da conta, com acesso a tudo.',
+  SOCIO: 'Acesso a tudo, como o proprietário.',
+  ADMINISTRADOR: 'Gerencia a clínica, menos a conexão com o Google Agenda.',
   DENTISTA: 'Pacientes, agenda, procedimentos, prontuários.',
   RECEPCIONISTA: 'Cadastro de pacientes, agenda, convênios.',
-  FINANCEIRO: 'Somente auditoria financeira.',
+  FINANCEIRO: 'Somente o Financeiro.',
   ESTOQUISTA: 'Somente controle de estoque.',
-  AUXILIAR_CLINICO: 'Apoio clínico ao dentista + estoque.',
+  AUXILIAR_CLINICO: 'Apoio ao dentista e estoque.',
 };
 
 const permissaoLabel: Record<PermissaoEnum, string> = {
-  DASHBOARD: 'Início (Dashboard)',
+  DASHBOARD: 'Início',
   PACIENTES: 'Pacientes',
   DENTISTAS: 'Dentistas',
-  AGENDAMENTOS: 'Agendamentos',
+  AGENDAMENTOS: 'Agenda',
   PROCEDIMENTOS: 'Procedimentos',
   ODONTOGRAMA: 'Odontograma',
   ANAMNESE: 'Anamnese',
   DOCUMENTOS: 'Documentos',
-  FUNCIONARIOS: 'Funcionários (RH)',
+  FUNCIONARIOS: 'Funcionários',
   ESTOQUE: 'Estoque',
   CONVENIOS: 'Convênios',
-  AUDITORIA_FINANCEIRA: 'Auditoria Financeira',
-  USUARIOS_E_PERMISSOES: 'Usuários & Permissões',
+  AUDITORIA_FINANCEIRA: 'Financeiro',
+  USUARIOS_E_PERMISSOES: 'Usuários e permissões',
   CONFIGURACOES: 'Configurações',
-  INTEGRACAO_GOOGLE_CALENDAR: 'Google Calendar (agenda externa)',
+  INTEGRACAO_GOOGLE_CALENDAR: 'Google Agenda (agenda externa)',
 };
 
 const permissoesOrdenadas: PermissaoEnum[] = [
@@ -135,6 +141,19 @@ const roleTone: Record<RoleEnum, 'primary' | 'success' | 'warning' | 'neutral' |
   AUXILIAR_CLINICO: 'neutral',
 };
 
+type StatusUsuario = 'ATIVO' | 'PENDENTE' | 'INATIVO';
+
+const statusUsuario = (u: UsuarioDTO): StatusUsuario => {
+  if (!u.ativo) return 'INATIVO';
+  return u.statusConta === 'PENDENTE_ATIVACAO' ? 'PENDENTE' : 'ATIVO';
+};
+
+const statusBadge: Record<StatusUsuario, { tone: 'success' | 'warning' | 'neutral'; label: string }> = {
+  ATIVO: { tone: 'success', label: 'Ativo' },
+  PENDENTE: { tone: 'warning', label: 'Pendente de ativação' },
+  INATIVO: { tone: 'neutral', label: 'Inativo' },
+};
+
 export const Usuarios = () => {
   const { user: currentUser } = useAuth();
   const [formOpen, setFormOpen] = useState(false);
@@ -146,9 +165,10 @@ export const Usuarios = () => {
   const atualizarM = useAtualizarUsuario();
   const inativarM = useInativarUsuario();
   const reativarM = useReativarUsuario();
+  const reenviarM = useReenviarConvite();
   // Status de sincronização com o Google por usuário. Se a consulta falhar, os indicadores só não aparecem.
-  const conexoesQ = useGoogleCalendarConexoes();
-  const googleStatusQ = useGoogleCalendarStatus();
+  const conexoesQ = useGoogleCalendarConexoes(true, { auxiliar: true });
+  const googleStatusQ = useGoogleCalendarStatus({ auxiliar: true });
   const conexaoPorUsuario = useMemo(() => {
     const mapa = new Map<string, ConexaoGoogleCalendar>();
     for (const c of conexoesQ.data ?? []) {
@@ -158,15 +178,17 @@ export const Usuarios = () => {
     return mapa;
   }, [conexoesQ.data]);
   const googleConfigurada = googleStatusQ.data?.configurada ?? false;
+  const souDono = currentUser?.role === 'PROPRIETARIO' || currentUser?.role === 'SOCIO';
 
   const users = usuariosQ.data ?? [];
 
   const stats = useMemo(() => {
-    const ativos = users.filter((u) => u.ativo).length;
+    const contar = (s: StatusUsuario) => users.filter((u) => statusUsuario(u) === s).length;
     return {
       total: users.length,
-      ativos,
-      inativos: users.length - ativos,
+      ativos: contar('ATIVO'),
+      pendentes: contar('PENDENTE'),
+      inativos: contar('INATIVO'),
     };
   }, [users]);
 
@@ -175,7 +197,16 @@ export const Usuarios = () => {
       await reativarM.mutateAsync(u.id);
       bokkaToast.success(`${u.name} reativado(a).`);
     } catch (err) {
-      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Erro ao reativar.');
+      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o usuário. Tente novamente.');
+    }
+  };
+
+  const handleReenviar = async (u: UsuarioDTO) => {
+    try {
+      await reenviarM.mutateAsync(u.id);
+      bokkaToast.success(`Convite reenviado para ${u.email}.`);
+    } catch (err) {
+      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reenviar o convite. Tente novamente.');
     }
   };
 
@@ -185,7 +216,7 @@ export const Usuarios = () => {
       await inativarM.mutateAsync(confirmarInativar.id);
       bokkaToast.success(`${confirmarInativar.name} inativado(a).`);
     } catch (err) {
-      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Erro ao inativar.');
+      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o usuário. Tente novamente.');
     } finally {
       setConfirmarInativar(null);
     }
@@ -196,10 +227,10 @@ export const Usuarios = () => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
-            Usuários &amp; Permissões
+            Usuários e permissões
           </h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Convide dentistas, recepcionistas, sócios e defina quais módulos cada um pode acessar.
+            Crie o acesso da sua equipe e defina o que cada usuário pode fazer.
           </p>
         </div>
         <Button
@@ -213,7 +244,7 @@ export const Usuarios = () => {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
           <p className="text-xs font-semibold text-bokka-ink-3">Total</p>
           <p className="text-2xl font-bold text-bokka-ink mt-1 tabular-nums">{stats.total}</p>
@@ -221,6 +252,10 @@ export const Usuarios = () => {
         <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
           <p className="text-xs font-semibold text-bokka-ink-3">Ativos</p>
           <p className="text-2xl font-bold text-bokka-success-ink mt-1 tabular-nums">{stats.ativos}</p>
+        </div>
+        <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
+          <p className="text-xs font-semibold text-bokka-ink-3">Pendentes</p>
+          <p className="text-2xl font-bold text-bokka-warning-ink mt-1 tabular-nums">{stats.pendentes}</p>
         </div>
         <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
           <p className="text-xs font-semibold text-bokka-ink-3">Inativos</p>
@@ -238,13 +273,17 @@ export const Usuarios = () => {
           <EmptyState
             icon={<Shield className="w-6 h-6" strokeWidth={1.75} />}
             title="Nenhum usuário cadastrado além de você"
-            description="Convide a equipe pra dividir tarefas com as permissões certas."
+            description="Crie o acesso da sua equipe e defina o que cada um pode fazer."
           />
         ) : (
           <div className="divide-y divide-bokka-border">
             {users.map((u) => {
               const isEu = u.id === currentUser?.id;
               const isProprietario = u.role === 'PROPRIETARIO';
+              const status = statusUsuario(u);
+              // Só proprietário ou sócio altera um sócio, inclusive o convite dele (o backend também exige).
+              const socioBloqueado = u.role === 'SOCIO' && !souDono;
+              const dicaSocio = 'Somente o proprietário ou sócio pode alterar um sócio';
               return (
                 <div
                   key={u.id}
@@ -269,8 +308,8 @@ export const Usuarios = () => {
                           Você
                         </span>
                       )}
-                      <Badge tone={u.ativo ? 'success' : 'neutral'} dot>
-                        {u.ativo ? 'Ativo' : 'Inativo'}
+                      <Badge tone={statusBadge[status].tone} dot>
+                        {statusBadge[status].label}
                       </Badge>
                       <Badge tone={roleTone[u.role]}>{roleLabel[u.role]}</Badge>
                       <IndicadorGoogle
@@ -281,12 +320,29 @@ export const Usuarios = () => {
                       />
                     </div>
                     <p className="text-xs text-bokka-ink-3 mt-1 flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5" strokeWidth={2} />
-                      {u.email}
+                      <Mail className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span className="truncate" title={u.email}>
+                        {u.email}
+                      </span>
                     </p>
                     <p className="text-[11px] text-bokka-ink-3 mt-1">
-                      {u.permissoes.length} permiss{u.permissoes.length === 1 ? 'ão' : 'ões'} ativas
+                      {u.permissoes.length} {u.permissoes.length === 1 ? 'permissão' : 'permissões'}
                     </p>
+                    {status === 'PENDENTE' && !socioBloqueado && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="mt-2"
+                        icon={<Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />}
+                        loading={reenviarM.isPending && reenviarM.variables === u.id}
+                        disabled={reenviarM.isPending}
+                        onClick={() => handleReenviar(u)}
+                        aria-label={`Reenviar convite para ${u.name}`}
+                      >
+                        Reenviar convite
+                      </Button>
+                    )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -295,9 +351,15 @@ export const Usuarios = () => {
                         setFormInitial(u);
                         setFormOpen(true);
                       }}
-                      disabled={isProprietario && !isEu}
+                      disabled={(isProprietario && !isEu) || socioBloqueado}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                      title={isProprietario && !isEu ? 'Só o proprietário pode se editar' : 'Editar'}
+                      title={
+                        isProprietario && !isEu
+                          ? 'Somente o proprietário pode editar seus próprios dados'
+                          : socioBloqueado
+                            ? dicaSocio
+                            : 'Editar'
+                      }
                     >
                       <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -305,14 +367,16 @@ export const Usuarios = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmarInativar(u)}
-                        disabled={isProprietario || isEu}
+                        disabled={isProprietario || isEu || socioBloqueado}
                         className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         title={
                           isProprietario
                             ? 'Proprietário não pode ser inativado'
                             : isEu
                               ? 'Você não pode se inativar'
-                              : 'Inativar'
+                              : socioBloqueado
+                                ? dicaSocio
+                                : 'Inativar'
                         }
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -321,8 +385,9 @@ export const Usuarios = () => {
                       <button
                         type="button"
                         onClick={() => handleReativar(u)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-success-soft hover:text-bokka-success-ink transition-colors"
-                        title="Reativar"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-success-soft hover:text-bokka-success-ink transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        disabled={socioBloqueado}
+                        title={socioBloqueado ? dicaSocio : 'Reativar'}
                       >
                         <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
@@ -343,9 +408,11 @@ export const Usuarios = () => {
         }}
         title={formInitial ? `Editar ${formInitial.name}` : 'Novo usuário'}
         subtitle={
-          formInitial
-            ? 'Ajuste cargo, permissões ou redefina a senha.'
-            : 'Um convite direto — o usuário loga com o e-mail e senha que você definir.'
+          !formInitial
+            ? 'Informe os dados, o cargo e as permissões de acesso.'
+            : formInitial.statusConta === 'PENDENTE_ATIVACAO'
+              ? 'Ajuste cargo e permissões. A senha será definida pelo usuário no link de convite.'
+              : 'Ajuste cargo, permissões ou redefina a senha.'
         }
         size="xl"
       >
@@ -356,20 +423,27 @@ export const Usuarios = () => {
               setFormOpen(false);
               setFormInitial(null);
             }}
-            onSubmit={async (payload, id) => {
+            onSubmit={async (payload, id, vinculo) => {
               if (id) {
-                await atualizarM.mutateAsync({ id, payload });
-                bokkaToast.success('Usuário atualizado.');
+                await atualizarM.mutateAsync({ id, payload: { ...payload, ...vinculo } });
+                // Trocar o e-mail de quem está pendente cancela o convite antigo e dispara outro para o novo endereço.
+                const novoConvite =
+                  formInitial?.ativo &&
+                  formInitial.statusConta === 'PENDENTE_ATIVACAO' &&
+                  normalizeEmail(formInitial.email) !== payload.email;
+                bokkaToast.success(
+                  novoConvite ? `Usuário atualizado. Enviamos um novo convite para ${payload.email}.` : 'Usuário atualizado.',
+                );
               } else {
                 await criarM.mutateAsync({
                   name: payload.name,
                   email: payload.email,
-                  password: payload.novaSenha ?? '',
                   role: payload.role,
                   permissoes: payload.permissoes,
                   escopoGoogleCalendar: payload.escopoGoogleCalendar,
+                  ...vinculo,
                 });
-                bokkaToast.success('Usuário criado.');
+                bokkaToast.success(`Usuário criado. Enviamos o convite para ${payload.email}.`);
               }
               setFormOpen(false);
               setFormInitial(null);
@@ -419,7 +493,7 @@ const IndicadorGoogle = ({
   // Sem conexão: só vale lembrar quando o usuário pode conectar e o ambiente já está configurado.
   if (!temPermissao || !configurada) return null;
   return (
-    <span title="Tem permissão para o Google Calendar, mas ainda não conectou.">
+    <span title="Tem permissão para o Google Agenda, mas ainda não conectou.">
       <Badge tone="neutral">
         <Calendar className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
         Google: não conectado
@@ -440,13 +514,19 @@ interface FormPayload {
   novaSenha?: string;
 }
 
+/** O cadastro escolhido, como o backend espera: ausente mantém o atual, vazio remove. A tela usa no máximo um dos dois. */
+type VinculoPayload = Pick<CriarUsuarioPayload, 'funcionarioId' | 'dentistaId'>;
+
+/** Opção que representa o vínculo que o usuário já tem (não vem em /vinculos). */
+const VINCULO_ATUAL = 'ATUAL';
+
 const UsuarioForm = ({
   initial,
   onSubmit,
   onCancel,
 }: {
   initial: UsuarioDTO | null;
-  onSubmit: (payload: FormPayload, id?: string) => Promise<void>;
+  onSubmit: (payload: FormPayload, id?: string, vinculo?: VinculoPayload) => Promise<void>;
   onCancel: () => void;
 }) => {
   const [name, setName] = useState(initial?.name ?? '');
@@ -455,7 +535,7 @@ const UsuarioForm = ({
   const [permissoes, setPermissoes] = useState<Set<PermissaoEnum>>(
     () => new Set(initial?.permissoes ?? permissoesPadrao[initial?.role ?? 'DENTISTA']),
   );
-  const { user: atual } = useAuth();
+  const { user: atual, hasPermissao } = useAuth();
   // Só proprietário e sócio concedem a integração com o Google (o backend também exige).
   const ehDono = atual?.role === 'PROPRIETARIO' || atual?.role === 'SOCIO';
   const [escopo, setEscopo] = useState<EscopoGoogleCalendar>(initial?.escopoGoogleCalendar ?? 'SOMENTE_PROPRIO');
@@ -464,8 +544,88 @@ const UsuarioForm = ({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const roleOptions = rolesCriaveis
-    .map((r) => ({ value: r, label: roleLabel[r] }));
+  // Só proprietário e sócio dão o cargo de sócio (o backend também exige). Quem já é sócio mantém a opção ao ser editado.
+  const editandoProprietario = initial?.role === 'PROPRIETARIO';
+  const rolesVisiveis: RoleEnum[] = editandoProprietario
+    ? ['PROPRIETARIO']
+    : rolesCriaveis.filter((r) => r !== 'SOCIO' || ehDono || initial?.role === 'SOCIO');
+  const roleOptions = rolesVisiveis.map((r) => ({ value: r, label: roleLabel[r] }));
+
+  // Quem ainda não ativou a conta cria a própria senha pelo convite: ninguém define por ela.
+  const podeRedefinirSenha = !!initial && initial.statusConta !== 'PENDENTE_ATIVACAO';
+
+  // Vínculo com o cadastro. O atual vem só como id: o nome sai da ficha, se quem edita pode vê-la.
+  const funcionarioAtualId = initial?.funcionarioId || undefined;
+  const dentistaAtualId = initial?.dentistaId || undefined;
+  const temVinculo = !!funcionarioAtualId || !!dentistaAtualId;
+  const funcionarioQ = useFuncionario(hasPermissao('FUNCIONARIOS') ? funcionarioAtualId : undefined, { auxiliar: true });
+  const dentistaQ = useDentista(hasPermissao('DENTISTAS') ? dentistaAtualId : undefined, { auxiliar: true });
+  // A ficha de um cadastro inativo (ou removido) responde 404.
+  const rotuloAtual = (tipo: string, cadastro: { nomeCompleto: string } | undefined, erro: unknown) =>
+    `${cadastro?.nomeCompleto ?? (erro instanceof ApiError && erro.status === 404 ? 'Cadastro inativo' : 'Cadastro atual')} (${tipo})`;
+  const rotuloVinculoAtual = [
+    funcionarioAtualId && rotuloAtual('funcionário', funcionarioQ.data, funcionarioQ.error),
+    dentistaAtualId && rotuloAtual('dentista', dentistaQ.data, dentistaQ.error),
+  ]
+    .filter(Boolean)
+    .join(' e ');
+
+  // Quem não é dono não muda o próprio vínculo nem o dentista de quem usa o Google Agenda (o backend também exige).
+  const dentistaTravado =
+    !ehDono &&
+    (permissoes.has('INTEGRACAO_GOOGLE_CALENDAR') || !!initial?.permissoes.includes('INTEGRACAO_GOOGLE_CALENDAR'));
+  const motivoVinculoTravado =
+    !ehDono && !!initial && initial.id === atual?.id
+      ? 'Somente o proprietário ou sócio pode alterar o próprio vínculo.'
+      : dentistaTravado && dentistaAtualId
+        ? 'Somente o proprietário ou sócio pode alterar o dentista de quem usa o Google Agenda.'
+        : null;
+
+  const vinculosQ = useVinculosUsuario();
+  const vinculoInicial = temVinculo ? VINCULO_ATUAL : '';
+  const [vinculoEscolhido, setVinculoEscolhido] = useState(vinculoInicial);
+  const vinculos = (vinculosQ.data ?? []).filter(
+    (v) =>
+      v.id !== funcionarioAtualId && v.id !== dentistaAtualId && !(dentistaTravado && v.tipo === 'DENTISTA'),
+  );
+  const vinculoOptions = [
+    { value: '', label: vinculosQ.isLoading && !temVinculo ? 'Carregando...' : 'Nenhum' },
+    ...(temVinculo ? [{ value: VINCULO_ATUAL, label: rotuloVinculoAtual }] : []),
+    ...vinculos.map((v) => ({
+      value: v.id,
+      label: `${v.nome} (${v.tipo === 'DENTISTA' ? 'dentista' : 'funcionário'})`,
+    })),
+  ];
+  // Se o escolhido saiu da lista (outra pessoa o usou), volta ao que já valia: o campo mostra o que será salvo.
+  const vinculoId = vinculoOptions.some((o) => o.value === vinculoEscolhido) ? vinculoEscolhido : vinculoInicial;
+  const dicaVinculoLivre = editandoProprietario
+    ? undefined // o cadastro inativo não barra o proprietário
+    : 'Ao inativar o cadastro vinculado, o acesso deste usuário ao sistema também é bloqueado.';
+  const vinculoDica =
+    motivoVinculoTravado ??
+    (vinculosQ.isError
+      ? initial
+        ? 'Não foi possível carregar a lista. Você pode salvar sem mudar o vínculo.'
+        : 'Não foi possível carregar a lista. Você pode criar o usuário sem vínculo.'
+      : vinculosQ.isSuccess && vinculoOptions.length === 1
+        ? 'Nenhum funcionário ou dentista ativo disponível para vínculo.'
+        : dicaVinculoLivre);
+
+  const montarVinculo = (): VinculoPayload | undefined => {
+    if (vinculoId === VINCULO_ATUAL || motivoVinculoTravado) return undefined;
+    const escolhido = vinculos.find((v) => v.id === vinculoId);
+    const novo: VinculoPayload = escolhido
+      ? escolhido.tipo === 'DENTISTA'
+        ? { dentistaId: escolhido.id }
+        : { funcionarioId: escolhido.id }
+      : {};
+    // Na troca ou remoção, o que existia sai explicitamente; sem vínculo anterior não há o que limpar.
+    return {
+      ...(funcionarioAtualId && { funcionarioId: '' }),
+      ...(dentistaAtualId && { dentistaId: '' }),
+      ...novo,
+    };
+  };
 
   const togglePermissao = (p: PermissaoEnum) => {
     setCustomizando(true);
@@ -502,9 +662,10 @@ const UsuarioForm = ({
           role,
           permissoes: Array.from(permissoes),
           escopoGoogleCalendar: ehDono ? escopo : undefined,
-          novaSenha: novaSenha || undefined,
+          novaSenha: podeRedefinirSenha && novaSenha ? novaSenha : undefined,
         },
         initial?.id,
+        montarVinculo(),
       );
     } catch (err) {
       setError(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar.');
@@ -537,18 +698,39 @@ const UsuarioForm = ({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            hint={
+              initial && !podeRedefinirSenha
+                ? 'Ao alterar o e-mail, o convite anterior é cancelado e um novo é enviado.'
+                : undefined
+            }
           />
-          <Input
-            label={initial ? 'Nova senha (opcional)' : 'Senha inicial'}
-            type="password"
-            required={!initial}
-            minLength={6}
-            value={novaSenha}
-            onChange={(e) => setNovaSenha(e.target.value)}
-            placeholder={initial ? 'Deixe em branco pra manter' : 'Mínimo 6 caracteres'}
-            leadingIcon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
+          {podeRedefinirSenha && (
+            <Input
+              label="Nova senha (opcional)"
+              type="password"
+              minLength={6}
+              value={novaSenha}
+              onChange={(e) => setNovaSenha(e.target.value)}
+              placeholder="Deixe em branco para manter"
+              leadingIcon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
+            />
+          )}
+          <Select
+            label="Vincular a funcionário ou dentista (opcional)"
+            value={vinculoId}
+            onChange={(e) => setVinculoEscolhido(e.target.value)}
+            disabled={!!motivoVinculoTravado || vinculoOptions.length === 1}
+            options={vinculoOptions}
+            hint={vinculoDica}
+            containerClassName={cn(podeRedefinirSenha && 'sm:col-span-2')}
           />
         </div>
+        {!initial && (
+          <p className="mt-4 flex items-start gap-2 rounded-lg bg-bokka-primary-soft px-3 py-2 text-sm text-bokka-ink-2">
+            <Mail className="w-4 h-4 mt-0.5 shrink-0 text-bokka-primary-text" strokeWidth={1.75} aria-hidden="true" />
+            O colaborador receberá um convite por e-mail para cadastrar a própria senha.
+          </p>
+        )}
       </section>
 
       <section>
@@ -561,6 +743,7 @@ const UsuarioForm = ({
           value={role}
           onChange={(e) => trocarRole(e.target.value as RoleEnum)}
           options={roleOptions}
+          disabled={editandoProprietario}
           hint={roleDescricao[role]}
         />
       </section>
@@ -571,8 +754,8 @@ const UsuarioForm = ({
             <h3 className="text-sm font-semibold text-bokka-ink">Permissões</h3>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
               {customizando
-                ? 'Permissões customizadas — não usam o padrão do cargo.'
-                : 'Usando o pacote padrão do cargo selecionado.'}
+                ? 'Permissões personalizadas para este usuário.'
+                : 'Permissões padrão deste cargo.'}
             </p>
           </div>
           {customizando && (
@@ -596,7 +779,7 @@ const UsuarioForm = ({
                   onClick={() => togglePermissao(p)}
                   disabled={bloqueada}
                   aria-pressed={enabled}
-                  title={bloqueada ? 'Só o proprietário ou sócio pode conceder esta integração.' : undefined}
+                  title={bloqueada ? 'Somente o proprietário ou sócio pode conceder esta integração.' : undefined}
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-2 rounded-lg border text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                     enabled
@@ -627,14 +810,14 @@ const UsuarioForm = ({
         {permissoes.has('INTEGRACAO_GOOGLE_CALENDAR') && (
           <div className="mt-3 space-y-2">
             <fieldset disabled={!ehDono} aria-describedby="escopo-google-dica">
-              <legend className="text-xs font-semibold text-bokka-ink mb-1.5">Google Calendar: quais consultas enviar</legend>
+              <legend className="text-xs font-semibold text-bokka-ink mb-1.5">Google Agenda: quais consultas enviar</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {(Object.keys(ESCOPO) as EscopoGoogleCalendar[]).map((e) => {
                   const ativo = e === escopo;
                   return (
                     <label
                       key={e}
-                      title={!ehDono ? 'Só o proprietário ou sócio pode mudar o escopo do Google Calendar.' : undefined}
+                      title={!ehDono ? 'Somente o proprietário ou sócio pode alterar quais consultas vão para o Google Agenda.' : undefined}
                       className={cn(
                         'flex items-start gap-3 rounded-lg border px-3 py-2 transition-colors',
                         ehDono ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
@@ -661,14 +844,12 @@ const UsuarioForm = ({
               </div>
             </fieldset>
             <p id="escopo-google-dica" className="text-xs text-bokka-ink-3">
-              Google Calendar: esta pessoa poderá enviar{' '}
+              Este usuário poderá sincronizar{' '}
               {escopo === 'TODOS_DA_CLINICA'
                 ? 'todas as consultas da clínica'
-                : 'as consultas do dentista vinculado a ela'}
-              , com o nome dos pacientes, para uma conta Google. O escopo acima define quais consultas ela recebe
-              {ehDono ? ' e é escolhido aqui, pelo proprietário ou sócio' : ' e só o proprietário ou sócio muda'}. Ela
-              conecta em Configurações. Retirar a permissão pausa a sincronização, mas os eventos que já estão no Google
-              continuam lá.
+                : 'as consultas do dentista vinculado a ele'}{' '}
+              (com o nome dos pacientes) na própria conta do Google Agenda. A conexão é feita em Configurações. Ao
+              retirar a permissão, a sincronização é pausada e os eventos já criados permanecem no Google.
             </p>
           </div>
         )}
@@ -679,7 +860,7 @@ const UsuarioForm = ({
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial ? 'Salvar alterações' : 'Criar usuário'}
+          {initial ? 'Salvar alterações' : 'Criar e enviar convite'}
         </Button>
       </div>
     </form>

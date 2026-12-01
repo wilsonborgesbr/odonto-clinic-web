@@ -18,3 +18,7 @@ export const salvarClinica = (codigo?: string | null) => {
     /* sem localStorage: só não lembra da clínica */
   }
 };
+
+/** Leva o código da clínica na URL das telas públicas (login, recuperação). */
+export const comCodigo = (rota: string, codigo: string) =>
+  `${rota}${codigo ? `?c=${encodeURIComponent(codigo)}` : ''}`;

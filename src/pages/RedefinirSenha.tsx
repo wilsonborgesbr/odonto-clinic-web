@@ -1,14 +1,16 @@
 import { useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, Lock, Mail } from 'lucide-react';
 import { AuthShell, PainelEstado } from '../components/AuthShell';
 import { CodigoRecuperacao } from '../components/CodigoRecuperacao';
 import { MedidorForcaSenha } from '../components/MedidorForcaSenha';
+import { MostrarSenha } from '../components/MostrarSenha';
+import { VoltarLogin } from '../components/VoltarLogin';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Field';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ApiError } from '../lib/api';
-import { lerClinicaSalva } from '../lib/clinicaStorage';
+import { comCodigo, lerClinicaSalva } from '../lib/clinicaStorage';
 import {
   guardarTicketRecuperacao,
   lerTicketRecuperacao,
@@ -20,37 +22,6 @@ import { useRedefinirSenha, useValidarTokenReset } from '../services/authService
 import type { ValidarCodigoRecuperacaoResponseDTO } from '../types';
 
 const MSG_FALHA = 'Não foi possível salvar a nova senha. Tente novamente.';
-
-const comCodigo = (rota: string, codigo: string) =>
-  `${rota}${codigo ? `?c=${encodeURIComponent(codigo)}` : ''}`;
-
-const VoltarLogin = ({ codigo }: { codigo: string }) => (
-  <div className="flex justify-center">
-    <Link
-      to={comCodigo('/login', codigo)}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
-    >
-      <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      Voltar para o login
-    </Link>
-  </div>
-);
-
-const MostrarSenha = ({ visivel, onToggle }: { visivel: boolean; onToggle: () => void }) => (
-  <button
-    type="button"
-    onClick={onToggle}
-    aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
-    aria-pressed={visivel}
-    className="-m-2 p-2 text-bokka-ink-3 hover:text-bokka-ink rounded-md"
-  >
-    {visivel ? (
-      <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-    ) : (
-      <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-    )}
-  </button>
-);
 
 export const RedefinirSenha = () => {
   const [params] = useSearchParams();

@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m
 const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
 const RecuperarSenha = lazy(() => import('./pages/RecuperarSenha').then(m => ({ default: m.RecuperarSenha })));
 const RedefinirSenha = lazy(() => import('./pages/RedefinirSenha').then(m => ({ default: m.RedefinirSenha })));
+const AtivarConta = lazy(() => import('./pages/AtivarConta').then(m => ({ default: m.AtivarConta })));
 const ConfirmarEmail = lazy(() => import('./pages/ConfirmarEmail').then(m => ({ default: m.ConfirmarEmail })));
 const Privacidade = lazy(() => import('./pages/Privacidade').then(m => ({ default: m.Privacidade })));
 const Termos = lazy(() => import('./pages/Termos').then(m => ({ default: m.Termos })));
@@ -55,6 +56,7 @@ const AppRoutes = () => (
       {/* Públicas e sem redirecionar quem já está logado: o link do e-mail abre em qualquer sessão */}
       <Route path="/recuperar-senha" element={<RecuperarSenha />} />
       <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+      <Route path="/ativar-conta" element={<AtivarConta />} />
       <Route path="/confirmar-email" element={<ConfirmarEmail />} />
       {/* Textos legais públicos (exigidos pelo Google para publicar o app OAuth do Calendar) */}
       <Route path="/privacidade" element={<Privacidade />} />

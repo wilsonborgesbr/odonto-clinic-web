@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { usuarioKeys } from './usuarioService';
 import type {
+  AtivarContaRequestDTO,
   AuthResponseDTO,
   ConfirmarEmailResponseDTO,
   LoginRequestDTO,
@@ -45,6 +46,10 @@ export const authService = {
   redefinirSenha: async (payload: RedefinirSenhaRequestDTO) =>
     (await api.post<MensagemDTO | undefined>('/auth/redefinir-senha', payload)).data,
 
+  /** Aceita o convite: grava a primeira senha, consome o token e devolve o JWT. */
+  ativarConta: async (payload: AtivarContaRequestDTO) =>
+    (await api.post<AuthResponseDTO>('/auth/ativar-conta', payload)).data,
+
   /** Consome o token: só pode ser chamado uma vez por link. */
   confirmarEmail: async (token: string) =>
     (await api.post<ConfirmarEmailResponseDTO | undefined>('/auth/confirmar-email', { token })).data,
@@ -56,20 +61,28 @@ export const authService = {
 
 export const authKeys = {
   all: ['auth'] as const,
-  tokenReset: (token: string) => [...authKeys.all, 'validar-token', 'RESET_SENHA', token] as const,
+  validarToken: (token: string, tipo: TipoTokenAuth) => [...authKeys.all, 'validar-token', tipo, token] as const,
   confirmarEmail: (token: string) => [...authKeys.all, 'confirmar-email', token] as const,
 };
 
-/** Valida o link de redefinição ao abrir a tela (não consome o token). */
-export const useValidarTokenReset = (token: string | null) =>
+const useValidarToken = (token: string | null, tipo: TipoTokenAuth, enabled = true, semPaginaDeErro = false) =>
   useQuery({
-    queryKey: authKeys.tokenReset(token ?? ''),
-    queryFn: () => authService.validarToken(token ?? '', 'RESET_SENHA'),
-    enabled: !!token,
+    queryKey: authKeys.validarToken(token ?? '', tipo),
+    queryFn: () => authService.validarToken(token ?? '', tipo),
+    enabled: enabled && !!token,
     retry: false,
+    // Só a tela do convite tem aviso próprio de falha de conexão; nas outras, sem resposta vale a página "fora do ar".
+    ...(semPaginaDeErro && { throwOnError: false }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+
+/** Valida o link de redefinição ao abrir a tela (não consome o token). */
+export const useValidarTokenReset = (token: string | null) => useValidarToken(token, 'RESET_SENHA');
+
+/** Valida o convite ao abrir a tela (não consome o token). */
+export const useValidarConvite = (token: string | null, enabled: boolean) =>
+  useValidarToken(token, 'ATIVACAO_CONTA', enabled, true);
 
 /**
  * Consome o link de confirmação ao abrir a tela. Como o token só vale uma vez, a query nunca

@@ -7,9 +7,11 @@ import {
   limparPendenciasDispensado,
   TOKEN_STORAGE_KEY,
 } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
 import { salvarClinica } from '../lib/clinicaStorage';
 import { authService, loginTemToken } from '../services/authService';
 import type {
+  AtivarContaRequestDTO,
   AuthResponseDTO,
   LoginRequestDTO,
   LoginResultadoDTO,
@@ -27,6 +29,8 @@ interface AuthContextType {
   login: (data: LoginRequestDTO) => Promise<LoginResultadoDTO>;
   selecionarClinica: (ticket: string, clinicaId: string) => Promise<void>;
   registerClinica: (data: RegisterClinicaRequestDTO) => Promise<void>;
+  /** Aceita o convite com a primeira senha e já entra. */
+  ativarConta: (data: AtivarContaRequestDTO) => Promise<void>;
   logout: () => void;
   updateName: (name: string) => Promise<void>;
   updateEmail: (email: string) => Promise<void>;
@@ -91,6 +95,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [token]);
 
   const iniciarSessao = useCallback((jwt: string) => {
+    // O cache guarda dados da sessão anterior, até de outra clínica: nada dele vale para quem está entrando.
+    queryClient.clear();
     localStorage.setItem(TOKEN_STORAGE_KEY, jwt);
     // Lembra a clínica de quem entrou sem digitar o código (pré-preenche o próximo login)
     salvarClinica(decodeUser(jwt)?.clinicaCodigo);
@@ -117,6 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const registerClinica = useCallback(async (payload: RegisterClinicaRequestDTO) => {
     const { data } = await api.post<AuthResponseDTO>('/auth/register-clinica', payload);
     if (data.token) {
+      queryClient.clear();
       localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
       setToken(data.token);
     }
@@ -128,9 +135,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // (via flash visual) para o próximo usuário que logar neste mesmo navegador.
     localStorage.removeItem(FINANCIAL_VISIBILITY_STORAGE_KEY);
     limparPendenciasDispensado();
+    queryClient.clear();
     setToken(null);
     setUser(null);
   }, []);
+
+  const ativarConta = useCallback(
+    async (payload: AtivarContaRequestDTO) => {
+      const { token: jwt } = await authService.ativarConta(payload);
+      if (!jwt) return;
+      // O link abre em qualquer sessão: se havia outra pessoa logada, as preferências dela saem junto.
+      logout();
+      iniciarSessao(jwt);
+    },
+    [iniciarSessao, logout],
+  );
 
   const updateName = useCallback(
     async (name: string) => {
@@ -178,12 +197,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       selecionarClinica,
       registerClinica,
+      ativarConta,
       logout,
       updateName,
       updateEmail,
       hasPermissao,
     }),
-    [user, token, login, selecionarClinica, registerClinica, logout, updateName, updateEmail, hasPermissao],
+    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, hasPermissao],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
