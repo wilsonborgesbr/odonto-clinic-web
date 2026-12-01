@@ -15,11 +15,18 @@ export const PENDENCIAS_DISPENSADO_KEY = 'bokka:pendencias-dispensado';
 /** O usuário dispensou o aviso "e-mail ainda não confirmado" nesta sessão (sessionStorage). */
 export const EMAIL_AVISO_DISPENSADO_KEY = 'bokka:email-aviso-dispensado';
 
+/** Aviso de assinatura (teste grátis, pagamento pendente) dispensado nesta sessão; guarda o status avisado. */
+export const ASSINATURA_AVISO_DISPENSADO_KEY = 'bokka:assinatura-aviso-dispensado';
+
+/** Disparado em toda resposta 402 (acesso pausado por cobrança); o AppLayout ouve e leva para /assinatura. */
+export const EVENTO_ASSINATURA_BLOQUEADA = 'bokka:assinatura-bloqueada';
+
 /** Limpa o "dispensar" dos avisos do painel, para não valer para o próximo usuário do navegador. */
 export const limparPendenciasDispensado = () => {
   try {
     sessionStorage.removeItem(PENDENCIAS_DISPENSADO_KEY);
     sessionStorage.removeItem(EMAIL_AVISO_DISPENSADO_KEY);
+    sessionStorage.removeItem(ASSINATURA_AVISO_DISPENSADO_KEY);
   } catch {
     /* sessionStorage indisponível: nada a limpar */
   }
@@ -66,6 +73,11 @@ api.interceptors.response.use(
     const sessaoInvalida =
       error.response?.status === 401 ||
       (error.response?.status === 403 && !semPermissao && !isento403(url));
+    // 402: clínica com o acesso pausado por cobrança (teste encerrado, suspensa ou cancelada). A sessão continua
+    // valendo, então não desloga: o AppLayout ouve o aviso e leva para /assinatura, onde o dono regulariza.
+    if (error.response?.status === 402 && localStorage.getItem(TOKEN_STORAGE_KEY)) {
+      window.dispatchEvent(new CustomEvent(EVENTO_ASSINATURA_BLOQUEADA));
+    }
     if (sessaoInvalida) {
       if (localStorage.getItem(TOKEN_STORAGE_KEY)) {
         localStorage.removeItem(TOKEN_STORAGE_KEY);

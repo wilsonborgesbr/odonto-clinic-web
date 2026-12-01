@@ -897,3 +897,86 @@ export interface GoogleCalendarAuthUrl {
   escopo: EscopoGoogleCalendar;
   expiraEm: string;
 }
+
+// ============ Assinatura do Bokka (/api/assinatura, cobrança pelo Asaas) ============
+
+/** Status já calculado para hoje pelo backend (statusEfetivo): o front nunca recalcula prazos. */
+export type StatusAssinatura =
+  | 'CORTESIA'
+  | 'TRIAL'
+  | 'TRIAL_EXPIRADO'
+  | 'ATIVA'
+  | 'INADIMPLENTE'
+  | 'SUSPENSA'
+  | 'CANCELAMENTO_AGENDADO'
+  | 'CANCELADA';
+
+export type PlanoAssinatura = 'START' | 'PRO' | 'MASTER';
+export type CicloAssinatura = 'MENSAL' | 'ANUAL';
+
+/** GET /api/assinatura. Datas 'AAAA-MM-DD'. `ultimaInvoiceUrl` só vem para proprietário/sócio. */
+export interface AssinaturaResumoDTO {
+  status: StatusAssinatura;
+  /** TRIAL_EXPIRADO, SUSPENSA ou CANCELADA: as rotas operacionais respondem 402. */
+  bloqueada: boolean;
+  plano: PlanoAssinatura | null;
+  ciclo: CicloAssinatura | null;
+  trialFim: string | null;
+  /** Só em TRIAL; 0 = último dia do teste. */
+  diasRestantesTrial: number | null;
+  acessoPagoAte: string | null;
+  atrasadoDesde: string | null;
+  /** Só em INADIMPLENTE; 0 = último dia antes da suspensão. */
+  diasRestantesCarencia: number | null;
+  proximoVencimento: string | null;
+  ultimaInvoiceUrl: string | null;
+  /** Proprietário ou sócio: assina, cancela e vê faturas. */
+  podeGerenciar: boolean;
+}
+
+/** GET /api/assinatura/planos: preços e limites vêm só daqui. Limite nulo = ilimitado. */
+export interface PlanoAssinaturaDTO {
+  plano: PlanoAssinatura;
+  nome: string;
+  valorMensal: number;
+  valorAnual: number;
+  equivalenteMensalAnual: number;
+  economiaAnual: number;
+  limiteDentistas: number | null;
+  limiteUsuarios: number | null;
+  estoque: boolean;
+  googleAgenda: boolean;
+}
+
+/** Item de GET /api/assinatura/faturas. `status` e `billingType` são os do Asaas. */
+export interface FaturaAssinaturaDTO {
+  id: string;
+  plano: PlanoAssinatura | null;
+  ciclo: CicloAssinatura | null;
+  valor: number | null;
+  status: string | null;
+  billingType: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  invoiceUrl: string | null;
+}
+
+/** POST /api/assinatura/assinar: nunca leva preço, só plano e ciclo. */
+export interface AssinarPayload {
+  plano: PlanoAssinatura;
+  ciclo: CicloAssinatura;
+  nome: string;
+  cpfCnpj: string;
+  email: string;
+  telefone?: string;
+}
+
+export interface CheckoutAssinaturaDTO {
+  subscriptionId: string;
+  paymentId: string;
+  invoiceUrl: string;
+  valor: number;
+  vencimento: string;
+  plano: PlanoAssinatura;
+  ciclo: CicloAssinatura;
+}

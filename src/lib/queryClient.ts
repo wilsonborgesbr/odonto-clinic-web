@@ -9,7 +9,7 @@ export const queryClient = new QueryClient({
       gcTime: 5 * 60_000,
       retry: (failureCount, error) => {
         // Tempo esgotado já esperou 30 s: repetir faria a pessoa esperar o triplo para ver o aviso.
-        if (error instanceof ApiError && ([401, 403, 404].includes(error.status) || error.tempoEsgotado)) {
+        if (error instanceof ApiError && ([401, 402, 403, 404].includes(error.status) || error.tempoEsgotado)) {
           return false;
         }
         return failureCount < 2;
