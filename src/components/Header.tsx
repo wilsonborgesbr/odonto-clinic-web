@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu as MenuIcon, User as UserIcon, LogOut, ChevronDown, Settings } from 'lucide-react';
+import { Menu as MenuIcon, User as UserIcon, LogOut, ChevronDown, Settings, CreditCard } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from './ui/Avatar';
@@ -121,6 +121,22 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
                     </Link>
                   )}
                 </Menu.Item>
+                {(user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO') && (
+                  <Menu.Item>
+                    {({ active }) => (
+                      <Link
+                        to="/assinatura"
+                        className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md ${
+                          active
+                            ? 'bg-bokka-primary-soft text-bokka-primary-text'
+                            : 'text-bokka-ink-2'
+                        }`}
+                      >
+                        <CreditCard className="w-4 h-4" strokeWidth={1.75} /> Assinatura
+                      </Link>
+                    )}
+                  </Menu.Item>
+                )}
                 <div className="h-px bg-bokka-border my-1" />
                 <Menu.Item>
                   {({ active }) => (

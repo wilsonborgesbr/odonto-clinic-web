@@ -1,13 +1,44 @@
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { PendenciasBanner } from './PendenciasBanner';
 import { EmailNaoConfirmadoBanner } from './EmailNaoConfirmadoBanner';
+import { AssinaturaBanner } from './AssinaturaBanner';
+import { EVENTO_ASSINATURA_BLOQUEADA } from '../lib/api';
+import { ROTA_ASSINATURA } from '../lib/assinatura';
+import { assinaturaKeys, useAssinatura } from '../services/assinaturaService';
+import type { AssinaturaResumoDTO } from '../types';
+
+/**
+ * Acesso pausado por cobrança: qualquer resposta 402 (lib/api) traz para /assinatura, sem deslogar, e o resumo é
+ * relido para a página mostrar o motivo. Com o resumo já dizendo "bloqueada", as outras rotas nem abrem.
+ */
+const useBloqueioPorAssinatura = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const qc = useQueryClient();
+  const assinaturaQ = useAssinatura({ auxiliar: true });
+
+  useEffect(() => {
+    const aoBloquear = () => {
+      const atual = qc.getQueryData<AssinaturaResumoDTO>(assinaturaKeys.resumo());
+      // Várias consultas recebem 402 juntas: relê o resumo uma vez só, enquanto ele ainda não sabe do bloqueio
+      if (!atual?.bloqueada) void qc.invalidateQueries({ queryKey: assinaturaKeys.resumo() });
+      if (window.location.pathname !== ROTA_ASSINATURA) navigate(ROTA_ASSINATURA, { replace: true });
+    };
+    window.addEventListener(EVENTO_ASSINATURA_BLOQUEADA, aoBloquear);
+    return () => window.removeEventListener(EVENTO_ASSINATURA_BLOQUEADA, aoBloquear);
+  }, [navigate, qc]);
+
+  return assinaturaQ.data?.bloqueada === true && pathname !== ROTA_ASSINATURA;
+};
 
 export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const foraDaAssinatura = useBloqueioPorAssinatura();
 
   return (
     <div className="min-h-dvh bokka-bg-pattern text-bokka-ink flex">
@@ -17,9 +48,16 @@ export const AppLayout = () => {
         <Header onToggleSidebar={() => setSidebarOpen((v) => !v)} />
         <main className="flex-1 px-4 lg:px-8 py-6 lg:py-8 pb-20 lg:pb-8">
           <div className="mx-auto max-w-[1440px]">
-            <EmailNaoConfirmadoBanner />
-            <PendenciasBanner />
-            <Outlet />
+            {foraDaAssinatura ? (
+              <Navigate to={ROTA_ASSINATURA} replace />
+            ) : (
+              <>
+                <AssinaturaBanner />
+                <EmailNaoConfirmadoBanner />
+                <PendenciasBanner />
+                <Outlet />
+              </>
+            )}
           </div>
         </main>
       </div>
