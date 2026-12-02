@@ -16,6 +16,7 @@ import { useContasReceber, useContasPagar } from '../services/financeiroService'
 import { useAgendamentos } from '../services/agendamentoService';
 import { useEstoque } from '../services/estoqueService';
 import { usePacienteNomes, usePacientes } from '../services/pacienteService';
+import { useAcessoLiberado } from '../services/assinaturaService';
 import { useAuth } from '../context/AuthContext';
 import { cn, formatCurrency, formatDescricaoFinanceira } from '../lib/utils';
 
@@ -141,20 +142,22 @@ export const NotificationsPanel = () => {
   const canAgendamentos = hasPermissao('AGENDAMENTOS');
   const canEstoque = hasPermissao('ESTOQUE');
   const canPacientes = hasPermissao('PACIENTES');
+  // Clínica bloqueada por cobrança: as consultas só voltariam 402
+  const liberada = useAcessoLiberado();
 
   // Fetch condicional — usuário sem permissão não faz a request
-  const receberQ = useContasReceber({ enabled: canFinanceiro, auxiliar: true });
-  const pagarQ = useContasPagar({ enabled: canFinanceiro, auxiliar: true });
+  const receberQ = useContasReceber({ enabled: canFinanceiro && liberada, auxiliar: true });
+  const pagarQ = useContasPagar({ enabled: canFinanceiro && liberada, auxiliar: true });
   const agendamentosQ = useAgendamentos(
     { pagina: 0, tamanho: 200, ordem: 'dataHoraInicio' },
-    { enabled: canAgendamentos, auxiliar: true },
+    { enabled: canAgendamentos && liberada, auxiliar: true },
   );
-  const estoqueQ = useEstoque({ enabled: canEstoque, auxiliar: true });
+  const estoqueQ = useEstoque({ enabled: canEstoque && liberada, auxiliar: true });
   // Só cadastros dos últimos 14 dias (a regra fina de 14 dias continua no filtro abaixo)
   const desde = useMemo(() => toDateIso(new Date(now - 14 * 86_400_000)), [now]);
   const pacientesQ = usePacientes(
     { pagina: 0, tamanho: 50, desde, sort: 'createdAt,desc' },
-    { enabled: canPacientes, auxiliar: true },
+    { enabled: canPacientes && liberada, auxiliar: true },
   );
 
   // O painel mostra no máximo 50 itens: só as 50 consultas mais novas precisam do nome do paciente.
@@ -169,7 +172,7 @@ export const NotificationsPanel = () => {
   );
   const { nomes: pacienteNomes } = usePacienteNomes(
     agendamentosRecentes.map(({ a }) => a.pacienteId),
-    { enabled: canPacientes && canAgendamentos && prefs.notifyAgendamentos, auxiliar: true },
+    { enabled: canPacientes && canAgendamentos && prefs.notifyAgendamentos && liberada, auxiliar: true },
   );
 
   const notifs = useMemo<Notif[]>(() => {

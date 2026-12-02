@@ -43,12 +43,23 @@ export const useAssinatura = (options?: OpcoesConsulta) =>
     ...semDerrubar(options?.auxiliar),
   });
 
+/**
+ * A clínica não está bloqueada por cobrança. Só fica true depois de o resumo responder (antes disso as consultas de
+ * apoio esperariam e voltariam 402); se o resumo falhar, conta como liberada para não sumir com os avisos por causa dele.
+ */
+export const useAcessoLiberado = () => {
+  const assinaturaQ = useAssinatura({ auxiliar: true });
+  return assinaturaQ.data ? !assinaturaQ.data.bloqueada : assinaturaQ.isError;
+};
+
 export const usePlanosAssinatura = () =>
   useQuery({
     queryKey: assinaturaKeys.planos(),
     queryFn: assinaturaService.planos,
     // Catálogo muda só com deploy do backend
     staleTime: 60 * 60_000,
+    // O card de planos tem o próprio aviso de erro: a falha de rede dele não troca a página pela "fora do ar"
+    ...semDerrubar(true),
   });
 
 /** Só proprietário/sócio (o backend responde 403 para os outros cargos). */
@@ -58,6 +69,8 @@ export const useFaturasAssinatura = (pagina: number, enabled: boolean) =>
     queryFn: () => assinaturaService.faturas(pagina),
     enabled,
     placeholderData: keepPreviousData,
+    // O card de faturas tem o próprio aviso de erro: a falha de rede dele não troca a página pela "fora do ar"
+    ...semDerrubar(true),
   });
 
 export const useAssinar = () => {

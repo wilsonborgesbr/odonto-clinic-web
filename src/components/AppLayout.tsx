@@ -9,7 +9,7 @@ import { EmailNaoConfirmadoBanner } from './EmailNaoConfirmadoBanner';
 import { AssinaturaBanner } from './AssinaturaBanner';
 import { EVENTO_ASSINATURA_BLOQUEADA } from '../lib/api';
 import { ROTA_ASSINATURA } from '../lib/assinatura';
-import { assinaturaKeys, useAssinatura } from '../services/assinaturaService';
+import { assinaturaKeys, useAcessoLiberado, useAssinatura } from '../services/assinaturaService';
 import type { AssinaturaResumoDTO } from '../types';
 
 /**
@@ -21,6 +21,7 @@ const useBloqueioPorAssinatura = () => {
   const { pathname } = useLocation();
   const qc = useQueryClient();
   const assinaturaQ = useAssinatura({ auxiliar: true });
+  const liberada = useAcessoLiberado();
 
   useEffect(() => {
     const aoBloquear = () => {
@@ -33,12 +34,12 @@ const useBloqueioPorAssinatura = () => {
     return () => window.removeEventListener(EVENTO_ASSINATURA_BLOQUEADA, aoBloquear);
   }, [navigate, qc]);
 
-  return assinaturaQ.data?.bloqueada === true && pathname !== ROTA_ASSINATURA;
+  return { liberada, foraDaAssinatura: assinaturaQ.data?.bloqueada === true && pathname !== ROTA_ASSINATURA };
 };
 
 export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const foraDaAssinatura = useBloqueioPorAssinatura();
+  const { liberada, foraDaAssinatura } = useBloqueioPorAssinatura();
 
   return (
     <div className="min-h-dvh bokka-bg-pattern text-bokka-ink flex">
@@ -54,7 +55,8 @@ export const AppLayout = () => {
               <>
                 <AssinaturaBanner />
                 <EmailNaoConfirmadoBanner />
-                <PendenciasBanner />
+                {/* Bloqueada, a consulta de pendências só voltaria 402: o aviso espera o resumo e nem monta */}
+                {liberada && <PendenciasBanner />}
                 <Outlet />
               </>
             )}

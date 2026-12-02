@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePacienteNomes, usePacientes } from '../services/pacienteService';
+import { useAcessoLiberado } from '../services/assinaturaService';
 import { useDentistas } from '../services/dentistaService';
 import { useFuncionarios } from '../services/funcionarioService';
 import { useAgendamentos } from '../services/agendamentoService';
@@ -57,16 +58,21 @@ export const GlobalSearch = () => {
     return () => clearTimeout(t);
   }, [query]);
   const searching = query.trim().length >= 2;
+  // Clínica bloqueada por cobrança: as consultas só voltariam 402
+  const liberada = useAcessoLiberado();
 
   const pacientesQ = usePacientes(
     { pagina: 0, tamanho: 20, nome: debouncedQuery },
-    { enabled: canPacientes && debouncedQuery.length >= 2, auxiliar: true },
+    { enabled: canPacientes && debouncedQuery.length >= 2 && liberada, auxiliar: true },
   );
-  const dentistasQ = useDentistas({ pagina: 0, tamanho: 200 }, { enabled: canDentistas, auxiliar: true });
-  const funcionariosQ = useFuncionarios({ pagina: 0, tamanho: 200 }, { enabled: canFuncionarios, auxiliar: true });
+  const dentistasQ = useDentistas({ pagina: 0, tamanho: 200 }, { enabled: canDentistas && liberada, auxiliar: true });
+  const funcionariosQ = useFuncionarios(
+    { pagina: 0, tamanho: 200 },
+    { enabled: canFuncionarios && liberada, auxiliar: true },
+  );
   const agendamentosQ = useAgendamentos(
     { pagina: 0, tamanho: 300, ordem: 'dataHoraInicio' },
-    { enabled: canAgendamentos, auxiliar: true },
+    { enabled: canAgendamentos && liberada, auxiliar: true },
   );
   // Sem a permissão também não usa o que já estiver em cache.
   const agendamentos = useMemo(
@@ -77,7 +83,7 @@ export const GlobalSearch = () => {
   // Nomes dos pacientes dos agendamentos (para buscar agendamento pelo nome do paciente)
   const { nomes: pacienteMap, isLoading: nomesLoading } = usePacienteNomes(
     agendamentos.map((a) => a.pacienteId),
-    { enabled: searching, auxiliar: true },
+    { enabled: searching && liberada, auxiliar: true },
   );
 
   const results = useMemo<SearchResult[]>(() => {

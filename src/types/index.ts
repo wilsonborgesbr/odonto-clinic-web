@@ -740,6 +740,8 @@ export interface ApiErrorResponse {
   erro: string;
   mensagem: string | Record<string, string>;
   path: string;
+  /** Código estável, quando o backend tem um (ex.: 'FORA_DO_PLANO'); ausente nos demais erros. */
+  codigo?: string;
 }
 
 // Resposta de Paginação do Spring Boot Data

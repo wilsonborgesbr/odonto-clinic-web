@@ -5,14 +5,15 @@ import type { CicloAssinatura, PlanoAssinatura, StatusAssinatura } from '../type
 export const ROTA_ASSINATURA = '/assinatura';
 
 /**
- * 403 de módulo fora do plano contratado (Estoque e Google Agenda no Start). O backend não manda código próprio, só a
- * mensagem ("... faz parte do plano Pro. Mude de plano ..."): é ela que separa este caso da falta de permissão.
+ * 403 de recurso fora do plano contratado (Estoque e Google Agenda no Start, limite de dentistas e usuários). O backend
+ * marca com `codigo: 'FORA_DO_PLANO'`; o texto ("... faz parte do plano Pro ...") fica de reserva para um backend
+ * anterior ao campo.
  */
 export const ehForaDoPlano = (erro: unknown): erro is ApiError =>
   erro instanceof ApiError &&
   erro.status === 403 &&
-  typeof erro.payload?.mensagem === 'string' &&
-  /faz parte do plano/i.test(erro.payload.mensagem);
+  (erro.payload?.codigo === 'FORA_DO_PLANO' ||
+    (typeof erro.payload?.mensagem === 'string' && /faz parte do plano/i.test(erro.payload.mensagem)));
 
 export const STATUS_ASSINATURA: Record<StatusAssinatura, { rotulo: string; tom: BadgeTone }> = {
   CORTESIA: { rotulo: 'Cortesia', tom: 'success' },
