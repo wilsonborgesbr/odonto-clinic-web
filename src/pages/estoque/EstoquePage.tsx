@@ -22,6 +22,8 @@ import {
 } from '../../services/estoqueService';
 import { useCriarContaPagar } from '../../services/financeiroService';
 import { ApiError } from '../../lib/api';
+import { ehForaDoPlano } from '../../lib/assinatura';
+import { AvisoForaDoPlano } from '../../components/AvisoForaDoPlano';
 import { cn, formatCurrency, formatDate, hojeIso } from '../../lib/utils';
 import type { Estoque, CategoriaEstoqueEnum } from '../../types';
 
@@ -123,6 +125,21 @@ export const EstoquePage = () => {
 
   const isLow = (e: Estoque) => (e.quantidadeAtual ?? 0) <= (e.quantidadeMinima ?? 0);
 
+  // Plano sem estoque (Start): o aviso de upgrade fica no lugar da lista, sem o botão de cadastrar
+  if (ehForaDoPlano(estoqueQ.error)) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Estoque</h1>
+          <p className="text-sm text-bokka-ink-3 mt-1">
+            Materiais e medicamentos, com aviso de reposição.
+          </p>
+        </div>
+        <AvisoForaDoPlano mensagem={estoqueQ.error.friendlyMessage()} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -199,6 +216,18 @@ export const EstoquePage = () => {
             <Skeleton className="h-16 w-full" rounded="xl" />
             <Skeleton className="h-16 w-full" rounded="xl" />
             <Skeleton className="h-16 w-full" rounded="xl" />
+          </div>
+        ) : estoqueQ.isError ? (
+          <div
+            role="alert"
+            className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft"
+          >
+            {estoqueQ.error instanceof ApiError
+              ? estoqueQ.error.friendlyMessage()
+              : 'Não foi possível carregar o estoque.'}
+            <Button size="sm" variant="secondary" loading={estoqueQ.isFetching} onClick={() => void estoqueQ.refetch()}>
+              Tentar novamente
+            </Button>
           </div>
         ) : filtrados.length === 0 ? (
           <EmptyState

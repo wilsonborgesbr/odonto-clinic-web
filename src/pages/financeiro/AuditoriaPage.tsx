@@ -47,6 +47,8 @@ import {
 import { usePacienteNomes } from '../../services/pacienteService';
 import { useEstoque } from '../../services/estoqueService';
 import { ApiError } from '../../lib/api';
+import { ehForaDoPlano } from '../../lib/assinatura';
+import { AvisoForaDoPlano } from '../../components/AvisoForaDoPlano';
 import {
   cn,
   diasAteData,
@@ -447,6 +449,7 @@ export const AuditoriaPage = () => {
           totalItens={estoque.length}
           baixoCount={estoqueBaixoCount}
           loading={estoqueQ.isLoading}
+          foraDoPlano={ehForaDoPlano(estoqueQ.error) ? estoqueQ.error.friendlyMessage() : null}
         />
       </div>
 
@@ -1262,11 +1265,14 @@ const EstoqueIntegracaoCard = ({
   totalItens,
   baixoCount,
   loading,
+  foraDoPlano,
 }: {
   investimento: number;
   totalItens: number;
   baixoCount: number;
   loading: boolean;
+  /** Mensagem do backend quando o plano não inclui estoque: o aviso de upgrade entra no lugar do valor. */
+  foraDoPlano: string | null;
 }) => {
   const { visible } = useFinancialVisibility();
   const masked = !visible;
@@ -1287,6 +1293,9 @@ const EstoqueIntegracaoCard = ({
         <Package className="w-5 h-5" strokeWidth={1.75} />
       </span>
     </div>
+    {foraDoPlano ? (
+      <AvisoForaDoPlano compacto mensagem={foraDoPlano} className="mt-4" />
+    ) : (
     <div className="min-w-0">
       {loading ? (
         <span className="inline-block w-40 h-9 rounded-md bg-bokka-surface-3 animate-pulse" />
@@ -1310,6 +1319,7 @@ const EstoqueIntegracaoCard = ({
         )}
       </div>
     </div>
+    )}
   </div>
   );
 };

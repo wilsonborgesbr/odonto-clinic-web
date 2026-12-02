@@ -14,6 +14,8 @@ import {
   useSincronizarGoogleCalendar,
 } from '../../services/googleCalendarService';
 import { ApiError } from '../../lib/api';
+import { ehForaDoPlano } from '../../lib/assinatura';
+import { AvisoForaDoPlano } from '../AvisoForaDoPlano';
 import {
   ATUALIZACAO_AUTOMATICA,
   ESCOPO,
@@ -183,9 +185,11 @@ const Conectar = () => {
   const authUrlM = useGoogleCalendarAuthUrl();
   const statusQ = useGoogleCalendarStatus();
   const [erro, setErro] = useState<string | null>(null);
+  const [foraDoPlano, setForaDoPlano] = useState<string | null>(null);
 
   const conectar = async () => {
     setErro(null);
+    setForaDoPlano(null);
     try {
       const { url } = await authUrlM.mutateAsync();
       if (!urlDeAutorizacaoSegura(url)) {
@@ -195,6 +199,11 @@ const Conectar = () => {
       // Redirect de navegador inteiro: o Google devolve para o backend, que volta para /configuracoes.
       window.location.assign(url);
     } catch (err) {
+      // Plano sem Google Agenda (Start): aviso de upgrade no lugar do erro
+      if (ehForaDoPlano(err)) {
+        setForaDoPlano(err.friendlyMessage());
+        return;
+      }
       setErro(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível iniciar a conexão.');
       // 409 e 403 indicam que o estado mudou desde a última consulta.
       if (err instanceof ApiError && (err.status === 409 || err.status === 403)) void statusQ.refetch();
@@ -204,6 +213,7 @@ const Conectar = () => {
   return (
     <div className="space-y-4">
       <ComoFunciona />
+      {foraDoPlano && <AvisoForaDoPlano compacto mensagem={foraDoPlano} />}
       {erro && (
         <p role="alert" className="text-sm text-bokka-danger-ink bg-bokka-danger-soft border border-bokka-danger/20 rounded-md px-3 py-2">
           {erro}
@@ -273,7 +283,8 @@ const useSincronizarAgora = (conexao: ConexaoGoogleCalendar) => {
       await sincronizarM.mutateAsync();
     } catch (err) {
       const estadoMudou = err instanceof ApiError && (err.status === 404 || err.status === 409);
-      bokkaToast.error(estadoMudou ? err.friendlyMessage() : MSG_FALHA_SINCRONIZAR);
+      // Fora do plano, a mensagem do backend já diz qual plano inclui o recurso
+      bokkaToast.error(estadoMudou || ehForaDoPlano(err) ? err.friendlyMessage() : MSG_FALHA_SINCRONIZAR);
       if (estadoMudou) void statusQ.refetch();
       return;
     }

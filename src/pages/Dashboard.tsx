@@ -26,6 +26,8 @@ import { useContasReceber } from '../services/financeiroService';
 import { usePacienteNomes } from '../services/pacienteService';
 import { useDentistasAtivos } from '../services/dentistaService';
 import { useEstoque } from '../services/estoqueService';
+import { ehForaDoPlano } from '../lib/assinatura';
+import { AvisoForaDoPlano } from '../components/AvisoForaDoPlano';
 import { useAuth } from '../context/AuthContext';
 import { photoKeys } from '../lib/profilePhotos';
 import { hojeLocalIso, montarIso } from '../lib/produtividade';
@@ -494,21 +496,29 @@ export const Dashboard = () => {
                   <Package className="w-4.5 h-4.5 text-bokka-ink-3" strokeWidth={1.75} />
                   <h2 className="text-base font-semibold text-bokka-ink">Estoque</h2>
                 </div>
-                <p className="text-xs text-bokka-ink-3 mt-1">
-                  {estoqueOrdenado.length} {estoqueOrdenado.length === 1 ? 'item' : 'itens'}
-                  {estoqueAlertaCount > 0 && (
-                    <span className="text-bokka-danger-ink font-semibold"> · {estoqueAlertaCount} com estoque baixo</span>
-                  )}
-                </p>
+                {!ehForaDoPlano(estoqueQ.error) && (
+                  <p className="text-xs text-bokka-ink-3 mt-1">
+                    {estoqueOrdenado.length} {estoqueOrdenado.length === 1 ? 'item' : 'itens'}
+                    {estoqueAlertaCount > 0 && (
+                      <span className="text-bokka-danger-ink font-semibold"> · {estoqueAlertaCount} com estoque baixo</span>
+                    )}
+                  </p>
+                )}
               </div>
-              <Link
-                to="/estoque"
-                className="text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover inline-flex items-center gap-1"
-              >
-                Ver tudo <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
-              </Link>
+              {!ehForaDoPlano(estoqueQ.error) && (
+                <Link
+                  to="/estoque"
+                  className="text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover inline-flex items-center gap-1"
+                >
+                  Ver tudo <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                </Link>
+              )}
             </div>
-            {estoqueOrdenado.length === 0 ? (
+            {ehForaDoPlano(estoqueQ.error) ? (
+              <div className="px-5 pb-5">
+                <AvisoForaDoPlano compacto mensagem={estoqueQ.error.friendlyMessage()} />
+              </div>
+            ) : estoqueOrdenado.length === 0 ? (
               <div className="px-5 pb-5">
                 <p className="text-sm font-semibold text-bokka-ink">Estoque vazio</p>
                 <p className="text-xs text-bokka-ink-3 mt-0.5">
