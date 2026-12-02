@@ -62,6 +62,28 @@ export const usePlanosAssinatura = () =>
     ...semDerrubar(true),
   });
 
+type RecursoDoPlano = 'estoque' | 'googleAgenda';
+
+const NOME_RECURSO: Record<RecursoDoPlano, string> = {
+  estoque: 'O controle de estoque',
+  googleAgenda: 'A integração com o Google Agenda',
+};
+
+/**
+ * Mensagem de upgrade quando o plano contratado não inclui o recurso; null quando inclui ou ainda não se sabe. Mesma
+ * regra do backend (PlanoLimiteService): teste grátis e cortesia não têm trava. Serve para telas cuja consulta de
+ * leitura o backend deixa passar de propósito (o status do Google Agenda), onde o 403 só viria na ação.
+ */
+export const useRecursoForaDoPlano = (recurso: RecursoDoPlano): string | null => {
+  const assinatura = useAssinatura({ auxiliar: true }).data;
+  const planos = usePlanosAssinatura().data;
+  if (!assinatura?.plano || !planos || assinatura.status === 'TRIAL' || assinatura.status === 'CORTESIA') return null;
+  const atual = planos.find((p) => p.plano === assinatura.plano);
+  if (!atual || atual[recurso]) return null;
+  const inclui = planos.find((p) => p[recurso]);
+  return `${NOME_RECURSO[recurso]} faz parte do plano ${inclui?.nome ?? 'seguinte'}. Mude de plano para usar este recurso.`;
+};
+
 /** Só proprietário/sócio (o backend responde 403 para os outros cargos). */
 export const useFaturasAssinatura = (pagina: number, enabled: boolean) =>
   useQuery({

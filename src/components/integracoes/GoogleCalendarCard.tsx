@@ -16,6 +16,7 @@ import {
 import { ApiError } from '../../lib/api';
 import { ehForaDoPlano } from '../../lib/assinatura';
 import { AvisoForaDoPlano } from '../AvisoForaDoPlano';
+import { useRecursoForaDoPlano } from '../../services/assinaturaService';
 import {
   ATUALIZACAO_AUTOMATICA,
   ESCOPO,
@@ -36,6 +37,8 @@ import type { ConexaoGoogleCalendar } from '../../types';
 export const GoogleCalendarCard = () => {
   const statusQ = useGoogleCalendarStatus();
   const status = statusQ.data;
+  // O status responde 200 mesmo fora do plano (para ver e desconectar uma conexão antiga): o plano é checado aqui
+  const foraDoPlano = useRecursoForaDoPlano('googleAgenda');
 
   return (
     <Card>
@@ -87,6 +90,8 @@ export const GoogleCalendarCard = () => {
             Seu usuário não tem a permissão da integração com o Google Agenda. Peça ao proprietário da clínica para
             liberar em Usuários e permissões.
           </Aviso>
+        ) : foraDoPlano ? (
+          <AvisoForaDoPlano compacto mensagem={foraDoPlano} />
         ) : !status.configurada ? (
           <Aviso icone={<Info className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
             A conexão com o Google Agenda ainda não está disponível.

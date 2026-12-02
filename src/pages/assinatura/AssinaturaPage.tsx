@@ -93,7 +93,11 @@ export const AssinaturaPage = () => {
   useReleituraAoVoltar();
 
   useEffect(() => {
+    const anterior = document.title;
     document.title = 'Assinatura · Bokka';
+    return () => {
+      document.title = anterior;
+    };
   }, []);
 
   const a = assinaturaQ.data;
