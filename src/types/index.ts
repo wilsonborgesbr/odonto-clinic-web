@@ -594,6 +594,11 @@ export interface RegisterClinicaRequestDTO {
   adminPassword: string;
 }
 
+/** GET /auth/clinica-disponivel: só diz se o código está livre. */
+export interface ClinicaDisponivelDTO {
+  disponivel: boolean;
+}
+
 export interface AuthResponseDTO {
   token: string;
   emailConfirmado?: boolean;

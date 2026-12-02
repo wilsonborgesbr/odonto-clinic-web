@@ -62,14 +62,9 @@ const AppRoutes = () => (
       {/* Textos legais públicos (exigidos pelo Google para publicar o app OAuth do Calendar) */}
       <Route path="/privacidade" element={<Privacidade />} />
       <Route path="/termos" element={<Termos />} />
-      <Route
-        path="/registro"
-        element={
-          <RedirectIfAuthed>
-            <Registro />
-          </RedirectIfAuthed>
-        }
-      />
+      {/* Sem RedirectIfAuthed: a conta nasce logada e a tela de sucesso precisa continuar aberta. Quem já chega
+          logado é mandado para o início pela própria página. */}
+      <Route path="/registro" element={<Registro />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>

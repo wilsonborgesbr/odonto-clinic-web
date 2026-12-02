@@ -4,6 +4,7 @@ import { usuarioKeys } from './usuarioService';
 import type {
   AtivarContaRequestDTO,
   AuthResponseDTO,
+  ClinicaDisponivelDTO,
   ConfirmarEmailResponseDTO,
   LoginRequestDTO,
   LoginResultadoDTO,
@@ -57,13 +58,33 @@ export const authService = {
   /** Exige JWT do dono; o backend limita a quantidade de pedidos (429). */
   reenviarConfirmacao: async () =>
     (await api.post<MensagemDTO | undefined>('/auth/reenviar-confirmacao')).data,
+
+  /** Pública, para o cadastro: 400 com código fora do formato, 429 com muitas consultas do mesmo IP. */
+  clinicaDisponivel: async (codigo: string) =>
+    (await api.get<ClinicaDisponivelDTO>('/auth/clinica-disponivel', { params: { codigo } })).data,
 };
 
 export const authKeys = {
   all: ['auth'] as const,
   validarToken: (token: string, tipo: TipoTokenAuth) => [...authKeys.all, 'validar-token', tipo, token] as const,
   confirmarEmail: (token: string) => [...authKeys.all, 'confirmar-email', token] as const,
+  clinicaDisponivel: (codigo: string) => [...authKeys.all, 'clinica-disponivel', codigo] as const,
 };
+
+/**
+ * Checagem ao vivo do código no cadastro. É só uma ajuda: se falhar (rede, limite de consultas), o formulário segue e
+ * o backend confere de novo no envio. Por isso nunca troca a tela pela página "fora do ar".
+ */
+export const clinicaDisponivelQuery = (codigo: string) => ({
+  queryKey: authKeys.clinicaDisponivel(codigo),
+  queryFn: () => authService.clinicaDisponivel(codigo),
+  retry: false,
+  throwOnError: false,
+  staleTime: 30_000,
+});
+
+export const useClinicaDisponivel = (codigo: string | null) =>
+  useQuery({ ...clinicaDisponivelQuery(codigo ?? ''), enabled: !!codigo });
 
 const useValidarToken = (token: string | null, tipo: TipoTokenAuth, enabled = true, semPaginaDeErro = false) =>
   useQuery({
