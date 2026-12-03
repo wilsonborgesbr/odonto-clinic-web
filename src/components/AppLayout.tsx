@@ -8,13 +8,14 @@ import { PendenciasBanner } from './PendenciasBanner';
 import { EmailNaoConfirmadoBanner } from './EmailNaoConfirmadoBanner';
 import { AssinaturaBanner } from './AssinaturaBanner';
 import { EVENTO_ASSINATURA_BLOQUEADA } from '../lib/api';
-import { ROTA_ASSINATURA } from '../lib/assinatura';
+import { ROTA_ASSINATURA, ehRotaDeAssinatura } from '../lib/assinatura';
 import { assinaturaKeys, useAcessoLiberado, useAssinatura } from '../services/assinaturaService';
 import type { AssinaturaResumoDTO } from '../types';
 
 /**
  * Acesso pausado por cobrança: qualquer resposta 402 (lib/api) traz para /assinatura, sem deslogar, e o resumo é
- * relido para a página mostrar o motivo. Com o resumo já dizendo "bloqueada", as outras rotas nem abrem.
+ * relido para a página mostrar o motivo. Com o resumo já dizendo "bloqueada", as outras rotas nem abrem; /assinatura e
+ * a página de pagamento (/assinatura/pagamento) continuam abertas, porque é por elas que se volta a pagar.
  */
 const useBloqueioPorAssinatura = () => {
   const navigate = useNavigate();
@@ -28,13 +29,13 @@ const useBloqueioPorAssinatura = () => {
       const atual = qc.getQueryData<AssinaturaResumoDTO>(assinaturaKeys.resumo());
       // Várias consultas recebem 402 juntas: relê o resumo uma vez só, enquanto ele ainda não sabe do bloqueio
       if (!atual?.bloqueada) void qc.invalidateQueries({ queryKey: assinaturaKeys.resumo() });
-      if (window.location.pathname !== ROTA_ASSINATURA) navigate(ROTA_ASSINATURA, { replace: true });
+      if (!ehRotaDeAssinatura(window.location.pathname)) navigate(ROTA_ASSINATURA, { replace: true });
     };
     window.addEventListener(EVENTO_ASSINATURA_BLOQUEADA, aoBloquear);
     return () => window.removeEventListener(EVENTO_ASSINATURA_BLOQUEADA, aoBloquear);
   }, [navigate, qc]);
 
-  return { liberada, foraDaAssinatura: assinaturaQ.data?.bloqueada === true && pathname !== ROTA_ASSINATURA };
+  return { liberada, foraDaAssinatura: assinaturaQ.data?.bloqueada === true && !ehRotaDeAssinatura(pathname) };
 };
 
 export const AppLayout = () => {

@@ -1,33 +1,19 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Check, Minus } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { ehPlanoAtual, recursosDoPlano, rotaPagamento } from '../../lib/assinatura';
 import { cn, formatCurrency } from '../../lib/utils';
 import { usePlanosAssinatura } from '../../services/assinaturaService';
-import { AssinarModal } from './AssinarModal';
-import type { AssinaturaResumoDTO, CicloAssinatura, PlanoAssinaturaDTO } from '../../types';
+import type { AssinaturaResumoDTO, CicloAssinatura } from '../../types';
 
-const limite = (n: number | null, singular: string, plural: string, ilimitado: string) => {
-  if (n === null) return ilimitado;
-  return n === 1 ? `1 ${singular}` : `Até ${n} ${plural}`;
-};
-
-const recursos = (p: PlanoAssinaturaDTO): { texto: string; incluso: boolean }[] => [
-  { texto: limite(p.limiteDentistas, 'dentista ativo', 'dentistas ativos', 'Dentistas ilimitados'), incluso: true },
-  { texto: limite(p.limiteUsuarios, 'usuário', 'usuários', 'Usuários ilimitados'), incluso: true },
-  { texto: 'Controle de estoque', incluso: p.estoque },
-  { texto: 'Integração com o Google Agenda', incluso: p.googleAgenda },
-];
-
-/** Plano e ciclo que a clínica já paga: não se contrata de novo (para pagar em atraso, usa-se a fatura). */
-const ehPlanoAtual = (a: AssinaturaResumoDTO, p: PlanoAssinaturaDTO, ciclo: CicloAssinatura) =>
-  (a.status === 'ATIVA' || a.status === 'INADIMPLENTE') && a.plano === p.plano && a.ciclo === ciclo;
-
+/** Catálogo com Mensal/Anual. "Assinar" leva à página de pagamento (/assinatura/pagamento) do plano e ciclo escolhidos. */
 export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoDTO }) => {
+  const navigate = useNavigate();
   const planosQ = usePlanosAssinatura();
   const [ciclo, setCiclo] = useState<CicloAssinatura>(assinatura.ciclo ?? 'MENSAL');
-  const [escolhido, setEscolhido] = useState<PlanoAssinaturaDTO | null>(null);
   const temPlanoPago = assinatura.status === 'ATIVA' || assinatura.status === 'INADIMPLENTE';
   const anual = ciclo === 'ANUAL';
 
@@ -89,7 +75,7 @@ export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoD
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           {planosQ.data.map((p) => {
-            const atual = ehPlanoAtual(assinatura, p, ciclo);
+            const atual = ehPlanoAtual(assinatura, p.plano, ciclo);
             return (
               <article
                 key={p.plano}
@@ -123,7 +109,7 @@ export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoD
                   )}
                 </p>
                 <ul className="mt-4 space-y-2 text-sm flex-1">
-                  {recursos(p).map((r) => (
+                  {recursosDoPlano(p).map((r) => (
                     <li key={r.texto} className={cn('flex items-start gap-2', r.incluso ? 'text-bokka-ink-2' : 'text-bokka-ink-3')}>
                       {r.incluso ? (
                         <Check className="w-4 h-4 mt-0.5 shrink-0 text-bokka-success-ink" strokeWidth={2} aria-hidden="true" />
@@ -143,7 +129,7 @@ export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoD
                     fullWidth
                     variant={atual ? 'secondary' : 'primary'}
                     disabled={atual}
-                    onClick={() => setEscolhido(p)}
+                    onClick={() => navigate(rotaPagamento(p.plano, ciclo))}
                   >
                     {atual ? 'Plano atual' : temPlanoPago ? `Mudar para o ${p.nome}` : `Assinar o ${p.nome}`}
                   </Button>
@@ -154,7 +140,6 @@ export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoD
         </div>
       )}
 
-      <AssinarModal plano={escolhido} ciclo={ciclo} onClose={() => setEscolhido(null)} />
     </section>
   );
 };

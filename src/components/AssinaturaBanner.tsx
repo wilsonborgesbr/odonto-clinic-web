@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, CalendarClock, Sparkles, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ASSINATURA_AVISO_DISPENSADO_KEY } from '../lib/api';
-import { ROTA_ASSINATURA, dias, linkDeFaturaSeguro } from '../lib/assinatura';
+import { ROTA_ASSINATURA, dias, ehRotaDeAssinatura, linkDeFaturaSeguro } from '../lib/assinatura';
 import { cn, formatDate } from '../lib/utils';
 import { useAssinatura } from '../services/assinaturaService';
 import type { AssinaturaResumoDTO } from '../types';
@@ -111,7 +111,7 @@ export const AssinaturaBanner = () => {
   const [dispensado, setDispensado] = useState(statusDispensado);
   const a = assinaturaQ.data;
 
-  if (!a?.podeGerenciar || pathname === ROTA_ASSINATURA || dispensado === a.status) return null;
+  if (!a?.podeGerenciar || ehRotaDeAssinatura(pathname) || dispensado === a.status) return null;
   const aviso = avisoDe(a);
   if (!aviso) return null;
   const { caixa, fechar } = TOM[aviso.tom];

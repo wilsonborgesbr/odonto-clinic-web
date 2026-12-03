@@ -30,6 +30,7 @@ const Perfil = lazy(() => import('./pages/Perfil').then(m => ({ default: m.Perfi
 const PendenciasPage = lazy(() => import('./pages/cadastros/PendenciasPage').then(m => ({ default: m.PendenciasPage })));
 const Configuracoes = lazy(() => import('./pages/Configuracoes').then(m => ({ default: m.Configuracoes })));
 const AssinaturaPage = lazy(() => import('./pages/assinatura/AssinaturaPage').then(m => ({ default: m.AssinaturaPage })));
+const PagamentoPage = lazy(() => import('./pages/assinatura/PagamentoPage').then(m => ({ default: m.PagamentoPage })));
 
 const PageFallback = () => (
   <div className="flex items-center justify-center h-full min-h-[60vh]">
@@ -73,6 +74,7 @@ const AppRoutes = () => (
           <Route path="/cadastros/pendencias" element={<PendenciasPage />} />
           {/* Sem permissão própria: todo cargo vê a situação; assinar, cancelar e faturas o backend restringe */}
           <Route path="/assinatura" element={<AssinaturaPage />} />
+          <Route path="/assinatura/pagamento" element={<PagamentoPage />} />
 
           <Route
             path="/"
