@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { NOME_PLANO, mascararDocumento } from '../../lib/assinatura';
 import { cn } from '../../lib/utils';
 import { CampoCodigo } from './CampoCodigo';
 import { CampoTexto } from './CampoTexto';
-import { ModoInicio, PlanoEscolhido } from './TopoCadastro';
+import { EscolhaPlano, ModoInicio, PlanoEscolhido } from './TopoCadastro';
 import { botaoPrincipal, linkLegal } from './estiloRegistro';
 import { mascaraWhatsapp } from './validacaoRegistro';
-import type { Campo } from './validacaoRegistro';
+import type { Campo, Modo } from './validacaoRegistro';
 import type { Enviando, useFormRegistro } from './useFormRegistro';
+import type { PlanoAssinatura } from '../../types';
 
 type Form = ReturnType<typeof useFormRegistro>;
 
-const BotaoEnviar = ({ enviando }: { enviando: Enviando }) => (
+const ROTULO_ENVIAR: Record<Modo, string> = { teste: 'Começar teste grátis', assinar: 'Continuar para o pagamento' };
+
+const BotaoEnviar = ({ enviando, modo }: { enviando: Enviando; modo: Modo }) => (
   <button
     type="submit"
     aria-disabled={enviando ? true : undefined}
@@ -29,7 +33,7 @@ const BotaoEnviar = ({ enviando }: { enviando: Enviando }) => (
       />
     )}
     <span className="font-semibold text-[16.5px]">
-      {enviando === 'verificando' ? 'Verificando o código…' : enviando === 'criando' ? 'Criando sua conta…' : 'Começar teste grátis'}
+      {enviando === 'verificando' ? 'Verificando o código…' : enviando === 'criando' ? 'Criando sua conta…' : ROTULO_ENVIAR[modo]}
     </span>
     {!enviando && (
       <ArrowRight
@@ -41,8 +45,8 @@ const BotaoEnviar = ({ enviando }: { enviando: Enviando }) => (
   </button>
 );
 
-/** Formulário do teste grátis: campos, senha com "Mostrar", envio e aviso legal. */
-export const FormularioRegistro = ({ form, plano }: { form: Form; plano?: string }) => {
+/** Formulário do cadastro: modo, plano (para assinar), campos, senha com "Mostrar", envio e aviso legal. */
+export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoSite: PlanoAssinatura | null }) => {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const { v, erroDe, muda, sai, registrar } = form;
   // Ao enviar de verdade, as senhas voltam a ficar ocultas
@@ -71,8 +75,12 @@ export const FormularioRegistro = ({ form, plano }: { form: Form; plano?: string
           {form.resumo}
         </p>
       )}
-      <ModoInicio />
-      {plano && <PlanoEscolhido plano={plano} />}
+      <ModoInicio modo={form.modo} onModo={form.mudaModo} />
+      {form.modo === 'assinar' ? (
+        <EscolhaPlano plano={form.plano} onPlano={form.setPlano} ciclo={form.ciclo} onCiclo={form.setCiclo} />
+      ) : (
+        planoDoSite && <PlanoEscolhido plano={NOME_PLANO[planoDoSite]} />
+      )}
 
       <CampoTexto {...ligado('nome')} primeiro rotulo="Seu nome" type="text" autoComplete="name" autoCapitalize="words" />
       <CampoTexto
@@ -109,6 +117,17 @@ export const FormularioRegistro = ({ form, plano }: { form: Form; plano?: string
         onSair={() => sai('codigo')}
         registrar={registrar('codigo')}
       />
+      {form.modo === 'assinar' && (
+        <CampoTexto
+          {...ligado('documento', mascararDocumento)}
+          rotulo="CPF ou CNPJ"
+          dica="Para a cobrança da assinatura. Se a clínica tiver CNPJ, use o CNPJ."
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={18}
+        />
+      )}
       <CampoTexto
         {...ligado('senha')}
         rotulo="Crie uma senha"
@@ -136,7 +155,7 @@ export const FormularioRegistro = ({ form, plano }: { form: Form; plano?: string
         autoComplete="new-password"
       />
 
-      <BotaoEnviar enviando={form.enviando} />
+      <BotaoEnviar enviando={form.enviando} modo={form.modo} />
 
       <p className="mt-3.5 mb-0 text-[13.5px] leading-normal text-bokka-ink-3 text-center text-balance">
         Ao criar a conta, você concorda com os{' '}

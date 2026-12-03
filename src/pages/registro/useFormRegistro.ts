@@ -1,66 +1,66 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
+import { rotaPagamento } from '../../lib/assinatura';
 import { normalizeEmail, onlyDigits } from '../../lib/utils';
-import { clinicaDisponivelQuery, useClinicaDisponivel } from '../../services/authService';
+import { clinicaDisponivelQuery } from '../../services/authService';
+import { useChecagemCodigo } from './useChecagemCodigo';
 import {
-  CAMPOS,
   DO_SERVIDOR,
   MSG_CODIGO_OCUPADO,
   VALORES_INICIAIS,
+  camposDo,
+  contaParaAssinar,
   ehCodigoEmUso,
-  erroFormatoCodigo,
   limpaCodigo,
   regra,
   resumoDe,
   sugereCodigo,
 } from './validacaoRegistro';
-import type { Campo, Erros, EstadoCodigo, Valores } from './validacaoRegistro';
+import type { Campo, Erros, Modo, Valores } from './validacaoRegistro';
+import type { CicloAssinatura, PlanoAssinatura } from '../../types';
 
 export type Enviando = 'verificando' | 'criando' | null;
 
-/** Estado e regras do formulário de cadastro: validação por campo, checagem ao vivo do código e envio. */
-export const useFormRegistro = () => {
+export interface InicioRegistro {
+  modo: Modo;
+  plano: PlanoAssinatura;
+  ciclo: CicloAssinatura;
+}
+
+/**
+ * Estado e regras do formulário de cadastro: validação por campo, checagem ao vivo do código e envio. No modo "assinar",
+ * depois de criar a conta (que já entra logada) segue para /assinatura/pagamento com o plano e os dados de cobrança.
+ */
+export const useFormRegistro = (inicio: InicioRegistro) => {
   const { registerClinica } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [modo, setModo] = useState<Modo>(inicio.modo);
+  const [plano, setPlano] = useState<PlanoAssinatura>(inicio.plano);
+  const [ciclo, setCiclo] = useState<CicloAssinatura>(inicio.ciclo);
   const [v, setV] = useState<Valores>(VALORES_INICIAIS);
   const [erros, setErros] = useState<Erros>({});
   const [resumo, setResumo] = useState('');
   const [codigoEditado, setCodigoEditado] = useState(false);
-  const [codigoConsulta, setCodigoConsulta] = useState<string | null>(null);
   /** Código que o servidor recusou (outra pessoa o pegou entre a checagem e o envio, ou a checagem não respondeu). */
   const [codigoRecusado, setCodigoRecusado] = useState<string | null>(null);
   const [enviando, setEnviando] = useState<Enviando>(null);
   const [criada, setCriada] = useState<{ email: string; codigo: string } | null>(null);
   const refs = useRef<Partial<Record<Campo, HTMLInputElement | null>>>({});
 
-  // Consulta o código 500 ms depois da última tecla, só quando o formato já está certo
-  const formatoOk = !erroFormatoCodigo(v.codigo);
-  useEffect(() => {
-    if (!formatoOk) {
-      setCodigoConsulta(null);
-      return;
-    }
-    const t = window.setTimeout(() => setCodigoConsulta(v.codigo), 500);
-    return () => window.clearTimeout(t);
-  }, [v.codigo, formatoOk]);
-  const disponivelQ = useClinicaDisponivel(formatoOk ? codigoConsulta : null);
+  const estadoCodigo = useChecagemCodigo(v.codigo, codigoRecusado);
+  const campos = camposDo(modo);
 
-  const estadoCodigo: EstadoCodigo = !formatoOk
-    ? 'vazio'
-    : v.codigo === codigoRecusado
-      ? 'ocupado'
-      : codigoConsulta !== v.codigo || disponivelQ.isFetching
-        ? 'verificando'
-        : disponivelQ.data
-          ? disponivelQ.data.disponivel
-            ? 'livre'
-            : 'ocupado'
-          : disponivelQ.isError
-            ? 'desconhecido'
-            : 'verificando';
+  const mudaModo = (novo: Modo) => {
+    setModo(novo);
+    // O CPF/CNPJ só existe para assinar: o erro dele não volta sozinho ao trocar de modo
+    setErros((e) => ({ ...e, documento: undefined }));
+    setResumo('');
+  };
 
   const erroDe = (campo: Campo) =>
     campo === 'codigo' && !erros.codigo && estadoCodigo === 'ocupado' ? MSG_CODIGO_OCUPADO : erros[campo];
@@ -101,12 +101,12 @@ export const useFormRegistro = () => {
 
   const confere = (): boolean => {
     const novos: Erros = {};
-    for (const c of CAMPOS) {
+    for (const c of campos) {
       const msg = regra(c, v) || (c === 'codigo' && estadoCodigo === 'ocupado' ? MSG_CODIGO_OCUPADO : '');
       if (msg) novos[c] = msg;
     }
     setErros(novos);
-    const ruins = CAMPOS.filter((c) => novos[c]);
+    const ruins = campos.filter((c) => novos[c]);
     if (ruins.length) {
       setResumo(resumoDe(ruins.length));
       refs.current[ruins[0]]?.focus();
@@ -136,7 +136,7 @@ export const useFormRegistro = () => {
       if (campo) doForm[campo] = msg;
       else outros.push(msg);
     }
-    const comErro = CAMPOS.filter((c) => doForm[c]);
+    const comErro = campos.filter((c) => doForm[c]);
     if (comErro.length) {
       setErros((atual) => ({ ...atual, ...doForm }));
       if (doForm.codigo) setCodigoRecusado(v.codigo);
@@ -170,15 +170,20 @@ export const useFormRegistro = () => {
     }
     setEnviando('criando');
     try {
+      const email = normalizeEmail(v.email);
       await registerClinica({
         clinicaCodigo: v.codigo,
         clinicaNome: v.clinica.trim(),
         adminNome: v.nome.trim(),
-        adminEmail: normalizeEmail(v.email),
+        adminEmail: email,
         adminPassword: v.senha,
         telefone: onlyDigits(v.whatsapp),
       });
-      setCriada({ email: normalizeEmail(v.email), codigo: v.codigo });
+      if (modo === 'assinar') {
+        navigate(rotaPagamento(plano, ciclo), { replace: true, state: contaParaAssinar(v) });
+        return;
+      }
+      setCriada({ email, codigo: v.codigo });
     } catch (err) {
       setEnviando(null);
       mostraErroDoServidor(err);
@@ -189,5 +194,6 @@ export const useFormRegistro = () => {
     refs.current[campo] = el;
   };
 
-  return { v, erroDe, estadoCodigo, resumo, enviando, criada, muda, mudaCodigo, sai, enviar, registrar };
+  return { v, erroDe, estadoCodigo, resumo, enviando, criada, muda, mudaCodigo, sai, enviar, registrar,
+    modo, mudaModo, plano, setPlano, ciclo, setCiclo };
 };

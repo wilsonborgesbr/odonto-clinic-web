@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BokkaMark } from '../../components/BokkaMark';
-import { SITE, linkRodape } from './estiloRegistro';
+import { SITE_URL } from '../../lib/site';
+import { linkRodape } from './estiloRegistro';
 
 /** Topo (logo e "Entrar"), cartão centralizado e rodapé do cadastro. No celular o cartão perde a moldura. */
 export const MolduraRegistro = ({ children }: { children: ReactNode }) => (
   <div className="min-h-dvh flex flex-col bg-bokka-surface sm:bg-bokka-page text-bokka-ink">
     <header className="w-full max-w-[1120px] mx-auto flex items-center justify-between gap-3 px-4 py-2.5 sm:px-8 sm:py-[18px] border-b border-bokka-border sm:border-0">
-      <a href={SITE} className="inline-flex items-center min-h-12 rounded-lg" aria-label="Bokka, página inicial">
+      <a href={SITE_URL} className="inline-flex items-center min-h-12 rounded-lg" aria-label="Bokka, página inicial">
         <BokkaMark size={36} withWordmark wordmarkAltura={22} />
       </a>
       <p className="m-0 flex items-center gap-2 text-[15px] text-bokka-ink-2">
@@ -29,13 +30,14 @@ export const MolduraRegistro = ({ children }: { children: ReactNode }) => (
 
     <footer className="flex flex-col items-center gap-0.5 px-4 pb-6 sm:px-8 text-sm">
       <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-5">
-        <Link to="/termos" className={linkRodape}>
+        {/* Em nova aba, como no aviso do formulário: sair daqui apagaria o que já foi digitado */}
+        <Link to="/termos" target="_blank" rel="noopener noreferrer" className={linkRodape}>
           Termos de uso
         </Link>
-        <Link to="/privacidade" className={linkRodape}>
+        <Link to="/privacidade" target="_blank" rel="noopener noreferrer" className={linkRodape}>
           Política de privacidade
         </Link>
-        <a href={`${SITE}/suporte`} className={linkRodape}>
+        <a href={`${SITE_URL}/suporte`} className={linkRodape}>
           Suporte
         </a>
       </nav>

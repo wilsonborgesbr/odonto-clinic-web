@@ -1,7 +1,5 @@
 /** Peças de estilo repetidas no cadastro (esboço cadastro.html). */
 
-export const SITE = 'https://bokka.com.br';
-
 /** Títulos na fonte do site; o app só carrega a Schibsted Grotesk 800 para isto. */
 export const TITULO_FONTE = { fontFamily: '"Schibsted Grotesk", var(--font-sans)' };
 

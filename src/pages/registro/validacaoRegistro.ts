@@ -1,16 +1,30 @@
-import { onlyDigits } from '../../lib/utils';
+import { ehCpf, limparDocumento, validarDocumento } from '../../lib/assinatura';
+import type { ContaRecemCriada } from '../../lib/assinatura';
+import { normalizeEmail, onlyDigits } from '../../lib/utils';
 
-/** Regras, máscaras e textos do cadastro do teste grátis (esboço docs/landing-esbocos/cadastro.html). */
+/** Regras, máscaras e textos do cadastro (esboço docs/landing-esbocos/cadastro.html). */
 
-export type Campo = 'nome' | 'email' | 'whatsapp' | 'clinica' | 'codigo' | 'senha' | 'senha2';
-export const CAMPOS: Campo[] = ['nome', 'email', 'whatsapp', 'clinica', 'codigo', 'senha', 'senha2'];
+/** "teste": 7 dias grátis. "assinar": cria a conta e segue direto para o pagamento do plano. */
+export type Modo = 'teste' | 'assinar';
+export type Campo = 'nome' | 'email' | 'whatsapp' | 'clinica' | 'codigo' | 'documento' | 'senha' | 'senha2';
+const TODOS: Campo[] = ['nome', 'email', 'whatsapp', 'clinica', 'codigo', 'documento', 'senha', 'senha2'];
+/** Campos do formulário em cada modo, na ordem da tela. O CPF/CNPJ só entra para assinar (vai para a cobrança). */
+export const camposDo = (modo: Modo): Campo[] => (modo === 'assinar' ? TODOS : TODOS.filter((c) => c !== 'documento'));
 export type Valores = Record<Campo, string>;
 export type Erros = Partial<Record<Campo, string>>;
 export type EstadoCodigo = 'vazio' | 'verificando' | 'livre' | 'ocupado' | 'desconhecido';
 
-export const VALORES_INICIAIS: Valores = { nome: '', email: '', whatsapp: '', clinica: '', codigo: '', senha: '', senha2: '' };
+export const VALORES_INICIAIS: Valores = {
+  nome: '',
+  email: '',
+  whatsapp: '',
+  clinica: '',
+  codigo: '',
+  documento: '',
+  senha: '',
+  senha2: '',
+};
 export const MSG_CODIGO_OCUPADO = 'Esse código já existe, escolha outro.';
-export const PLANOS: Record<string, string> = { start: 'Start', pro: 'Pro', master: 'Master' };
 
 /** Campo do backend → campo do formulário. */
 export const DO_SERVIDOR: Record<string, Campo> = {
@@ -87,6 +101,8 @@ export const regra = (campo: Campo, v: Valores): string => {
       return v.clinica.trim() ? '' : 'Digite o nome da clínica ou do consultório.';
     case 'codigo':
       return erroFormatoCodigo(v.codigo);
+    case 'documento':
+      return validarDocumento(v.documento) ?? '';
     case 'senha':
       return !v.senha ? 'Crie uma senha.' : v.senha.length >= 6 ? '' : 'A senha precisa ter pelo menos 6 caracteres.';
     case 'senha2':
@@ -103,3 +119,18 @@ export const resumoDe = (n: number) =>
 
 /** O backend responde código duplicado como texto (sem o campo); esta é a forma de reconhecer. */
 export const ehCodigoEmUso = (mensagem: string) => /c[oó]digo.*(em uso|j[aá] existe)/i.test(mensagem);
+
+/** O que vai para /assinatura depois de criar a conta para assinar. Cobrança em nome da pessoa (CPF) ou da clínica (CNPJ). */
+export const contaParaAssinar = (v: Valores): ContaRecemCriada => {
+  const email = normalizeEmail(v.email);
+  return {
+    email,
+    codigo: v.codigo,
+    cobranca: {
+      nome: ehCpf(v.documento) ? v.nome.trim() : v.clinica.trim(),
+      cpfCnpj: limparDocumento(v.documento),
+      email,
+      telefone: onlyDigits(v.whatsapp),
+    },
+  };
+};
