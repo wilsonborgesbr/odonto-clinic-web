@@ -1,8 +1,14 @@
 import { ApiError } from './api';
+import { maskCnpj, maskCpf, onlyDigits, validateCnpj, validateCpf } from './utils';
 import type { BadgeTone } from '../components/ui/Badge';
-import type { CicloAssinatura, PlanoAssinatura, StatusAssinatura } from '../types';
+import type { AssinaturaResumoDTO, CicloAssinatura, PlanoAssinatura, PlanoAssinaturaDTO, StatusAssinatura } from '../types';
 
 export const ROTA_ASSINATURA = '/assinatura';
+/** Página de contratação: resumo do pedido e dados de cobrança, antes da fatura do Asaas. */
+export const ROTA_PAGAMENTO = '/assinatura/pagamento';
+/** /assinatura e as páginas dentro dela: continuam abertas com o acesso pausado (é por elas que se paga). */
+export const ehRotaDeAssinatura = (pathname: string) =>
+  pathname === ROTA_ASSINATURA || pathname.startsWith(`${ROTA_ASSINATURA}/`);
 
 /**
  * 403 de recurso fora do plano contratado (Estoque e Google Agenda no Start, limite de dentistas e usuários). O backend
@@ -77,3 +83,57 @@ export const linkDeFaturaSeguro = (url: string | null | undefined): url is strin
     return false;
   }
 };
+
+/** Até 11 dígitos é CPF; com mais, ou com letra (CNPJ alfanumérico), é CNPJ. */
+export const ehCpf = (v: string) => !/[A-Za-z]/.test(v) && onlyDigits(v).length <= 11;
+export const mascararDocumento = (v: string) => (ehCpf(v) ? maskCpf(v) : maskCnpj(v));
+/** Mensagem de erro do CPF/CNPJ, ou undefined quando está certo. */
+export const validarDocumento = (v: string): string | undefined => {
+  if (!v.trim()) return 'Informe o CPF ou CNPJ.';
+  return ehCpf(v) ? validateCpf(v, { required: true }) : validateCnpj(v, { required: true });
+};
+/** Formato que o backend recebe: só letras maiúsculas e números. */
+export const limparDocumento = (v: string) => v.replace(/[.\-/\s]/g, '').toUpperCase();
+
+const PLANOS_VALIDOS: readonly PlanoAssinatura[] = ['START', 'PRO', 'MASTER'];
+const CICLOS_VALIDOS: readonly CicloAssinatura[] = ['MENSAL', 'ANUAL'];
+/** Plano vindo da URL (?plano=pro), sem diferenciar maiúsculas; null se não for um plano do catálogo. */
+export const planoDaUrl = (v: string | null): PlanoAssinatura | null =>
+  PLANOS_VALIDOS.find((p) => p === (v ?? '').toUpperCase()) ?? null;
+export const cicloDaUrl = (v: string | null): CicloAssinatura | null =>
+  CICLOS_VALIDOS.find((c) => c === (v ?? '').toUpperCase()) ?? null;
+
+/** Dados de cobrança já digitados no cadastro, para o formulário do Asaas abrir preenchido. */
+export interface DadosCobranca {
+  nome: string;
+  cpfCnpj: string;
+  email: string;
+  telefone: string;
+}
+
+/** O que o cadastro ("Assinar agora") passa para a página de pagamento no state da navegação (fora da URL: tem CPF/CNPJ). */
+export interface ContaRecemCriada {
+  cobranca: DadosCobranca;
+  email: string;
+  codigo: string;
+}
+
+export const rotaPagamento = (plano: PlanoAssinatura, ciclo: CicloAssinatura) =>
+  `${ROTA_PAGAMENTO}?plano=${plano.toLowerCase()}&ciclo=${ciclo.toLowerCase()}`;
+
+const limite = (n: number | null, singular: string, plural: string, ilimitado: string) => {
+  if (n === null) return ilimitado;
+  return n === 1 ? `1 ${singular}` : `Até ${n} ${plural}`;
+};
+
+/** O que cada plano inclui, na ordem dos cards e do resumo do pedido. */
+export const recursosDoPlano = (p: PlanoAssinaturaDTO): { texto: string; incluso: boolean }[] => [
+  { texto: limite(p.limiteDentistas, 'dentista ativo', 'dentistas ativos', 'Dentistas ilimitados'), incluso: true },
+  { texto: limite(p.limiteUsuarios, 'usuário', 'usuários', 'Usuários ilimitados'), incluso: true },
+  { texto: 'Controle de estoque', incluso: p.estoque },
+  { texto: 'Integração com o Google Agenda', incluso: p.googleAgenda },
+];
+
+/** Plano e ciclo que a clínica já paga: não se contrata de novo (para pagar em atraso, usa-se a fatura). */
+export const ehPlanoAtual = (a: AssinaturaResumoDTO, plano: PlanoAssinatura, ciclo: CicloAssinatura) =>
+  (a.status === 'ATIVA' || a.status === 'INADIMPLENTE') && a.plano === plano && a.ciclo === ciclo;

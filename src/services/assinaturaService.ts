@@ -6,6 +6,7 @@ import type {
   AssinarPayload,
   AssinaturaResumoDTO,
   CheckoutAssinaturaDTO,
+  DadosPagamentoFaturaDTO,
   FaturaAssinaturaDTO,
   PageResponse,
   PlanoAssinaturaDTO,
@@ -24,6 +25,9 @@ export const assinaturaService = {
     ).data,
   /** 201 com a fatura nova; 200 com a mesma fatura num clique repetido. */
   assinar: async (p: AssinarPayload) => (await api.post<CheckoutAssinaturaDTO>('/api/assinatura/assinar', p)).data,
+  /** Pix e boleto da fatura em aberto. Pode levar até ~22 s: o backend consulta o Asaas. */
+  pagamento: async (id: string) =>
+    (await api.get<DadosPagamentoFaturaDTO>(`/api/assinatura/faturas/${encodeURIComponent(id)}/pagamento`)).data,
   cancelar: async () => (await api.post<AssinaturaResumoDTO>('/api/assinatura/cancelar')).data,
 };
 
@@ -32,14 +36,17 @@ export const assinaturaKeys = {
   resumo: () => [...assinaturaKeys.all, 'resumo'] as const,
   planos: () => [...assinaturaKeys.all, 'planos'] as const,
   faturas: (pagina: number) => [...assinaturaKeys.all, 'faturas', pagina] as const,
+  pagamento: (id: string) => [...assinaturaKeys.all, 'pagamento', id] as const,
 };
 
 /** Resumo da clínica: lido pelo banner, pela trava de acesso e pela página. Liberado mesmo com a clínica bloqueada. */
-export const useAssinatura = (options?: OpcoesConsulta) =>
+export const useAssinatura = (options?: OpcoesConsulta & { atualizarACadaMs?: number }) =>
   useQuery({
     queryKey: assinaturaKeys.resumo(),
     queryFn: assinaturaService.resumo,
     enabled: options?.enabled ?? true,
+    // Só na tela do Pix/boleto, esperando a confirmação do pagamento (pausa com a aba em segundo plano)
+    refetchInterval: options?.atualizarACadaMs ?? false,
     ...semDerrubar(options?.auxiliar),
   });
 
@@ -95,11 +102,31 @@ export const useFaturasAssinatura = (pagina: number, enabled: boolean) =>
     ...semDerrubar(true),
   });
 
+/**
+ * Pix e boleto da fatura recém-gerada. Sem repetição automática: cada tentativa pode esperar ~22 s pelo Asaas, e a tela
+ * já tem a saída (a página do Asaas). Não fica guardado: valor ou vencimento novos geram QR e linha digitável novos.
+ */
+export const useDadosPagamento = (id: string) =>
+  useQuery({
+    queryKey: assinaturaKeys.pagamento(id),
+    queryFn: () => assinaturaService.pagamento(id),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    // A tela trata o erro (cai na página do Asaas): a falha de rede não troca a página pela "fora do ar"
+    ...semDerrubar(true),
+  });
+
 export const useAssinar = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: assinaturaService.assinar,
-    onSuccess: () => qc.invalidateQueries({ queryKey: assinaturaKeys.all }),
+    // Só o que a fatura nova muda: o catálogo de planos (staleTime de 1 h) continua valendo
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: assinaturaKeys.resumo() }),
+        qc.invalidateQueries({ queryKey: [...assinaturaKeys.all, 'faturas'] }),
+      ]),
   });
 };
 

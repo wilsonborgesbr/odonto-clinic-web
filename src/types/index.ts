@@ -978,6 +978,33 @@ export interface AssinarPayload {
   telefone?: string;
 }
 
+/** GET /api/assinatura/faturas/{id}/pagamento: Pix e boleto da fatura em aberto. `pix` e `boleto` vêm null quando o
+ *  Asaas não oferece aquela forma, quando a consulta dela falhou ou quando a fatura já está no cartão. */
+export interface PixFaturaDTO {
+  /** PNG do QR Code em base64, sem o prefixo data:. */
+  encodedImage: string | null;
+  payload: string;
+  expirationDate: string | null;
+}
+
+export interface BoletoFaturaDTO {
+  /** Linha digitável, só dígitos. */
+  identificationField: string;
+  barCode: string | null;
+  nossoNumero: string | null;
+  bankSlipUrl: string | null;
+}
+
+export interface DadosPagamentoFaturaDTO {
+  id: string;
+  valor: number;
+  status: string;
+  dueDate: string;
+  invoiceUrl: string;
+  pix: PixFaturaDTO | null;
+  boleto: BoletoFaturaDTO | null;
+}
+
 export interface CheckoutAssinaturaDTO {
   subscriptionId: string;
   paymentId: string;
