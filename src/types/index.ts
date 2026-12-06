@@ -953,6 +953,31 @@ export interface PlanoAssinaturaDTO {
   limiteUsuarios: number | null;
   estoque: boolean;
   googleAgenda: boolean;
+  /** Cobrança de pacientes pela conta Asaas da própria clínica. */
+  asaasFinanceiro: boolean;
+}
+
+export type SyncStatusAsaasFinanceiro = 'ATIVO' | 'ERRO_AUTH' | 'DESCONECTADO';
+
+/**
+ * Resposta das 3 rotas de /api/financeiro/asaas (status, conectar, desconectar). A chave nunca volta: só os 4 últimos
+ * caracteres. `asaasRespondeu` false = dados da conta são os últimos guardados.
+ */
+export interface StatusAsaasFinanceiroDTO {
+  conectado: boolean;
+  ambiente: 'PRODUCAO' | 'SANDBOX';
+  apiKeyUltimos4: string | null;
+  contaNome: string | null;
+  /** PENDING, AWAITING_APPROVAL, APPROVED ou REJECTED (do Asaas). */
+  contaStatusKyc: string | null;
+  /** null = não deu para saber agora. */
+  municipioIntegrado: boolean | null;
+  syncStatus: SyncStatusAsaasFinanceiro;
+  conectadoEm: string | null;
+  desconectadoEm: string | null;
+  asaasRespondeu: boolean;
+  /** Ação que o dono precisa fazer; mostrar como alerta. */
+  aviso: string | null;
 }
 
 /** Item de GET /api/assinatura/faturas. `status` e `billingType` são os do Asaas. */

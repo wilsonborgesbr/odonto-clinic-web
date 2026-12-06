@@ -69,11 +69,12 @@ export const usePlanosAssinatura = () =>
     ...semDerrubar(true),
   });
 
-type RecursoDoPlano = 'estoque' | 'googleAgenda';
+type RecursoDoPlano = 'estoque' | 'googleAgenda' | 'asaasFinanceiro';
 
 const NOME_RECURSO: Record<RecursoDoPlano, string> = {
   estoque: 'O controle de estoque',
   googleAgenda: 'A integração com o Google Agenda',
+  asaasFinanceiro: 'A cobrança de pacientes pelo Asaas',
 };
 
 /**
