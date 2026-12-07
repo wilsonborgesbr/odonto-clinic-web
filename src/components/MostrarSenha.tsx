@@ -1,11 +1,18 @@
 import { Eye, EyeOff } from 'lucide-react';
 
-/** Botão de olho dos campos de senha das telas públicas. */
-export const MostrarSenha = ({ visivel, onToggle }: { visivel: boolean; onToggle: () => void }) => (
+interface MostrarSenhaProps {
+  visivel: boolean;
+  onToggle: () => void;
+  /** O que o campo guarda, para o leitor de tela ("Mostrar chave"). */
+  oQue?: string;
+}
+
+/** Botão de olho dos campos de senha (e de outros segredos, como a chave de API do Asaas). */
+export const MostrarSenha = ({ visivel, onToggle, oQue = 'senha' }: MostrarSenhaProps) => (
   <button
     type="button"
     onClick={onToggle}
-    aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+    aria-label={visivel ? `Ocultar ${oQue}` : `Mostrar ${oQue}`}
     aria-pressed={visivel}
     className="-m-2 p-2 text-bokka-ink-3 hover:text-bokka-ink rounded-md"
   >

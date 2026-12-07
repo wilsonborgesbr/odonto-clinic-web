@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Calendar, CalendarCheck, ChevronDown, Info, Lock, LogOut, RefreshCw } from 'lucide-react';
+import { Calendar, CalendarCheck, Info, Lock, LogOut, RefreshCw } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -28,6 +28,7 @@ import {
 } from '../../lib/googleCalendar';
 import { cn } from '../../lib/utils';
 import type { ConexaoGoogleCalendar } from '../../types';
+import { Recolhivel } from './Recolhivel';
 
 /**
  * Card do Google Calendar em Configurações. Estados: carregando, erro ao consultar, conectado (qualquer status de
@@ -121,8 +122,7 @@ const CHAVE_COMO_FUNCIONA = 'bokka:gc-como-funciona-visto';
 
 /** Bloco recolhível: aberto na primeira vez que a pessoa vê o card, recolhido depois (conveniência por navegador). */
 const ComoFunciona = () => {
-  const painelId = useId();
-  const [aberto, setAberto] = useState(() => {
+  const [abertoInicial] = useState(() => {
     try {
       return localStorage.getItem(CHAVE_COMO_FUNCIONA) === null;
     } catch {
@@ -139,49 +139,34 @@ const ComoFunciona = () => {
   }, []);
 
   return (
-    <div className="rounded-xl border border-bokka-border bg-bokka-surface-2">
-      <button
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        aria-expanded={aberto}
-        aria-controls={painelId}
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left cursor-pointer"
-      >
-        <span className="font-semibold text-bokka-ink">Como funciona</span>
-        <ChevronDown
-          className={cn('w-4 h-4 shrink-0 text-bokka-ink-3 transition-transform', aberto && 'rotate-180')}
-          aria-hidden="true"
-        />
-      </button>
-      {aberto && (
-        <div id={painelId} className="px-4 pb-4 space-y-2 text-xs text-bokka-ink-2 leading-relaxed">
-          <p>
-            <strong className="font-semibold text-bokka-ink">Da Bokka para o Google:</strong> cada consulta vira um
-            evento com o nome do paciente, o procedimento, o dentista e um link para o prontuário (o link exige login na
-            Bokka). As observações do agendamento nunca são enviadas.
-          </p>
-          <p>
-            <strong className="font-semibold text-bokka-ink">Do Google para o Bokka:</strong> se você mudar o horário de
-            um evento, o Bokka atualiza a consulta, desde que o dentista esteja livre. Se não estiver, vale o horário do
-            Bokka e o evento volta ao horário certo. Isso acontece por atualização automática, sem você fazer nada.
-            Excluir um evento no Google não cancela a consulta no Bokka.
-          </p>
-          <p>Para marcar, remarcar ou cancelar, use o Bokka. O Google serve para conferir e para ajustar horários.</p>
-          <p>
-            <strong className="font-semibold text-bokka-ink">Privacidade:</strong> os eventos levam o nome completo do
-            paciente e o procedimento, que são dados de saúde (LGPD, art. 11). Ao conectar, esses dados passam a ficar
-            também na conta Google escolhida, sob as regras e a segurança do Google. Conecte só contas que sigam o sigilo
-            da clínica, com verificação em duas etapas, e não compartilhe essa agenda com quem não deve ver os
-            pacientes.
-          </p>
-          {/* Vale enquanto o código gravar na agenda principal ("primary"); apagar se for adotado o calendário dedicado. */}
-          <p>
-            Na tela de permissão, o Google vai dizer "ver e editar eventos em todas as suas agendas". É assim que o
-            Google descreve essa permissão; o Bokka só altera os eventos que ele mesmo criou.
-          </p>
-        </div>
-      )}
-    </div>
+    <Recolhivel titulo="Como funciona" abertoInicial={abertoInicial}>
+      <div className="space-y-2 text-xs text-bokka-ink-2 leading-relaxed">
+        <p>
+          <strong className="font-semibold text-bokka-ink">Da Bokka para o Google:</strong> cada consulta vira um
+          evento com o nome do paciente, o procedimento, o dentista e um link para o prontuário (o link exige login na
+          Bokka). As observações do agendamento nunca são enviadas.
+        </p>
+        <p>
+          <strong className="font-semibold text-bokka-ink">Do Google para o Bokka:</strong> se você mudar o horário de
+          um evento, o Bokka atualiza a consulta, desde que o dentista esteja livre. Se não estiver, vale o horário do
+          Bokka e o evento volta ao horário certo. Isso acontece por atualização automática, sem você fazer nada.
+          Excluir um evento no Google não cancela a consulta no Bokka.
+        </p>
+        <p>Para marcar, remarcar ou cancelar, use o Bokka. O Google serve para conferir e para ajustar horários.</p>
+        <p>
+          <strong className="font-semibold text-bokka-ink">Privacidade:</strong> os eventos levam o nome completo do
+          paciente e o procedimento, que são dados de saúde (LGPD, art. 11). Ao conectar, esses dados passam a ficar
+          também na conta Google escolhida, sob as regras e a segurança do Google. Conecte só contas que sigam o sigilo
+          da clínica, com verificação em duas etapas, e não compartilhe essa agenda com quem não deve ver os
+          pacientes.
+        </p>
+        {/* Vale enquanto o código gravar na agenda principal ("primary"); apagar se for adotado o calendário dedicado. */}
+        <p>
+          Na tela de permissão, o Google vai dizer "ver e editar eventos em todas as suas agendas". É assim que o
+          Google descreve essa permissão; o Bokka só altera os eventos que ele mesmo criou.
+        </p>
+      </div>
+    </Recolhivel>
   );
 };
 
