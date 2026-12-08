@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { bokkaToast } from '../components/ui/Toast';
+import { AsaasFinanceiroCard } from '../components/integracoes/AsaasFinanceiroCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { useAuth } from '../context/AuthContext';
 import { googleCalendarKeys } from '../services/googleCalendarService';
@@ -42,7 +43,9 @@ const readPrefs = (): Prefs => {
 };
 
 export const Configuracoes = () => {
-  const { hasPermissao } = useAuth();
+  const { user, hasPermissao } = useAuth();
+  // Pelo cargo, não pela permissão CONFIGURACOES: o backend só aceita proprietário ou sócio na conta Asaas
+  const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
   const canFinanceiro = hasPermissao('AUDITORIA_FINANCEIRA');
   const canAgendamentos = hasPermissao('AGENDAMENTOS');
   const canEstoque = hasPermissao('ESTOQUE');
@@ -116,6 +119,9 @@ export const Configuracoes = () => {
 
       {/* ============ Google Calendar (integração real) ============ */}
       <GoogleCalendarCard />
+
+      {/* ============ Conta Asaas da clínica (cobrança de pacientes) ============ */}
+      {ehDono && <AsaasFinanceiroCard />}
     </div>
   );
 };
