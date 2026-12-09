@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, Eye, Pencil, UserX, Users as UsersIcon } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Field';
@@ -10,7 +11,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { bokkaToast } from '../../components/ui/Toast';
 import { useEditarPorUrl } from '../../hooks/useEditarPorUrl';
 import { PacienteForm } from './PacienteForm';
-import { PacienteDetalheModal } from './PacienteDetalheModal';
 import {
   pacienteService,
   useAtualizarPaciente,
@@ -51,7 +51,10 @@ export const PacientesPage = () => {
   const [formInitial, setFormInitial] = useState<Paciente | null>(null);
 
   const [confirmar, setConfirmar] = useState<PacienteListagemDTO | null>(null);
-  const [detalheId, setDetalheId] = useState<string | null>(null);
+
+  // Nome, card e "Ver ficha" levam direto à ficha completa, na mesma aba (sem prévia em modal)
+  const navigate = useNavigate();
+  const fichaUrl = (id: string) => `/pacientes/${id}`;
 
   useEffect(() => {
     setPagina(0);
@@ -197,7 +200,7 @@ export const PacientesPage = () => {
                 <div
                   key={p.id}
                   className="flex items-center gap-4 px-4 py-3 hover:bg-bokka-surface-3/50 transition-colors cursor-pointer"
-                  onClick={() => setDetalheId(p.id)}
+                  onClick={() => navigate(fichaUrl(p.id))}
                 >
                   <Avatar
                     photoKey={photoKeys.paciente(p.id)}
@@ -220,14 +223,14 @@ export const PacientesPage = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => setDetalheId(p.id)}
+                    <Link
+                      to={fichaUrl(p.id)}
                       className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-2 hover:bg-bokka-surface hover:text-bokka-primary-text"
                       title="Ver ficha"
+                      aria-label={`Ver ficha de ${p.nomeCompleto}`}
                     >
                       <Eye className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => abrirEdicao(p)}
@@ -265,11 +268,7 @@ export const PacientesPage = () => {
                 {linhas.map((p) => (
                   <tr key={p.id} className="hover:bg-bokka-surface-3">
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setDetalheId(p.id)}
-                        className="flex items-center gap-3 group text-left"
-                      >
+                      <Link to={fichaUrl(p.id)} className="flex items-center gap-3 group text-left">
                         <Avatar
                           photoKey={photoKeys.paciente(p.id)}
                           remoteSrc={p.fotoUrl}
@@ -280,7 +279,7 @@ export const PacientesPage = () => {
                           {p.nomeCompleto}
                         </span>
                         {p.menorDeIdade && <BadgeMenor />}
-                      </button>
+                      </Link>
                     </td>
                     <td className="px-4 py-3 text-bokka-ink-2 tabular-nums">
                       {formatCpf(p.cpf)}
@@ -296,14 +295,14 @@ export const PacientesPage = () => {
                     </td>
                     <td className={cn('px-4 py-3 text-right')}>
                       <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setDetalheId(p.id)}
-                          className="p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-surface hover:text-bokka-primary-text"
+                        <Link
+                          to={fichaUrl(p.id)}
+                          className="inline-flex p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-surface hover:text-bokka-primary-text"
                           title="Ver ficha"
+                          aria-label={`Ver ficha de ${p.nomeCompleto}`}
                         >
                           <Eye className="w-4 h-4" strokeWidth={1.75} />
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => abrirEdicao(p)}
@@ -368,12 +367,6 @@ export const PacientesPage = () => {
         confirmLabel="Inativar"
         danger
         loading={inativarM.isPending}
-      />
-
-      <PacienteDetalheModal
-        pacienteId={detalheId}
-        open={!!detalheId}
-        onClose={() => setDetalheId(null)}
       />
     </div>
   );

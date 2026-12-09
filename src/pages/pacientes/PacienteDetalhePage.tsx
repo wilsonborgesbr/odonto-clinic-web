@@ -550,7 +550,9 @@ export const PacienteDetalhePage = () => {
           )}
 
           {/* Procedimentos do paciente */}
-          {canProcedimentos && <PacienteProcedimentos pacienteId={paciente.id!} />}
+          {canProcedimentos && (
+            <PacienteProcedimentos pacienteId={paciente.id!} financeiro={{ onEditarPaciente: () => setEditing(true) }} />
+          )}
 
           {/* Documentos do paciente */}
           {canDocumentos && <PacienteDocumentos pacienteId={paciente.id!} />}
