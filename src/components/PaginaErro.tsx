@@ -52,7 +52,8 @@ export const PaginaErro = ({ estado }: { estado: EstadoErro }) => {
     <div className="min-h-dvh flex items-center justify-center px-4 pt-12 pb-16 text-white bg-[linear-gradient(160deg,var(--color-bokka-marca-1)_0%,var(--color-bokka-marca-2)_45%,var(--color-bokka-marca-3)_100%)]">
       <main className="w-full max-w-[480px] text-center">
         <div className="flex justify-center mb-9" role="img" aria-label="Bokka">
-          <BokkaMark size={64} withWordmark empilhado wordmarkAltura={33} sobreEscuro />
+          {/* Página toda centralizada: ícone no eixo do logotipo (o empilhado padrão alinha à esquerda, como no login) */}
+          <BokkaMark size={64} withWordmark empilhado wordmarkAltura={33} sobreEscuro className="items-center" />
         </div>
         <h1
           ref={h1Ref}

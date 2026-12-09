@@ -135,7 +135,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
                 recenteQ.refetch();
               }}
             >
-              Tentar de novo
+              Tentar novamente
             </Button>
           </div>
         ) : semOdontograma ? (

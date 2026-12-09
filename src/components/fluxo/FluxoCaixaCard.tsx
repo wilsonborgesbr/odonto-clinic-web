@@ -132,7 +132,7 @@ export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCa
             titulo="Não foi possível carregar o fluxo de caixa."
           >
             <Button variant="secondary" size="sm" onClick={onTentarDeNovo}>
-              Tentar de novo
+              Tentar novamente
             </Button>
           </PainelEstado>
         ) : vazio ? (

@@ -411,7 +411,7 @@ export const ProdutividadeCard = () => {
             titulo="Não foi possível carregar este indicador."
           >
             <Button variant="secondary" size="sm" onClick={() => void consulta.refetch()}>
-              Tentar de novo
+              Tentar novamente
             </Button>
           </PainelEstado>
         ) : vazio ? (

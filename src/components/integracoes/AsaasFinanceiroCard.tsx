@@ -68,7 +68,7 @@ export const AsaasFinanceiroCard = () => {
               onClick={() => void statusQ.refetch()}
               loading={statusQ.isFetching}
             >
-              Tentar de novo
+              Tentar novamente
             </Button>
           </div>
         ) : status.conectado ? (

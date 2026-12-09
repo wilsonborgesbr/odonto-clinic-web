@@ -82,7 +82,7 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
         planoDoSite && <PlanoEscolhido plano={NOME_PLANO[planoDoSite]} />
       )}
 
-      <CampoTexto {...ligado('nome')} primeiro rotulo="Seu nome" type="text" autoComplete="name" autoCapitalize="words" />
+      <CampoTexto {...ligado('nome')} primeiro rotulo="Nome" type="text" autoComplete="name" autoCapitalize="words" />
       <CampoTexto
         {...ligado('email')}
         rotulo="E-mail"
