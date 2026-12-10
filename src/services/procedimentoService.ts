@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { odontogramaKeys } from './odontogramaService';
-import type { Procedimento, VincularOdontogramaRequest, VincularOdontogramaResponse } from '../types';
+import { contaReceberKeys } from './financeiroService';
+import { asaasFinanceiroKeys } from './asaasFinanceiroService';
+import type {
+  ContaReceber,
+  Procedimento,
+  VincularOdontogramaRequest,
+  VincularOdontogramaResponse,
+} from '../types';
 
 export const procedimentoService = {
   vincularOdontograma: async (id: string, req: VincularOdontogramaRequest) =>
@@ -15,6 +22,10 @@ export const procedimentoService = {
   excluir: async (id: string) => {
     await api.delete(`/api/procedimentos/${id}`);
   },
+  /** Contas a receber de um procedimento que ainda não tem nenhuma (mesma regra do cadastro: uma por parcela). */
+  gerarContasReceber: async ({ id, dataPrimeiroVencimento }: { id: string; dataPrimeiroVencimento: string }) =>
+    (await api.post<ContaReceber[]>(`/api/procedimentos/${encodeURIComponent(id)}/contas-receber`, { dataPrimeiroVencimento }))
+      .data,
 };
 
 export const procedimentoKeys = {
@@ -38,6 +49,9 @@ export const useCriarProcedimento = () => {
       if (vars.pacienteId) {
         qc.invalidateQueries({ queryKey: procedimentoKeys.byPaciente(vars.pacienteId) });
       }
+      // Com valor e data, o backend já gera as contas a receber: a ficha troca "Lançar no Financeiro" por "Cobrar"
+      void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
+      void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
     },
   });
 };
@@ -68,5 +82,19 @@ export const useExcluirProcedimento = () => {
   return useMutation({
     mutationFn: procedimentoService.excluir,
     onSuccess: () => qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+  });
+};
+
+export const useGerarContasReceberDoProcedimento = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: procedimentoService.gerarContasReceber,
+    // Sempre relê (inclusive no 409 "já tem conta"): a ficha decide entre "Gerar" e "Cobrar" pelas contas do paciente
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
+      void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
+      // Sem data no procedimento, ela passa a ser a informada
+      void qc.invalidateQueries({ queryKey: procedimentoKeys.all });
+    },
   });
 };

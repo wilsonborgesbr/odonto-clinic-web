@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
-import type { ContaPagar, ContaReceber, StatusFinanceiroEnum } from '../types';
+import type { ContaPagar, ContaReceber, StatusFinanceiroEnum, VersaoFinanceiroDTO } from '../types';
 
 // ============ CONTAS A RECEBER ============
 
@@ -43,11 +43,12 @@ export const useContasReceber = (options?: OpcoesConsulta) =>
     ...semDerrubar(options?.auxiliar),
   });
 
-export const useContasReceberPorPaciente = (pacienteId: string | undefined) =>
+export const useContasReceberPorPaciente = (pacienteId: string | undefined, options?: OpcoesConsulta) =>
   useQuery({
     queryKey: contaReceberKeys.byPaciente(pacienteId ?? ''),
     queryFn: () => contaReceberService.buscarPorPaciente(pacienteId!),
-    enabled: !!pacienteId,
+    enabled: !!pacienteId && (options?.enabled ?? true),
+    ...semDerrubar(options?.auxiliar),
   });
 
 export const useCriarContaReceber = () => {
@@ -137,3 +138,33 @@ export const useExcluirContaPagar = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: contaPagarKeys.all }),
   });
 };
+
+// ============ VERSÃO DO FINANCEIRO ============
+
+export const financeiroVersaoService = {
+  versao: async () => (await api.get<VersaoFinanceiroDTO>('/api/financeiro/versao')).data,
+};
+
+export const financeiroVersaoKeys = {
+  versao: () => ['financeiro', 'versao'] as const,
+};
+
+/** Recusa que não passa sozinha (sem permissão, plano, rota ausente): parar de perguntar. */
+const recusaDefinitiva = (erro: unknown) => erro instanceof ApiError && erro.status >= 400 && erro.status < 500;
+
+/**
+ * Número que sobe a cada mudança nas contas da clínica (de qualquer usuário ou do Asaas). Lido a cada 10 s só com a aba
+ * visível (o React Query pausa em segundo plano); é uma leitura por id no banco, sem ir ao Asaas.
+ */
+export const useVersaoFinanceiro = (enabled = true) =>
+  useQuery({
+    queryKey: financeiroVersaoKeys.versao(),
+    queryFn: financeiroVersaoService.versao,
+    enabled,
+    retry: false,
+    refetchInterval: (query) => (recusaDefinitiva(query.state.error) ? false : 10_000),
+    // Ao voltar para a aba, confere na hora em vez de esperar o próximo intervalo
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    ...semDerrubar(true),
+  });
