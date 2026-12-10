@@ -404,8 +404,51 @@ export interface ContaReceber {
   dataPagamento?: string;
   status: StatusFinanceiroEnum;
   observacoes?: string;
+  /** Histórico de cada valor recebido (só leitura: o PUT ignora). null nas contas de antes do histórico. */
+  recebimentos?: RecebimentoContaReceber[] | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export type OrigemRecebimento = 'MANUAL' | 'EDICAO' | 'ASAAS';
+
+/** Item de ContaReceber.recebimentos (docs/contrato-recebimentos-conta-receber.md). */
+export interface RecebimentoContaReceber {
+  id: string;
+  valor: number;
+  /** Taxa do Asaas sobre o pagamento; null fora do Asaas ou enquanto a taxa não chegou. */
+  taxaAsaas: number | null;
+  /** O que fica para a clínica. null em recebimento antigo ou com a taxa do Asaas ainda por chegar: usar `valor`. */
+  valorLiquido: number | null;
+  forma: FormaPagamentoEnum | null;
+  formaPrevista: FormaPagamentoEnum | null;
+  formaConfere: boolean | null;
+  /** 'AAAA-MM-DD': dia em que o dinheiro entrou. */
+  data: string;
+  origem: OrigemRecebimento;
+  registradoPorUserId: string | null;
+  registradoPorNome: string | null;
+  asaasPaymentId: string | null;
+  registradoEm: string;
+  /** Estornado no Asaas: já saiu do valorPago, fica só no histórico. */
+  estornadoEm: string | null;
+}
+
+export type MotivoSaldoAsaasIndisponivel = 'SEM_CONEXAO' | 'CHAVE_RECUSADA' | 'ASAAS_INDISPONIVEL';
+
+/** GET /api/financeiro/asaas/saldo (docs/contrato-caixa-financeiro.md). Sempre 200, mesmo sem saldo. */
+export interface SaldoAsaasDTO {
+  disponivel: boolean;
+  saldo: number | null;
+  /** LocalDateTime de Brasília em que o Asaas respondeu. */
+  consultadoEm: string | null;
+  motivo: MotivoSaldoAsaasIndisponivel | null;
+}
+
+/** GET /api/financeiro/versao: sobe a cada mudança em conta a receber ou a pagar da clínica. */
+export interface VersaoFinanceiroDTO {
+  versao: number;
+  atualizadoEm: string | null;
 }
 
 export interface Convenio {
@@ -958,6 +1001,71 @@ export interface PlanoAssinaturaDTO {
 }
 
 export type SyncStatusAsaasFinanceiro = 'ATIVO' | 'ERRO_AUTH' | 'DESCONECTADO';
+
+export type TipoCobrancaAsaas = 'PIX' | 'BOLETO';
+
+/** CRIANDO e INCERTA são estados internos de passagem (a cobrança está sendo criada no Asaas). */
+export type StatusCobrancaAsaas =
+  | 'CRIANDO'
+  | 'INCERTA'
+  | 'PENDENTE'
+  | 'VENCIDA'
+  | 'CONFIRMADA'
+  | 'RECEBIDA'
+  | 'ESTORNADA'
+  | 'REMOVIDA';
+
+/**
+ * Cobrança do paciente na conta Asaas da clínica (POST /api/financeiro/asaas/cobrancas e
+ * GET /api/financeiro/asaas/cobrancas/conta/{contaReceberId}). `pix`/`boleto` vêm só com a cobrança em aberto; nulos em
+ * aberto = o Asaas não respondeu a tempo (usar `linkPagamento`).
+ */
+export interface CobrancaAsaasDTO {
+  id: string;
+  contaReceberId: string;
+  tipo: TipoCobrancaAsaas;
+  status: StatusCobrancaAsaas;
+  valor: number;
+  valorLiquido: number | null;
+  taxaAsaas: number | null;
+  vencimento: string;
+  pagoEm: string | null;
+  linkPagamento: string | null;
+  boletoUrl: string | null;
+  pix: { copiaECola: string; qrCodeBase64: string | null; expiraEm: string | null } | null;
+  boleto: { linhaDigitavel: string; codigoBarras: string | null } | null;
+  /** Pago no Asaas com a conta já quitada ou cancelada por outro meio: nada foi somado (pode ser caso de devolução). */
+  pagamentoEmDuplicidade: boolean;
+  criadaEm: string;
+}
+
+/**
+ * Conta a receber do paciente com a cobrança Asaas mais recente (GET /api/financeiro/asaas/cobrancas/paciente/{id}).
+ * Só lê o Bokka: para o Pix e a linha digitável, abrir a cobrança da conta.
+ */
+export interface ContaCobrancaPacienteDTO {
+  contaReceberId: string;
+  procedimentoId: string | null;
+  descricao: string;
+  valorTotal: number;
+  valorPago: number;
+  saldo: number;
+  dataVencimento: string;
+  dataPagamento: string | null;
+  status: StatusFinanceiroEnum;
+  parcelaAtual: number | null;
+  numeroParcelas: number | null;
+  cobranca: {
+    id: string;
+    tipo: TipoCobrancaAsaas;
+    status: StatusCobrancaAsaas;
+    valor: number;
+    vencimento: string;
+    pagoEm: string | null;
+    linkPagamento: string | null;
+    pagamentoEmDuplicidade: boolean;
+  } | null;
+}
 
 /**
  * Resposta das 3 rotas de /api/financeiro/asaas (status, conectar, desconectar). A chave nunca volta: só os 4 últimos

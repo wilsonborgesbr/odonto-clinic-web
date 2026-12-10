@@ -6,7 +6,8 @@ import { ApiError } from '../../lib/api';
 import { useDentistasAtivos } from '../../services/dentistaService';
 import { PacienteCombobox } from '../../components/PacienteCombobox';
 import { usePaciente } from '../../services/pacienteService';
-import { compararNomes, formatCro, formatCurrency, ordenarPorNome } from '../../lib/utils';
+import { compararNomes, formatCro, ordenarPorNome } from '../../lib/utils';
+import { resumoParcelas } from '../../lib/parcelamento';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import type {
   Agendamento,
@@ -232,7 +233,7 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
                 options={parcelaOptions}
                 hint={
                   values.valor && values.numeroParcelas
-                    ? `${values.numeroParcelas}x de ${formatCurrency(values.valor / values.numeroParcelas)}`
+                    ? resumoParcelas(values.valor, values.numeroParcelas)
                     : 'Até 24 parcelas'
                 }
                 error={errors.numeroParcelas}

@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { CurrencyInput, Input, Select, Textarea } from '../../components/ui/Field';
 import { ApiError } from '../../lib/api';
 import { PacienteCombobox } from '../../components/PacienteCombobox';
-import { formatCurrency } from '../../lib/utils';
+import { resumoParcelas } from '../../lib/parcelamento';
 import type {
   ContaReceber,
   FormaPagamentoEnum,
@@ -152,7 +152,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
             options={parcelaOptions}
             hint={
               values.valorTotal && values.numeroParcelas
-                ? `${values.numeroParcelas}x de ${formatCurrency(values.valorTotal / values.numeroParcelas)} · 1 cobrança por mês`
+                ? `${resumoParcelas(values.valorTotal, values.numeroParcelas)} · 1 cobrança por mês`
                 : 'Cria uma cobrança por mês a partir do primeiro vencimento'
             }
             containerClassName="sm:col-span-2"

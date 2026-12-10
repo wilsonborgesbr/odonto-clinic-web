@@ -15,6 +15,8 @@ interface ModalProps {
   size?: Size;
   children: ReactNode;
   footer?: ReactNode;
+  /** Depois da animação de saída: para abrir outra janela sem que as duas fiquem juntas na tela. */
+  afterLeave?: () => void;
 }
 
 const sizeMap: Record<Size, string> = {
@@ -33,6 +35,7 @@ export const Modal = ({
   size = 'md',
   children,
   footer,
+  afterLeave,
 }: ModalProps) => {
   // Modais grandes viram bottom sheet full-screen abaixo de `sm` — ganha área útil
   // em telas de 375px, onde o padding lateral do modal centralizado custa ~10% da largura.
@@ -51,7 +54,7 @@ export const Modal = ({
   );
 
   return (
-  <Transition show={open} as={Fragment}>
+  <Transition show={open} as={Fragment} afterLeave={afterLeave}>
     <Dialog onClose={onClose} className="relative z-50">
       <Transition.Child
         as={Fragment}

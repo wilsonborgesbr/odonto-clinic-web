@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { CurrencyInput, Input, Select, Textarea } from '../../components/ui/Field';
 import { ApiError } from '../../lib/api';
-import { formatCurrency, hojeIso } from '../../lib/utils';
+import { hojeIso } from '../../lib/utils';
+import { resumoParcelas } from '../../lib/parcelamento';
 import type {
   CategoriaContaPagarEnum,
   ContaPagar,
@@ -165,7 +166,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
             options={parcelaOptions}
             hint={
               values.valor && values.numeroParcelas
-                ? `${values.numeroParcelas}x de ${formatCurrency(values.valor / values.numeroParcelas)} · 1 despesa por mês`
+                ? `${resumoParcelas(values.valor, values.numeroParcelas)} · 1 despesa por mês`
                 : 'Cria uma despesa por mês a partir do primeiro vencimento'
             }
           />
