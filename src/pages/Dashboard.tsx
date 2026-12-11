@@ -31,6 +31,7 @@ import { AvisoForaDoPlano } from '../components/AvisoForaDoPlano';
 import { useAuth } from '../context/AuthContext';
 import { photoKeys } from '../lib/profilePhotos';
 import { hojeLocalIso, montarIso } from '../lib/produtividade';
+import { recebidoNoMes, recebidoPorMes } from '../lib/caixa';
 import {
   cn,
   formatCurrency,
@@ -38,7 +39,6 @@ import {
   formatTime,
   getGreeting,
   isSameDay,
-  mesmoMes,
 } from '../lib/utils';
 import type { Agendamento } from '../types';
 
@@ -111,12 +111,11 @@ export const Dashboard = () => {
     [agendamentosHoje],
   );
 
-  const receitaMes = useMemo(() => {
-    // dataPagamento é LocalDate: compara pelo texto (new Date(string) joga o dia 1 para o mês anterior em Brasília)
-    return contas
-      .filter((c) => c.status === 'PAGO' && mesmoMes(c.dataPagamento, now.getFullYear(), now.getMonth()))
-      .reduce((sum, c) => sum + (c.valorPago ?? c.valorTotal ?? 0), 0);
-  }, [contas, now]);
+  // A mesma conta da tela Financeiro (lib/caixa): baixa parcial no dia em que acontece, já sem a taxa do Asaas
+  const receitaMes = useMemo(
+    () => recebidoNoMes(recebidoPorMes(contas), now.getFullYear(), now.getMonth()),
+    [contas, now],
+  );
 
   const saldoPendente = useMemo(
     () =>

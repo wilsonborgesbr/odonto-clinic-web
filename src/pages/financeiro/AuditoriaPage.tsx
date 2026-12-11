@@ -19,6 +19,7 @@ import {
   Check,
   Vault,
   Package,
+  QrCode,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { KpiCard, Card, VisibilityToggle } from '../../components/ui/Card';
@@ -29,10 +30,16 @@ import { SkeletonTableRows } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { bokkaToast } from '../../components/ui/Toast';
 import { FluxoCaixaCard } from '../../components/fluxo/FluxoCaixaCard';
+import { SaldoAsaasCard } from '../../components/fluxo/SaldoAsaasCard';
 import type { MesFluxo } from '../../lib/fluxoCaixa';
 import { ContaReceberForm } from './ContaReceberForm';
 import { ContaPagarForm, categoriaPagarLabel } from './ContaPagarForm';
 import { PagamentoModal } from './PagamentoModal';
+import { CobrancaAsaasModal } from './CobrancaAsaasModal';
+import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
+import { useSaldoAsaas } from '../../hooks/useSaldoAsaas';
+import { useFinanceiroAoVivo } from '../../hooks/useFinanceiroAoVivo';
+import { recebidoNoMes, recebidoNoTotal, recebidoPorMes } from '../../lib/caixa';
 import {
   useAtualizarContaPagar,
   useAtualizarContaReceber,
@@ -108,6 +115,9 @@ export const AuditoriaPage = () => {
   const receberQ = useContasReceber();
   const pagarQ = useContasPagar();
   const estoqueQ = useEstoque();
+  // Saldo da conta Asaas (só dono/sócio no plano com Asaas) e recarga sozinha quando o financeiro muda
+  const saldoAsaas = useSaldoAsaas();
+  useFinanceiroAoVivo();
 
   // Mutations
   const criarReceberM = useCriarContaReceber();
@@ -125,6 +135,9 @@ export const AuditoriaPage = () => {
   const [pagarFormOpen, setPagarFormOpen] = useState(false);
   const [pagarInitial, setPagarInitial] = useState<ContaPagar | null>(null);
   const [pagamentoConta, setPagamentoConta] = useState<ContaReceber | null>(null);
+  // Cobrança pelo Asaas: só aparece com a conta Asaas conectada (dono/sócio, Pro ou Master); senão, só o fluxo manual
+  const [cobrancaConta, setCobrancaConta] = useState<ContaReceber | null>(null);
+  const podeCobrarAsaas = usePodeCobrarAsaas();
   const [confirmar, setConfirmar] = useState<
     | { tipo: 'receber'; id: string; nome: string }
     | { tipo: 'pagar'; id: string; nome: string }
@@ -141,15 +154,9 @@ export const AuditoriaPage = () => {
   const { nomes: pacienteMap } = usePacienteNomes(receber.map((c) => c.pacienteId));
 
   // ============ KPIs ============
-  const receitaMes = useMemo(
-    () =>
-      receber
-        .filter(
-          (c) => c.status === 'PAGO' && isSameMonth(c.dataPagamento, now.getFullYear(), now.getMonth()),
-        )
-        .reduce((s, c) => s + (c.valorPago ?? c.valorTotal ?? 0), 0),
-    [receber, now],
-  );
+  // Receita pelo histórico de recebimentos: a baixa parcial conta no dia em que acontece, já sem a taxa do Asaas
+  const recebidoMes = useMemo(() => recebidoPorMes(receber), [receber]);
+  const receitaMes = recebidoNoMes(recebidoMes, now.getFullYear(), now.getMonth());
 
   const despesaMes = useMemo(
     () =>
@@ -163,16 +170,14 @@ export const AuditoriaPage = () => {
 
   const lucroLiquido = receitaMes - despesaMes;
 
-  // Caixa disponível — saldo cumulativo em todo o histórico
+  // Caixa disponível: saldo cumulativo em todo o histórico (só o Bokka; o saldo do Asaas fica no card dele)
   const caixaDisponivel = useMemo(() => {
-    const totalRecebido = receber
-      .filter((c) => c.status === 'PAGO')
-      .reduce((s, c) => s + (c.valorPago ?? c.valorTotal ?? 0), 0);
+    const totalRecebido = recebidoNoTotal(recebidoMes);
     const totalPago = pagar
       .filter((c) => c.status === 'PAGO')
       .reduce((s, c) => s + (c.valor ?? 0), 0);
     return totalRecebido - totalPago;
-  }, [receber, pagar]);
+  }, [recebidoMes, pagar]);
 
   // Investimento em estoque — soma valorCompra × quantidadeAtual
   const estoque = estoqueQ.data ?? [];
@@ -207,9 +212,7 @@ export const AuditoriaPage = () => {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const y = d.getFullYear();
       const m = d.getMonth();
-      const rec = receber
-        .filter((c) => c.status === 'PAGO' && isSameMonth(c.dataPagamento, y, m))
-        .reduce((s, c) => s + (c.valorPago ?? c.valorTotal ?? 0), 0);
+      const rec = recebidoNoMes(recebidoMes, y, m);
       const desp = pagar
         .filter((c) => c.status === 'PAGO' && isSameMonth(c.dataPagamento, y, m))
         .reduce((s, c) => s + (c.valor ?? 0), 0);
@@ -222,7 +225,7 @@ export const AuditoriaPage = () => {
       });
     }
     return data;
-  }, [receber, pagar, now]);
+  }, [recebidoMes, pagar, now]);
 
   // ============ Categorias de despesa (mês) ============
   const categorias = useMemo(() => {
@@ -442,7 +445,13 @@ export const AuditoriaPage = () => {
       </div>
 
       {/* ============ Caixa Disponível (Hero) ============ */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 tv:gap-6">
+      {/* Com o saldo do Asaas: o caixa numa linha e os dois cards na de baixo até xl; de xl em diante, os três lado a lado */}
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-4 tv:gap-6',
+          saldoAsaas.mostrar ? 'lg:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3',
+        )}
+      >
         <CaixaHero value={caixaDisponivel} loading={loading} className="lg:col-span-2" />
         <EstoqueIntegracaoCard
           investimento={investimentoEstoque}
@@ -451,10 +460,11 @@ export const AuditoriaPage = () => {
           loading={estoqueQ.isLoading}
           foraDoPlano={ehForaDoPlano(estoqueQ.error) ? estoqueQ.error.friendlyMessage() : null}
         />
+        {saldoAsaas.mostrar && <SaldoAsaasCard consulta={saldoAsaas.consulta} />}
       </div>
 
       {/* ============ KPIs ============ */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 tv:gap-6">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 tv:gap-6">
         <KpiCard
           label="Receita do mês"
           value={loading ? '—' : formatCurrency(receitaMes)}
@@ -497,7 +507,8 @@ export const AuditoriaPage = () => {
       />
 
       {/* ============ Receitas + Despesas ============ */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* Empilhadas, cada uma na largura toda: lado a lado a tabela não cabia e rolava para o lado */}
+      <div className="grid grid-cols-1 gap-4">
         {/* Receitas */}
         <Card padded={false}>
           <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3">
@@ -552,8 +563,8 @@ export const AuditoriaPage = () => {
             />
           ) : (
             <>
-              {/* Abaixo de md: lista de cards empilhados */}
-              <div className="md:hidden divide-y divide-bokka-border">
+              {/* Abaixo de xl (1280px): lista de cards; a tabela com todas as ações pede cerca de 900px */}
+              <div className="xl:hidden divide-y divide-bokka-border">
                 {receberFiltradas.map((c) => {
                   const restante = Math.max(0, (c.valorTotal ?? 0) - (c.valorPago ?? 0));
                   const podeReceber = c.status !== 'PAGO' && c.status !== 'CANCELADO' && restante > 0;
@@ -587,6 +598,17 @@ export const AuditoriaPage = () => {
                             Receber
                           </button>
                         )}
+                        {podeReceber && podeCobrarAsaas && (
+                          <button
+                            type="button"
+                            onClick={() => setCobrancaConta(c)}
+                            className="px-3 h-9 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors"
+                            title="Cobrar (Pix ou boleto)"
+                          >
+                            <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                            Cobrar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -595,8 +617,9 @@ export const AuditoriaPage = () => {
                           }}
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors"
                           title="Editar"
+                          aria-label="Editar conta"
                         >
-                          <Pencil className="w-4 h-4" strokeWidth={1.75} />
+                          <Pencil className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -606,8 +629,9 @@ export const AuditoriaPage = () => {
                           }
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                           title="Excluir"
+                          aria-label="Excluir conta"
                         >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -615,12 +639,20 @@ export const AuditoriaPage = () => {
                 })}
               </div>
 
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
+              <div className="hidden xl:block overflow-x-auto">
+              <table className="w-full table-fixed text-sm">
+                {/* Descrição fica com o que sobrar; as demais colunas têm largura fixa (já contando o px-4) */}
+                <colgroup>
+                  <col />
+                  <col className="w-[112px]" />
+                  <col className="w-[128px]" />
+                  <col className="w-[120px]" />
+                  <col className="w-[288px]" />
+                </colgroup>
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wider text-bokka-ink-3 bg-bokka-surface-3">
                     <th className="px-4 py-3 font-semibold">Descrição</th>
-                    <th className="px-4 py-3 font-semibold hidden md:table-cell">Vencimento</th>
+                    <th className="px-4 py-3 font-semibold">Vencimento</th>
                     <th className="px-4 py-3 font-semibold text-right">Valor</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold text-right">Ações</th>
@@ -630,32 +662,30 @@ export const AuditoriaPage = () => {
                   {receberFiltradas.map((c) => {
                     const restante = Math.max(0, (c.valorTotal ?? 0) - (c.valorPago ?? 0));
                     const podeReceber = c.status !== 'PAGO' && c.status !== 'CANCELADO' && restante > 0;
+                    const descricao = formatDescricaoFinanceira(c.descricao);
+                    const paciente = pacienteMap.get(c.pacienteId) || `Paciente #${c.pacienteId?.slice(-6)}`;
                     return (
                       <tr key={c.id} className="hover:bg-bokka-surface-3/60">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-bokka-ink truncate max-w-[220px]">
-                            {formatDescricaoFinanceira(c.descricao)}
-                          </div>
-                          <div className="text-[11px] text-bokka-ink-3 mt-0.5 truncate max-w-[220px]">
-                            {pacienteMap.get(c.pacienteId) || `Paciente #${c.pacienteId?.slice(-6)}`}
-                          </div>
+                        <td className="px-4 py-3" title={`${descricao} · ${paciente}`}>
+                          <div className="font-semibold text-bokka-ink truncate">{descricao}</div>
+                          <div className="text-[11px] text-bokka-ink-3 mt-0.5 truncate">{paciente}</div>
                         </td>
-                        <td className="px-4 py-3 text-bokka-ink-2 tabular-nums hidden md:table-cell">
+                        <td className="px-4 py-3 text-bokka-ink-2 tabular-nums whitespace-nowrap">
                           {formatDate(c.dataVencimento)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
-                          <div className="font-semibold text-bokka-ink">{formatCurrency(c.valorTotal)}</div>
+                          <div className="font-semibold text-bokka-ink whitespace-nowrap">{formatCurrency(c.valorTotal)}</div>
                           {(c.valorPago ?? 0) > 0 && (c.valorPago ?? 0) < (c.valorTotal ?? 0) && (
                             <div className="text-[11px] text-bokka-success-ink mt-0.5">
                               +{formatCurrency(c.valorPago)} recebido
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                             {podeReceber && (
                               <button
                                 type="button"
@@ -667,6 +697,17 @@ export const AuditoriaPage = () => {
                                 Receber
                               </button>
                             )}
+                            {podeReceber && podeCobrarAsaas && (
+                              <button
+                                type="button"
+                                onClick={() => setCobrancaConta(c)}
+                                className="px-2.5 h-8 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors"
+                                title="Cobrar (Pix ou boleto)"
+                              >
+                                <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                                Cobrar
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -675,8 +716,9 @@ export const AuditoriaPage = () => {
                               }}
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors"
                               title="Editar"
+                              aria-label="Editar conta"
                             >
-                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </button>
                             <button
                               type="button"
@@ -686,8 +728,9 @@ export const AuditoriaPage = () => {
                               }
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                               title="Excluir"
+                              aria-label="Excluir conta"
                             >
-                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -755,8 +798,8 @@ export const AuditoriaPage = () => {
             />
           ) : (
             <>
-              {/* Abaixo de md: lista de cards empilhados */}
-              <div className="md:hidden divide-y divide-bokka-border">
+              {/* Abaixo de xl (1280px): lista de cards; a tabela com todas as ações pede cerca de 900px */}
+              <div className="xl:hidden divide-y divide-bokka-border">
                 {pagarFiltradas.map((c) => {
                   const podeQuitar = c.status !== 'PAGO' && c.status !== 'CANCELADO';
                   return (
@@ -804,8 +847,9 @@ export const AuditoriaPage = () => {
                           }}
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors"
                           title="Editar"
+                          aria-label="Editar conta"
                         >
-                          <Pencil className="w-4 h-4" strokeWidth={1.75} />
+                          <Pencil className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -815,8 +859,9 @@ export const AuditoriaPage = () => {
                           }
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                           title="Excluir"
+                          aria-label="Excluir conta"
                         >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -824,12 +869,20 @@ export const AuditoriaPage = () => {
                 })}
               </div>
 
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
+              <div className="hidden xl:block overflow-x-auto">
+              <table className="w-full table-fixed text-sm">
+                {/* Mesmas colunas de Contas a Receber; Ações menor (Quitar, Editar e Excluir) */}
+                <colgroup>
+                  <col />
+                  <col className="w-[112px]" />
+                  <col className="w-[128px]" />
+                  <col className="w-[120px]" />
+                  <col className="w-[192px]" />
+                </colgroup>
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wider text-bokka-ink-3 bg-bokka-surface-3">
                     <th className="px-4 py-3 font-semibold">Descrição</th>
-                    <th className="px-4 py-3 font-semibold hidden md:table-cell">Vencimento</th>
+                    <th className="px-4 py-3 font-semibold">Vencimento</th>
                     <th className="px-4 py-3 font-semibold text-right">Valor</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold text-right">Ações</th>
@@ -838,34 +891,31 @@ export const AuditoriaPage = () => {
                 <tbody className="divide-y divide-bokka-border">
                   {pagarFiltradas.map((c) => {
                     const podeQuitar = c.status !== 'PAGO' && c.status !== 'CANCELADO';
+                    const descricao = formatDescricaoFinanceira(c.descricao);
+                    const detalhe = `${categoriaPagarLabel[c.categoria]}${c.fornecedor ? ` · ${c.fornecedor}` : ''}`;
                     return (
                       <tr key={c.id} className="hover:bg-bokka-surface-3/60">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-bokka-ink truncate max-w-[220px]">
-                            {formatDescricaoFinanceira(c.descricao)}
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-1">
+                        <td className="px-4 py-3" title={`${descricao} · ${detalhe}`}>
+                          <div className="font-semibold text-bokka-ink truncate">{descricao}</div>
+                          <div className="flex items-center gap-1.5 mt-1 min-w-0">
                             <span
                               className="w-1.5 h-1.5 rounded-full shrink-0"
                               style={{ background: categoriaColors[c.categoria] }}
                             />
-                            <span className="text-[11px] text-bokka-ink-3 truncate max-w-[200px]">
-                              {categoriaPagarLabel[c.categoria]}
-                              {c.fornecedor && ` · ${c.fornecedor}`}
-                            </span>
+                            <span className="text-[11px] text-bokka-ink-3 truncate">{detalhe}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-bokka-ink-2 tabular-nums hidden md:table-cell">
+                        <td className="px-4 py-3 text-bokka-ink-2 tabular-nums whitespace-nowrap">
                           {formatDate(c.dataVencimento)}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums font-semibold text-bokka-ink">
+                        <td className="px-4 py-3 text-right tabular-nums font-semibold text-bokka-ink whitespace-nowrap">
                           {formatCurrency(c.valor)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                             {podeQuitar && (
                               <button
                                 type="button"
@@ -885,8 +935,9 @@ export const AuditoriaPage = () => {
                               }}
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors"
                               title="Editar"
+                              aria-label="Editar conta"
                             >
-                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </button>
                             <button
                               type="button"
@@ -896,8 +947,9 @@ export const AuditoriaPage = () => {
                               }
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                               title="Excluir"
+                              aria-label="Excluir conta"
                             >
-                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1128,6 +1180,14 @@ export const AuditoriaPage = () => {
         onSubmit={handlePagamentoReceber}
       />
 
+      <CobrancaAsaasModal
+        conta={cobrancaConta}
+        nomePaciente={
+          (cobrancaConta && pacienteMap.get(cobrancaConta.pacienteId)) || `Paciente #${cobrancaConta?.pacienteId?.slice(-6) ?? ''}`
+        }
+        onClose={() => setCobrancaConta(null)}
+      />
+
       <ConfirmModal
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
@@ -1155,11 +1215,11 @@ const LucroCard = ({ value, loading }: { value: number; loading: boolean }) => {
         positive ? 'border-bokka-border' : 'border-bokka-danger/30',
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="inline-flex items-center gap-1 min-w-0">
+      <div className="flex items-start justify-between gap-2 min-h-9 @max-[9rem]:gap-1">
+        <span className="flex items-start gap-1 min-w-0">
           <span
             className={cn(
-              'text-sm tv:text-base truncate',
+              'text-sm tv:text-base leading-tight line-clamp-2',
               positive ? 'font-medium text-bokka-ink-3' : 'font-semibold text-bokka-danger-ink',
             )}
           >
@@ -1169,7 +1229,7 @@ const LucroCard = ({ value, loading }: { value: number; loading: boolean }) => {
         </span>
         <span
           className={cn(
-            'w-9 h-9 tv:w-11 tv:h-11 rounded-lg flex items-center justify-center shrink-0',
+            'w-9 h-9 tv:w-11 tv:h-11 @max-[9rem]:w-7 @max-[9rem]:h-7 rounded-lg flex items-center justify-center shrink-0',
             positive ? 'bg-bokka-primary-soft text-bokka-primary-text' : 'bg-bokka-danger-soft text-bokka-danger-ink',
           )}
         >
