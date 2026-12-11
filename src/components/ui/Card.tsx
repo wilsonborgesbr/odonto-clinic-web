@@ -116,14 +116,14 @@ export const KpiCard = ({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="inline-flex items-center gap-1 min-w-0">
-          <span className="text-sm tv:text-base font-medium text-bokka-ink-3 truncate">{label}</span>
+      <div className="flex items-start justify-between gap-2 min-h-9 @max-[9rem]:gap-1">
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="text-sm tv:text-base font-medium text-bokka-ink-3 leading-tight line-clamp-2">{label}</span>
           {sensitive && <VisibilityToggle />}
         </span>
         <span
           className={cn(
-            'w-9 h-9 tv:w-11 tv:h-11 rounded-lg flex items-center justify-center shrink-0',
+            'w-9 h-9 tv:w-11 tv:h-11 @max-[9rem]:w-7 @max-[9rem]:h-7 rounded-lg flex items-center justify-center shrink-0',
             toneIconClasses[tone],
           )}
         >
