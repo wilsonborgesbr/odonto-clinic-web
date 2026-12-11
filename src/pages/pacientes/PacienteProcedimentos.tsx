@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -9,6 +9,8 @@ import {
   Link2,
   ExternalLink,
   Grid3X3,
+  QrCode,
+  ReceiptText,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -32,9 +34,14 @@ import type { SelecaoDentes } from '../../components/odontograma/SeletorDenteFac
 import { MarcarNoOdontogramaConteudo } from '../../components/odontograma/MarcarNoOdontogramaModal';
 import { denteValido, dentesDoTexto, mapaDentes, separarDentes } from '../../lib/dentes';
 import { useMarcarDenteAposSalvar } from '../../hooks/useMarcarDenteAposSalvar';
+import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
+import { useContasReceberPorPaciente } from '../../services/financeiroService';
+import { CobrancaProcedimentoModal } from './CobrancaProcedimentoModal';
+import type { AlvoCobrancaProcedimento, EtapaCobrancaProcedimento } from './CobrancaProcedimentoModal';
 import type { MarcaNoSeletor } from '../../hooks/useMarcarDenteAposSalvar';
 import { ApiError } from '../../lib/api';
 import { formatDate, formatCurrency, cn } from '../../lib/utils';
+import { resumoParcelas } from '../../lib/parcelamento';
 import { nomeProcLabel, statusLabel, nomeProcOptions } from '../../lib/procedimentoLabels';
 import type {
   Procedimento,
@@ -97,11 +104,24 @@ const emptyProcedimento: Procedimento = {
 
 interface PacienteProcedimentosProps {
   pacienteId: string;
+  /**
+   * Só na página da ficha: "Lançar no Financeiro" e "Cobrar" em cada procedimento (com AUDITORIA_FINANCEIRA).
+   * `onEditarPaciente` abre a edição do cadastro, para corrigir o CPF que o Asaas recusou.
+   */
+  financeiro?: { onEditarPaciente: () => void };
 }
 
-export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps) => {
+export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProcedimentosProps) => {
   const { hasPermissao } = useAuth();
   const canOdontograma = hasPermissao('ODONTOGRAMA');
+  const comFinanceiro = !!financeiro && hasPermissao('AUDITORIA_FINANCEIRA');
+  const pacienteQ = usePaciente(comFinanceiro ? pacienteId : undefined);
+  // Consulta de apoio: se falhar, a ficha continua, só sem as ações do financeiro
+  const contasQ = useContasReceberPorPaciente(comFinanceiro ? pacienteId : undefined, { auxiliar: true });
+  const podeCobrar = usePodeCobrarAsaas(comFinanceiro);
+  const [cobranca, setCobranca] = useState<AlvoCobrancaProcedimento | null>(null);
+  // "Corrigir o cadastro": a edição do paciente só abre quando a cobrança termina de sair, sem dois Dialogs juntos
+  const editarAoFechar = useRef(false);
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<Procedimento | null>(null);
   // Um Dialog só, que troca de conteúdo: empilhar dois Dialogs do Headless UI na mesma leva de estado
@@ -126,6 +146,21 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
       return db.localeCompare(da);
     });
   }, [procedimentosQ.data]);
+
+  // Gerar: o procedimento ainda não tem conta a receber (vale em qualquer plano, é o fluxo manual). Cobrar: tem conta
+  // em aberto e a clínica cobra pelo Asaas. Paciente de convênio, cancelado, sem valor ou tudo pago: nenhuma das duas.
+  const acaoFinanceira = (item: Procedimento): EtapaCobrancaProcedimento | null => {
+    const paciente = pacienteQ.data;
+    const contas = contasQ.data;
+    if (!comFinanceiro || !item.id || !paciente || !contas) return null;
+    if (paciente.tipoPaciente === 'CONVENIO' || item.status === 'CANCELADO' || !(item.valor && item.valor > 0)) return null;
+    const doProcedimento = contas.filter((c) => c.procedimentoId === item.id);
+    if (doProcedimento.length === 0) return 'gerar';
+    const temAberta = doProcedimento.some(
+      (c) => c.status !== 'PAGO' && c.status !== 'CANCELADO' && c.valorTotal - (c.valorPago ?? 0) > 0.004,
+    );
+    return podeCobrar && temAberta ? 'cobrar' : null;
+  };
 
   const fecharModal = () => {
     setFormOpen(false);
@@ -252,6 +287,21 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
                             {item.odontogramaId ? 'Alterar odontograma' : 'Marcar no odontograma'}
                           </button>
                         )}
+                        {(() => {
+                          const acao = acaoFinanceira(item);
+                          if (!acao) return null;
+                          const Icone = acao === 'gerar' ? ReceiptText : QrCode;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setCobranca({ procedimento: item, etapa: acao })}
+                              className="alvo-toque inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-bokka-primary-text hover:bg-bokka-primary-soft transition-colors"
+                            >
+                              <Icone className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                              {acao === 'gerar' ? 'Lançar no Financeiro' : 'Cobrar'}
+                            </button>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
@@ -347,6 +397,25 @@ export const PacienteProcedimentos = ({ pacienteId }: PacienteProcedimentosProps
           />
         )}
       </Modal>
+
+      {comFinanceiro && financeiro && (
+        <CobrancaProcedimentoModal
+          alvo={cobranca}
+          pacienteId={pacienteId}
+          nomePaciente={pacienteQ.data?.nomeCompleto ?? ''}
+          podeCobrar={podeCobrar}
+          onClose={() => setCobranca(null)}
+          onCorrigirCadastro={() => {
+            editarAoFechar.current = true;
+            setCobranca(null);
+          }}
+          afterLeave={() => {
+            if (!editarAoFechar.current) return;
+            editarAoFechar.current = false;
+            financeiro.onEditarPaciente();
+          }}
+        />
+      )}
 
       <ConfirmModal
         open={!!confirmar}
@@ -677,7 +746,7 @@ export const ProcedimentoFormInline = ({
                 options={parcelaOptions}
                 hint={
                   values.valor && values.numeroParcelas
-                    ? `${values.numeroParcelas}x de ${formatCurrency(values.valor / values.numeroParcelas)}`
+                    ? resumoParcelas(values.valor, values.numeroParcelas)
                     : 'Até 24 parcelas'
                 }
                 error={errors.numeroParcelas}
