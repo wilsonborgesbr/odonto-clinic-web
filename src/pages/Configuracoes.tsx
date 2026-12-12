@@ -184,7 +184,7 @@ const ToggleRow = ({
       onClick={onToggle}
       className={cn(
         'w-11 h-6 rounded-full relative transition-colors shrink-0',
-        enabled ? 'bg-bokka-primary' : 'bg-bokka-border-strong',
+        enabled ? 'bg-bokka-primary' : 'bg-bokka-border-strong in-data-[theme=dark]:bg-bokka-field-edge',
       )}
     >
       <span
