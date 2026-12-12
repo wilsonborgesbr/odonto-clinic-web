@@ -9,12 +9,20 @@ interface CopiarCodigoProps {
   /** Como aparece na tela, se diferente do copiado (linha digitável com os pontos). */
   exibido?: string;
   textoBotao: string;
+  /** Aviso depois de copiar. */
+  textoCopiado?: string;
 }
 
 type Estado = 'livre' | 'copiado' | 'selecionado';
 
 /** Código longo com botão de copiar. Sem acesso à área de transferência, seleciona o texto para o Ctrl+C. */
-export const CopiarCodigo = ({ rotulo, valor, exibido, textoBotao }: CopiarCodigoProps) => {
+export const CopiarCodigo = ({
+  rotulo,
+  valor,
+  exibido,
+  textoBotao,
+  textoCopiado = 'Código copiado. Agora é só colar no app do banco.',
+}: CopiarCodigoProps) => {
   const id = useId();
   const campoRef = useRef<HTMLTextAreaElement>(null);
   const [estado, setEstado] = useState<Estado>('livre');
@@ -66,8 +74,8 @@ export const CopiarCodigo = ({ rotulo, valor, exibido, textoBotao }: CopiarCodig
         {estado === 'copiado' ? 'Copiado' : textoBotao}
       </Button>
       <p aria-live="polite" className="min-h-4 text-xs text-bokka-ink-3">
-        {estado === 'copiado' && 'Código copiado. Agora é só colar no app do banco.'}
-        {estado === 'selecionado' && 'Não deu para copiar sozinho: o código está selecionado, use Ctrl+C.'}
+        {estado === 'copiado' && textoCopiado}
+        {estado === 'selecionado' && 'Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C.'}
       </p>
     </div>
   );

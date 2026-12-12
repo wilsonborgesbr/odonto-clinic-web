@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, QrCode, RefreshCw, UserPen } from 'lucide-react';
+import { CreditCard, Loader2, QrCode, RefreshCw, UserPen } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { Segmentado } from '../../components/Segmentado';
@@ -19,7 +19,21 @@ import { contaReceberKeys } from '../../services/financeiroService';
 import type { ContaReceber, TipoCobrancaAsaas } from '../../types';
 import { CobrancaAsaasDetalhe } from './CobrancaAsaasDetalhe';
 
-const SEM_NOVA = new Set(['CRIANDO', 'INCERTA', 'PENDENTE', 'VENCIDA', 'CONFIRMADA', 'RECEBIDA']);
+/** Texto e botão de cada forma de cobrança, no passo de gerar. */
+const FORMAS: Record<TipoCobrancaAsaas, { ajuda: string; botao: string }> = {
+  PIX: {
+    ajuda: 'O paciente paga na hora pelo app do banco, com o QR Code ou o copia e cola.',
+    botao: 'Gerar cobrança Pix',
+  },
+  BOLETO: {
+    ajuda: 'O boleto pode levar até 3 dias úteis para compensar depois do pagamento.',
+    botao: 'Gerar boleto',
+  },
+  CREDIT_CARD: {
+    ajuda: 'O paciente paga à vista, por um link, na página segura do Asaas. O dinheiro cai cerca de 32 dias depois.',
+    botao: 'Gerar link do cartão',
+  },
+};
 
 /** O texto do backend, sem reescrever: a mensagem geral ou, na validação, a do campo. */
 const textoDoErro = (err: unknown): string => {
@@ -39,8 +53,8 @@ interface CobrancaAsaasConteudoProps {
 }
 
 /**
- * Cobrança de uma conta a receber: mostra a que já existe (GET ao abrir) ou gera uma nova, Pix ou boleto. Não mexe na
- * conta: a baixa vem do webhook quando o Asaas confirma o pagamento.
+ * Cobrança de uma conta a receber: mostra a que já existe (GET ao abrir) ou gera uma nova, por Pix, boleto ou cartão de
+ * crédito. Não mexe na conta: a baixa vem do webhook quando o Asaas confirma o pagamento.
  */
 export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro }: CobrancaAsaasConteudoProps) => {
   const qc = useQueryClient();
@@ -57,13 +71,17 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
     setTipo('PIX');
   }, [contaId]);
 
-  // Paga no Asaas: a lista ainda pode mostrar a conta em aberto
+  // Paga, contestada, estornada (no todo ou em parte) ou removida no Asaas: a lista ainda pode mostrar como era antes
   const paga = cobrancaPaga(c);
+  const mudouConta =
+    c && (paga || c.status === 'CONTESTADA' || c.status === 'ESTORNADA' || c.status === 'REMOVIDA')
+      ? `${c.id}:${c.status}:${c.valorDevolvido ?? 0}`
+      : null;
   useEffect(() => {
-    if (!paga) return;
+    if (!mudouConta) return;
     void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
     void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
-  }, [paga, qc]);
+  }, [mudouConta, qc]);
 
   const gerar = async () => {
     if (!contaId || gerarM.isPending || enviandoRef.current) return;
@@ -115,12 +133,24 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
         </div>
       );
     }
-    if (c && SEM_NOVA.has(c.status)) {
-      return <CobrancaAsaasDetalhe cobranca={c} atualizando={cobrancaQ.isFetching} onAtualizar={() => void cobrancaQ.refetch()} />;
-    }
+    const encerrada = c?.status === 'ESTORNADA' || c?.status === 'REMOVIDA';
+    // Contestada no cartão ou devolvida em parte, a cobrança não ocupa mais a conta: dá para cobrar o saldo que reabriu
+    const reabriu = !!c && restante > 0 && (c.status === 'CONTESTADA' || (paga && (c.valorDevolvido ?? 0) > 0));
+    const detalhe = c && !encerrada && (
+      <CobrancaAsaasDetalhe cobranca={c} atualizando={cobrancaQ.isFetching} onAtualizar={() => void cobrancaQ.refetch()} />
+    );
+    if (detalhe && !reabriu) return detalhe;
     return (
       <div className="flex flex-col gap-4">
-        {c && (
+        {detalhe}
+        {reabriu && (
+          <p className="border-t border-bokka-border pt-4 text-sm text-bokka-ink-2 text-pretty">
+            A conta voltou a ter saldo em aberto, e você pode gerar outra cobrança para ele.
+            {c.status === 'CONTESTADA' &&
+              ' Se a clínica ganhar a disputa com a nova ainda em aberto, ela é cancelada sozinha.'}
+          </p>
+        )}
+        {encerrada && (
           <p className="text-sm text-bokka-ink-2">
             A última cobrança desta conta foi {c.status === 'ESTORNADA' ? 'estornada' : 'removida no Asaas'}. Você pode gerar
             outra.
@@ -145,16 +175,25 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
           opcoes={[
             { valor: 'PIX', rotulo: 'Pix' },
             { valor: 'BOLETO', rotulo: 'Boleto' },
+            { valor: 'CREDIT_CARD', rotulo: 'Cartão de crédito' },
           ]}
         />
         <p className="text-xs text-bokka-ink-3 text-pretty">
-          {tipo === 'PIX'
-            ? 'O paciente paga na hora pelo app do banco, com o QR Code ou o copia e cola.'
-            : 'O boleto pode levar até 3 dias úteis para compensar depois do pagamento.'}{' '}
-          A conta a receber recebe a baixa automática quando o Asaas confirmar o pagamento.
+          {FORMAS[tipo].ajuda} A conta a receber recebe a baixa automática quando o Asaas confirmar o pagamento.
         </p>
-        <Button fullWidth loading={gerarM.isPending} icon={<QrCode className="w-4 h-4" aria-hidden="true" />} onClick={() => void gerar()}>
-          {tipo === 'PIX' ? 'Gerar cobrança Pix' : 'Gerar boleto'}
+        <Button
+          fullWidth
+          loading={gerarM.isPending}
+          icon={
+            tipo === 'CREDIT_CARD' ? (
+              <CreditCard className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <QrCode className="w-4 h-4" aria-hidden="true" />
+            )
+          }
+          onClick={() => void gerar()}
+        >
+          {FORMAS[tipo].botao}
         </Button>
         <p aria-live="polite" className="-mt-2 min-h-4 text-xs text-bokka-ink-3 text-center">
           {gerarM.isPending && 'Gerando a cobrança no Asaas. Pode levar alguns segundos.'}

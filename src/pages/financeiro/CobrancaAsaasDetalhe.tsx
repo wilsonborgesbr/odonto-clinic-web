@@ -4,6 +4,7 @@ import { Badge } from '../../components/ui/Badge';
 import type { BadgeTone } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { linkDeFaturaSeguro } from '../../lib/assinatura';
+import { aguardandoPagamento, nomeTipoCobranca, textoCreditoPrevisto } from '../../lib/cobrancaAsaas';
 import { formatarLinhaDigitavel, qrPixBase64 } from '../../lib/pagamento';
 import { formatCurrency, formatDate, formatDateTime } from '../../lib/utils';
 import { cobrancaPaga } from '../../services/asaasFinanceiroService';
@@ -17,9 +18,13 @@ const STATUS_COBRANCA: Record<StatusCobrancaAsaas, { rotulo: string; tom: BadgeT
   VENCIDA: { rotulo: 'Vencida', tom: 'danger' },
   CONFIRMADA: { rotulo: 'Pagamento confirmado', tom: 'success' },
   RECEBIDA: { rotulo: 'Paga', tom: 'success' },
+  CONTESTADA: { rotulo: 'Contestada no cartão', tom: 'danger' },
   ESTORNADA: { rotulo: 'Estornada', tom: 'neutral' },
   REMOVIDA: { rotulo: 'Removida no Asaas', tom: 'neutral' },
 };
+
+// Status que esta versão da tela ainda não conhece (o backend pode ganhar um antes): mostra neutro, em vez de quebrar
+const STATUS_DESCONHECIDO: { rotulo: string; tom: BadgeTone } = { rotulo: 'Em análise no Asaas', tom: 'neutral' };
 
 const linkClasse =
   'inline-flex w-full items-center justify-center gap-2 h-10 px-4 rounded-md border border-bokka-border-strong bg-bokka-surface text-sm text-bokka-ink hover:bg-bokka-surface-3 transition-colors';
@@ -38,15 +43,18 @@ interface CobrancaAsaasDetalheProps {
   onAtualizar: () => void;
 }
 
-/** Cobrança já gerada: situação, Pix (QR e copia e cola) ou linha digitável, link da fatura e "Atualizar". */
+/** Cobrança já gerada: situação, Pix (QR e copia e cola), linha digitável ou link do cartão, fatura e "Atualizar". */
 export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: CobrancaAsaasDetalheProps) => {
-  const st = STATUS_COBRANCA[c.status];
+  const st = STATUS_COBRANCA[c.status] ?? STATUS_DESCONHECIDO;
   const paga = cobrancaPaga(c);
   const gerando = c.status === 'CRIANDO' || c.status === 'INCERTA';
   const qr = qrPixBase64(c.pix?.qrCodeBase64);
   const fatura = linkDeFaturaSeguro(c.linkPagamento) ? c.linkPagamento : null;
   const pdf = linkDeFaturaSeguro(c.boletoUrl) ? c.boletoUrl : null;
-  const semCodigo = !paga && !gerando && !c.pix && !c.boleto;
+  const esperando = aguardandoPagamento(c.status);
+  // No cartão não existe código: o link é o próprio meio de pagar, e pix/boleto nulos são o normal
+  const cartao = c.tipo === 'CREDIT_CARD';
+  const devolvido = c.valorDevolvido ?? 0;
 
   return (
     <div className="space-y-4">
@@ -55,7 +63,7 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
           <Badge tone={st.tom} dot>
             {st.rotulo}
           </Badge>
-          <span className="text-xs font-semibold text-bokka-ink-3">{c.tipo === 'PIX' ? 'Pix' : 'Boleto'}</span>
+          <span className="text-xs font-semibold text-bokka-ink-3">{nomeTipoCobranca(c.tipo)}</span>
         </div>
         <p className="text-sm text-bokka-ink-2 tabular-nums">
           <span className="font-semibold text-bokka-ink">{formatCurrency(c.valor)}</span> · vence em {formatDate(c.vencimento)}
@@ -66,8 +74,9 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
         <p role="alert" className="flex gap-2 rounded-lg border border-bokka-warning/30 bg-bokka-warning-soft px-3 py-2 text-sm text-bokka-warning-ink">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span className="text-pretty">
-            O paciente pagou esta cobrança no Asaas, mas a conta já estava quitada ou cancelada por outro meio. Nada foi
-            somado à conta. Confira se é o caso de devolver o valor.
+            {c.valorExcedente
+              ? `O paciente pagou ${formatCurrency(c.valorExcedente)} a mais pelo Asaas. Avalie a devolução.`
+              : 'O paciente pagou esta cobrança no Asaas, mas a conta já estava quitada ou cancelada por outro meio. Nada foi somado à conta. Confira se é o caso de devolver o valor.'}
           </span>
         </p>
       )}
@@ -76,14 +85,38 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
         <div className="flex gap-3 rounded-xl bg-bokka-success-soft px-4 py-3 text-sm text-bokka-success-ink">
           <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div className="space-y-0.5">
-            <p className="font-semibold">Pagamento recebido{c.pagoEm ? ` em ${formatDate(c.pagoEm)}` : ''}.</p>
+            <p className="font-semibold">
+              {c.creditoPrevistoEm ? 'Pago pelo paciente' : 'Pagamento recebido'}
+              {c.pagoEm ? ` em ${formatDate(c.pagoEm)}` : ''}.
+            </p>
+            {c.creditoPrevistoEm && (
+              <p className="tabular-nums">
+                Dinheiro {textoCreditoPrevisto(c.creditoPrevistoEm)}, na previsão do Asaas.
+              </p>
+            )}
             {c.valorLiquido !== null && (
               <p className="tabular-nums">
-                Líquido {formatCurrency(c.valorLiquido)}
+                {devolvido > 0 ? 'Líquido antes da devolução' : 'Líquido'} {formatCurrency(c.valorLiquido)}
                 {c.taxaAsaas !== null && ` (taxa do Asaas ${formatCurrency(c.taxaAsaas)})`}
               </p>
             )}
-            {!c.pagamentoEmDuplicidade && <p>A baixa na conta a receber é feita sozinha.</p>}
+            {devolvido > 0 && (
+              <p className="tabular-nums">
+                <span className="font-semibold">{formatCurrency(devolvido)}</span> devolvido ao paciente (estorno parcial)
+              </p>
+            )}
+            {!c.pagamentoEmDuplicidade && devolvido === 0 && <p>A baixa na conta a receber é feita sozinha.</p>}
+          </div>
+        </div>
+      ) : c.status === 'CONTESTADA' ? (
+        <div className="flex gap-3 rounded-xl bg-bokka-danger-soft px-4 py-3 text-sm text-bokka-danger-ink">
+          <AlertTriangle className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">O paciente contestou esta compra no cartão.</p>
+            <p className="text-pretty">
+              O valor saiu da conta a receber enquanto a disputa corre, o que pode levar meses. Se a clínica ganhar, a baixa
+              volta sozinha.
+            </p>
           </div>
         </div>
       ) : gerando ? (
@@ -118,17 +151,36 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
             </LinkExterno>
           )}
         </div>
-      ) : semCodigo ? (
+      ) : !esperando ? (
+        <p className="text-sm text-bokka-ink-2 text-pretty">Atualize a situação em instantes para ver a mudança.</p>
+      ) : cartao ? (
+        fatura ? (
+          <div className="space-y-3">
+            <p className="text-sm text-bokka-ink-2 text-pretty">
+              Envie o link ao paciente. Ele digita os dados do cartão na página segura do Asaas, e nada do cartão passa pelo
+              Bokka.
+            </p>
+            <CopiarCodigo
+              rotulo="Link de pagamento"
+              valor={fatura}
+              textoBotao="Copiar link de pagamento"
+              textoCopiado="Link copiado. Agora é só enviar ao paciente."
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-bokka-ink-2 text-pretty">O link de pagamento ainda não chegou do Asaas.</p>
+        )
+      ) : (
         <p className="text-sm text-bokka-ink-2 text-pretty">
           O código de pagamento ainda não está disponível no Asaas. Use o link da fatura abaixo, que tem o Pix e o boleto, ou atualize em
           instantes.
         </p>
-      ) : null}
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        {fatura && !paga && (
+        {fatura && esperando && (
           <LinkExterno href={fatura} icone={<ExternalLink className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}>
-            Abrir fatura
+            {cartao ? 'Abrir página de pagamento' : 'Abrir fatura'}
           </LinkExterno>
         )}
         <Button

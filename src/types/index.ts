@@ -415,7 +415,10 @@ export type OrigemRecebimento = 'MANUAL' | 'EDICAO' | 'ASAAS';
 /** Item de ContaReceber.recebimentos (docs/contrato-recebimentos-conta-receber.md). */
 export interface RecebimentoContaReceber {
   id: string;
+  /** Já sem o que foi devolvido em estorno parcial (`valorDevolvido`): não descontar de novo. */
   valor: number;
+  /** Devolvido ao paciente em estorno parcial no Asaas; null se nada foi. */
+  valorDevolvido?: number | null;
   /** Taxa do Asaas sobre o pagamento; null fora do Asaas ou enquanto a taxa não chegou. */
   taxaAsaas: number | null;
   /** O que fica para a clínica. null em recebimento antigo ou com a taxa do Asaas ainda por chegar: usar `valor`. */
@@ -423,14 +426,16 @@ export interface RecebimentoContaReceber {
   forma: FormaPagamentoEnum | null;
   formaPrevista: FormaPagamentoEnum | null;
   formaConfere: boolean | null;
-  /** 'AAAA-MM-DD': dia em que o dinheiro entrou. */
+  /** 'AAAA-MM-DD': dia em que o paciente pagou. */
   data: string;
+  /** 'AAAA-MM-DD': pago no Asaas, mas o dinheiro só cai neste dia (cartão). null quando já caiu. */
+  creditoPrevistoEm?: string | null;
   origem: OrigemRecebimento;
   registradoPorUserId: string | null;
   registradoPorNome: string | null;
   asaasPaymentId: string | null;
   registradoEm: string;
-  /** Estornado no Asaas: já saiu do valorPago, fica só no histórico. */
+  /** Estornado no Asaas ou contestado no cartão: já saiu do valorPago, fica só no histórico. */
   estornadoEm: string | null;
 }
 
@@ -1002,9 +1007,12 @@ export interface PlanoAssinaturaDTO {
 
 export type SyncStatusAsaasFinanceiro = 'ATIVO' | 'ERRO_AUTH' | 'DESCONECTADO';
 
-export type TipoCobrancaAsaas = 'PIX' | 'BOLETO';
+export type TipoCobrancaAsaas = 'PIX' | 'BOLETO' | 'CREDIT_CARD';
 
-/** CRIANDO e INCERTA são estados internos de passagem (a cobrança está sendo criada no Asaas). */
+/**
+ * CRIANDO e INCERTA são estados internos de passagem (a cobrança está sendo criada no Asaas). CONTESTADA: chargeback do
+ * cartão em disputa, com a baixa desfeita; pode voltar a CONFIRMADA e não impede gerar outra cobrança.
+ */
 export type StatusCobrancaAsaas =
   | 'CRIANDO'
   | 'INCERTA'
@@ -1012,13 +1020,14 @@ export type StatusCobrancaAsaas =
   | 'VENCIDA'
   | 'CONFIRMADA'
   | 'RECEBIDA'
+  | 'CONTESTADA'
   | 'ESTORNADA'
   | 'REMOVIDA';
 
 /**
  * Cobrança do paciente na conta Asaas da clínica (POST /api/financeiro/asaas/cobrancas e
  * GET /api/financeiro/asaas/cobrancas/conta/{contaReceberId}). `pix`/`boleto` vêm só com a cobrança em aberto; nulos em
- * aberto = o Asaas não respondeu a tempo (usar `linkPagamento`).
+ * aberto = o Asaas não respondeu a tempo (usar `linkPagamento`). No cartão são sempre nulos: só existe o `linkPagamento`.
  */
 export interface CobrancaAsaasDTO {
   id: string;
@@ -1034,8 +1043,14 @@ export interface CobrancaAsaasDTO {
   boletoUrl: string | null;
   pix: { copiaECola: string; qrCodeBase64: string | null; expiraEm: string | null } | null;
   boleto: { linhaDigitavel: string; codigoBarras: string | null } | null;
-  /** Pago no Asaas com a conta já quitada ou cancelada por outro meio: nada foi somado (pode ser caso de devolução). */
+  /** Pago no Asaas acima do saldo da conta: só o saldo foi somado (pode ser caso de devolução). */
   pagamentoEmDuplicidade: boolean;
+  /** Quanto foi pago acima do saldo, descontado o que já foi devolvido. */
+  valorExcedente?: number | null;
+  /** 'AAAA-MM-DD': dia previsto para o dinheiro cair. Só com a cobrança CONFIRMADA. */
+  creditoPrevistoEm?: string | null;
+  /** Total devolvido em estornos parciais. Aqui `valor` e `valorLiquido` são os do pagamento, antes da devolução. */
+  valorDevolvido?: number | null;
   criadaEm: string;
 }
 
@@ -1064,7 +1079,11 @@ export interface ContaCobrancaPacienteDTO {
     pagoEm: string | null;
     linkPagamento: string | null;
     pagamentoEmDuplicidade: boolean;
+    creditoPrevistoEm?: string | null;
+    valorDevolvido?: number | null;
   } | null;
+  /** Histórico de cada valor recebido; [] sem histórico. */
+  recebimentos?: RecebimentoContaReceber[];
 }
 
 /**

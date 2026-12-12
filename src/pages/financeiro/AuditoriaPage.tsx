@@ -39,6 +39,7 @@ import { CobrancaAsaasModal } from './CobrancaAsaasModal';
 import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
 import { useSaldoAsaas } from '../../hooks/useSaldoAsaas';
 import { useFinanceiroAoVivo } from '../../hooks/useFinanceiroAoVivo';
+import { creditoPrevistoDaConta, devolvidoDaConta } from '../../lib/cobrancaAsaas';
 import { recebidoNoMes, recebidoNoTotal, recebidoPorMes } from '../../lib/caixa';
 import {
   useAtualizarContaPagar,
@@ -568,6 +569,8 @@ export const AuditoriaPage = () => {
                 {receberFiltradas.map((c) => {
                   const restante = Math.max(0, (c.valorTotal ?? 0) - (c.valorPago ?? 0));
                   const podeReceber = c.status !== 'PAGO' && c.status !== 'CANCELADO' && restante > 0;
+                  const credito = creditoPrevistoDaConta(c.recebimentos);
+                  const devolvido = devolvidoDaConta(c.recebimentos);
                   return (
                     <div key={c.id} className="px-4 py-3">
                       <div className="flex items-start justify-between gap-3">
@@ -584,6 +587,10 @@ export const AuditoriaPage = () => {
                         <div className="text-right shrink-0">
                           <p className="font-semibold text-bokka-ink tabular-nums">{formatCurrency(c.valorTotal)}</p>
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
+                          {credito && <p className="text-[11px] text-bokka-ink-3 mt-1 tabular-nums">{credito}</p>}
+                          {devolvido > 0 && (
+                            <p className="text-[11px] text-bokka-warning-ink mt-0.5 tabular-nums">{formatCurrency(devolvido)} devolvido</p>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center justify-end gap-1 mt-2">
@@ -603,7 +610,7 @@ export const AuditoriaPage = () => {
                             type="button"
                             onClick={() => setCobrancaConta(c)}
                             className="px-3 h-9 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors"
-                            title="Cobrar (Pix ou boleto)"
+                            title="Cobrar (Pix, boleto ou cartão)"
                           >
                             <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                             Cobrar
@@ -662,6 +669,8 @@ export const AuditoriaPage = () => {
                   {receberFiltradas.map((c) => {
                     const restante = Math.max(0, (c.valorTotal ?? 0) - (c.valorPago ?? 0));
                     const podeReceber = c.status !== 'PAGO' && c.status !== 'CANCELADO' && restante > 0;
+                    const credito = creditoPrevistoDaConta(c.recebimentos);
+                    const devolvido = devolvidoDaConta(c.recebimentos);
                     const descricao = formatDescricaoFinanceira(c.descricao);
                     const paciente = pacienteMap.get(c.pacienteId) || `Paciente #${c.pacienteId?.slice(-6)}`;
                     return (
@@ -680,9 +689,15 @@ export const AuditoriaPage = () => {
                               +{formatCurrency(c.valorPago)} recebido
                             </div>
                           )}
+                          {devolvido > 0 && (
+                            <div className="text-[11px] text-bokka-warning-ink mt-0.5">{formatCurrency(devolvido)} devolvido</div>
+                          )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
+                          {credito && (
+                            <div className="text-[11px] text-bokka-ink-3 mt-1 leading-tight whitespace-normal tabular-nums">{credito}</div>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
@@ -702,7 +717,7 @@ export const AuditoriaPage = () => {
                                 type="button"
                                 onClick={() => setCobrancaConta(c)}
                                 className="px-2.5 h-8 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors"
-                                title="Cobrar (Pix ou boleto)"
+                                title="Cobrar (Pix, boleto ou cartão)"
                               >
                                 <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                                 Cobrar
@@ -1181,7 +1196,8 @@ export const AuditoriaPage = () => {
       />
 
       <CobrancaAsaasModal
-        conta={cobrancaConta}
+        // A versão atual da lista: um pagamento ou estorno com a janela aberta muda o saldo a cobrar
+        conta={cobrancaConta && (receber.find((c) => c.id === cobrancaConta.id) ?? cobrancaConta)}
         nomePaciente={
           (cobrancaConta && pacienteMap.get(cobrancaConta.pacienteId)) || `Paciente #${cobrancaConta?.pacienteId?.slice(-6) ?? ''}`
         }
