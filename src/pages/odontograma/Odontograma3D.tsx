@@ -354,8 +354,8 @@ const UpperTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
         <g key={ri}>
           <path
             d={d}
-            fill={isAusente || isDenteIncluso ? '#E8ECF0' : `url(#${p}dentin-grad)`}
-            stroke={isAusente || isDenteIncluso ? '#B0B8C4' : '#B08D5D'}
+            fill={isAusente || isDenteIncluso ? 'var(--odo-fantasma)' : `url(#${p}dentin-grad)`}
+            stroke={isAusente || isDenteIncluso ? 'var(--odo-fantasma-borda)' : '#B08D5D'}
             strokeWidth="0.7"
             opacity={opacity}
             pointerEvents="none"
@@ -384,7 +384,7 @@ const UpperTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
         d={crownGeom.path}
         fill={crownFill}
         stroke={
-          isAusente ? '#B0B8C4'
+          isAusente ? 'var(--odo-fantasma-borda)'
           : isDenteIncluso ? 'var(--cond-preto-stroke)'
           : (crownFillMode === 'natural' || crownFillMode === 'natural-com-faces' ? '#B0A78F' : stroke)
         }
@@ -583,8 +583,8 @@ const LowerTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
         <g key={ri}>
           <path
             d={d}
-            fill={isAusente || isDenteIncluso ? '#E8ECF0' : `url(#${p}dentin-grad)`}
-            stroke={isAusente || isDenteIncluso ? '#B0B8C4' : '#B08D5D'}
+            fill={isAusente || isDenteIncluso ? 'var(--odo-fantasma)' : `url(#${p}dentin-grad)`}
+            stroke={isAusente || isDenteIncluso ? 'var(--odo-fantasma-borda)' : '#B08D5D'}
             strokeWidth="0.7"
             opacity={opacity}
             pointerEvents="none"
@@ -613,7 +613,7 @@ const LowerTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
         d={crownGeom.path}
         fill={crownFill}
         stroke={
-          isAusente ? '#B0B8C4'
+          isAusente ? 'var(--odo-fantasma-borda)'
           : isDenteIncluso ? 'var(--cond-preto-stroke)'
           : (crownFillMode === 'natural' || crownFillMode === 'natural-com-faces' ? '#B0A78F' : stroke)
         }

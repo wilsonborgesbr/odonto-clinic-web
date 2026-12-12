@@ -374,8 +374,8 @@ export function crownFillMode(condicao: CondicaoDenteEnum | undefined, faces: Fa
 }
 
 export const crownFillColor = (mode: CrownFillMode, fill: string): string =>
-  mode === 'ausente' ? '#E8ECF0'
-    : mode === 'incluso' ? '#E8ECF0'
+  mode === 'ausente' ? 'var(--odo-fantasma)'
+    : mode === 'incluso' ? 'var(--odo-fantasma)'
     : mode === 'coroa-implante' ? '#CBD5E1'
     : mode === 'coroa-total' ? fill
     : mode === 'total' ? fill

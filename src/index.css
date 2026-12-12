@@ -232,6 +232,9 @@ body,
   /* Preto clínico (Ausente, Dente incluso): no escuro o preto some no fundo, então ganha contorno claro. */
   --cond-preto-fill: #111827;
   --cond-preto-stroke: #111827;
+  /* Dente ausente e incluso no desenho (coroa e raiz "fantasma", sempre com transparência): no escuro vira o preto clínico com contorno claro. */
+  --odo-fantasma: #E8ECF0;
+  --odo-fantasma-borda: #B0B8C4;
 }
 
 /* Tema escuro — referência: docs/prototipo-grafico-produtividade.html (tema Escuro) e docs/auditoria-dark-mode.md §8.
@@ -389,6 +392,8 @@ body,
   --odo-gengiva-brilho: #C79AAB;
   --cond-preto-fill: #000000;
   --cond-preto-stroke: #E2E8F0;
+  --odo-fantasma: var(--cond-preto-fill);
+  --odo-fantasma-borda: var(--cond-preto-stroke);
 }
 
 /* Transição do toggle de privacidade financeira (olho + valor mascarado) — pequeno "pop"
