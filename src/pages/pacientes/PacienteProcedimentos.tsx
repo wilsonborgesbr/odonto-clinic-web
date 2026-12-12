@@ -204,7 +204,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
   return (
     <>
       <div className="bg-bokka-surface-2 border border-bokka-border rounded-2xl overflow-hidden">
-        <div className="p-5 pb-3 flex items-center justify-between">
+        <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-bokka-ink">Procedimentos</h3>
             <p className="text-xs text-bokka-ink-3 mt-0.5">
@@ -600,7 +600,7 @@ export const ProcedimentoFormInline = ({
           {showOdontogramaLink && canOdontograma && (
             <Link
               to={`/pacientes/${pacienteId}/odontograma`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-strong"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
             >
               <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
               Abrir odontograma completo

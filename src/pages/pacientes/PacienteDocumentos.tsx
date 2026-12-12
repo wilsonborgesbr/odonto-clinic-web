@@ -106,7 +106,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
   return (
     <>
       <div className="bg-bokka-surface-2 border border-bokka-border rounded-2xl overflow-hidden">
-        <div className="p-5 pb-3 flex items-center justify-between">
+        <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-bokka-ink">Documentos</h3>
             <p className="text-xs text-bokka-ink-3 mt-0.5">

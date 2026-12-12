@@ -543,7 +543,7 @@ const ToggleField = ({
       onClick={() => onChange(!checked)}
       className={cn(
         'relative w-10 h-[22px] rounded-full transition-colors shrink-0',
-        checked ? 'bg-bokka-primary' : 'bg-bokka-border-strong',
+        checked ? 'bg-bokka-primary' : 'bg-bokka-border-strong in-data-[theme=dark]:bg-bokka-field-edge',
       )}
     >
       <span

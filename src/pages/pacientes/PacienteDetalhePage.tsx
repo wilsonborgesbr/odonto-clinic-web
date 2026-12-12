@@ -302,7 +302,7 @@ export const PacienteDetalhePage = () => {
                   const commonClass = cn(
                     'w-10 h-10 rounded-full flex items-center justify-center transition-colors border border-bokka-border',
                     disabled
-                      ? 'text-bokka-ink-3 bg-bokka-surface-2 cursor-not-allowed'
+                      ? 'text-bokka-ink-3 bg-bokka-surface-2 opacity-50 cursor-not-allowed'
                       : 'text-bokka-ink-2 bg-bokka-surface hover:bg-bokka-primary hover:text-white hover:border-bokka-primary',
                   );
                   return btn.href ? (

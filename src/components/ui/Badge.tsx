@@ -18,7 +18,7 @@ const toneClasses: Record<BadgeTone, string> = {
   danger: 'bg-bokka-danger-soft text-bokka-danger-ink',
   info: 'bg-bokka-info-soft text-bokka-info-ink',
   neutral: 'bg-bokka-neutral-soft text-bokka-neutral-ink',
-  primary: 'bg-bokka-primary-soft text-bokka-primary-ink',
+  primary: 'bg-bokka-primary-soft text-bokka-primary-text',
   violet: 'bg-bokka-tone-5 text-bokka-tone-5-ink',
 };
 
