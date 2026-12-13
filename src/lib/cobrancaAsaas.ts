@@ -1,18 +1,19 @@
 import type { RecebimentoContaReceber, StatusCobrancaAsaas, TipoCobrancaAsaas } from '../types';
 import { formatDate } from './utils';
 
-const TIPOS: Record<TipoCobrancaAsaas, { nome: string; curto: string }> = {
-  PIX: { nome: 'Pix', curto: 'Pix' },
-  BOLETO: { nome: 'Boleto', curto: 'Boleto' },
-  CREDIT_CARD: { nome: 'Cartão de crédito', curto: 'Cartão' },
+const TIPOS: Record<TipoCobrancaAsaas, { nome: string; aguardando: string; vencida: string }> = {
+  PIX: { nome: 'Pix', aguardando: 'Aguardando Pix', vencida: 'Pix vencido' },
+  BOLETO: { nome: 'Boleto', aguardando: 'Aguardando boleto', vencida: 'Boleto vencido' },
+  CREDIT_CARD: { nome: 'Cartão de crédito', aguardando: 'Aguardando cartão', vencida: 'Link do cartão vencido' },
 };
 
 // Um tipo que esta versão da tela ainda não conhece não pode aparecer como Pix nem como boleto
-const DESCONHECIDO = { nome: 'Cobrança', curto: 'Cobrança' };
+const DESCONHECIDO = { nome: 'Cobrança', aguardando: 'Aguardando pagamento', vencida: 'Cobrança vencida' };
 
 export const nomeTipoCobranca = (tipo: TipoCobrancaAsaas): string => (TIPOS[tipo] ?? DESCONHECIDO).nome;
-/** Para selos: "Cartão aguardando". */
-export const nomeCurtoTipoCobranca = (tipo: TipoCobrancaAsaas): string => (TIPOS[tipo] ?? DESCONHECIDO).curto;
+/** Selos da parcela: "Aguardando Pix", "Boleto vencido". */
+export const seloAguardando = (tipo: TipoCobrancaAsaas): string => (TIPOS[tipo] ?? DESCONHECIDO).aguardando;
+export const seloVencida = (tipo: TipoCobrancaAsaas): string => (TIPOS[tipo] ?? DESCONHECIDO).vencida;
 
 /** Esperando o paciente pagar: só nessas o Asaas tem código (Pix, boleto) ou link de cartão valendo. */
 export const aguardandoPagamento = (status: StatusCobrancaAsaas): boolean => status === 'PENDENTE' || status === 'VENCIDA';

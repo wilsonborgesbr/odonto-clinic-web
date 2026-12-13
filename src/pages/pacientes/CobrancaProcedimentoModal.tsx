@@ -9,7 +9,7 @@ import { Modal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
 import { ApiError } from '../../lib/api';
 import { cn, formatCurrency, formatDate, formatDescricaoFinanceira, hojeIso } from '../../lib/utils';
-import { creditoPrevistoDaConta, nomeCurtoTipoCobranca } from '../../lib/cobrancaAsaas';
+import { creditoPrevistoDaConta, seloAguardando, seloVencida } from '../../lib/cobrancaAsaas';
 import { dividirParcelas, resumoParcelas } from '../../lib/parcelamento';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import { useCobrancasPaciente } from '../../services/asaasFinanceiroService';
@@ -33,15 +33,14 @@ const podeAbrir = (p: ContaCobrancaPacienteDTO) => emAberto(p) || pagaNoAsaas(p)
 const situacao = (p: ContaCobrancaPacienteDTO): { texto: string; tom: BadgeTone } => {
   if (p.status === 'CANCELADO') return { texto: 'Cancelada', tom: 'neutral' };
   // Estorno parcial: a cobrança segue paga, mas a conta voltou a ter saldo
-  if (pagaNoAsaas(p) && emAberto(p) && (p.cobranca?.valorDevolvido ?? 0) > 0) return { texto: 'Devolvida em parte', tom: 'warning' };
+  if (pagaNoAsaas(p) && emAberto(p) && (p.cobranca?.valorDevolvido ?? 0) > 0) return { texto: 'Estorno parcial', tom: 'warning' };
   if (pagaNoAsaas(p)) return { texto: 'Paga', tom: 'success' };
   if (p.status === 'PAGO' || p.saldo <= 0) return { texto: 'Paga', tom: 'success' };
-  const forma = p.cobranca ? nomeCurtoTipoCobranca(p.cobranca.tipo) : '';
   switch (p.cobranca?.status) {
     case 'PENDENTE':
-      return { texto: `${forma} aguardando`, tom: 'warning' };
+      return { texto: seloAguardando(p.cobranca.tipo), tom: 'warning' };
     case 'VENCIDA':
-      return { texto: `${forma} vencido`, tom: 'danger' };
+      return { texto: seloVencida(p.cobranca.tipo), tom: 'danger' };
     case 'CRIANDO':
     case 'INCERTA':
       return { texto: 'Gerando', tom: 'info' };

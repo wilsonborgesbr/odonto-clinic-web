@@ -21,7 +21,7 @@ export const CopiarCodigo = ({
   valor,
   exibido,
   textoBotao,
-  textoCopiado = 'Código copiado. Agora é só colar no app do banco.',
+  textoCopiado = 'Código copiado. Cole-o no aplicativo do banco.',
 }: CopiarCodigoProps) => {
   const id = useId();
   const campoRef = useRef<HTMLTextAreaElement>(null);
@@ -75,7 +75,7 @@ export const CopiarCodigo = ({
       </Button>
       <p aria-live="polite" className="min-h-4 text-xs text-bokka-ink-3">
         {estado === 'copiado' && textoCopiado}
-        {estado === 'selecionado' && 'Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C.'}
+        {estado === 'selecionado' && 'Não foi possível copiar automaticamente. O texto está selecionado: use Ctrl+C.'}
       </p>
     </div>
   );

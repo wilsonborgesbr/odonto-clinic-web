@@ -76,7 +76,7 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
           <span className="text-pretty">
             {c.valorExcedente
               ? `O paciente pagou ${formatCurrency(c.valorExcedente)} a mais pelo Asaas. Avalie a devolução.`
-              : 'O paciente pagou esta cobrança no Asaas, mas a conta já estava quitada ou cancelada por outro meio. Nada foi somado à conta. Confira se é o caso de devolver o valor.'}
+              : 'O paciente pagou esta cobrança no Asaas, mas a conta já estava quitada ou cancelada por outro meio. Nenhum valor foi lançado na conta. Verifique se é necessário devolver o valor ao paciente.'}
           </span>
         </p>
       )}
@@ -86,12 +86,12 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
           <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div className="space-y-0.5">
             <p className="font-semibold">
-              {c.creditoPrevistoEm ? 'Pago pelo paciente' : 'Pagamento recebido'}
+              {c.creditoPrevistoEm ? 'Pagamento efetuado pelo paciente' : 'Pagamento recebido'}
               {c.pagoEm ? ` em ${formatDate(c.pagoEm)}` : ''}.
             </p>
             {c.creditoPrevistoEm && (
               <p className="tabular-nums">
-                Dinheiro {textoCreditoPrevisto(c.creditoPrevistoEm)}, na previsão do Asaas.
+                Valor {textoCreditoPrevisto(c.creditoPrevistoEm)}, conforme a previsão do Asaas.
               </p>
             )}
             {c.valorLiquido !== null && (
@@ -105,7 +105,7 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
                 <span className="font-semibold">{formatCurrency(devolvido)}</span> devolvido ao paciente (estorno parcial)
               </p>
             )}
-            {!c.pagamentoEmDuplicidade && devolvido === 0 && <p>A baixa na conta a receber é feita sozinha.</p>}
+            {!c.pagamentoEmDuplicidade && devolvido === 0 && <p>O recebimento é realizado de forma automática.</p>}
           </div>
         </div>
       ) : c.status === 'CONTESTADA' ? (
@@ -114,8 +114,8 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
           <div className="space-y-0.5">
             <p className="font-semibold">O paciente contestou esta compra no cartão.</p>
             <p className="text-pretty">
-              O valor saiu da conta a receber enquanto a disputa corre, o que pode levar meses. Se a clínica ganhar, a baixa
-              volta sozinha.
+              O valor foi retirado da conta a receber enquanto a disputa estiver em andamento, o que pode levar meses. Se a
+              clínica vencer a disputa, o recebimento é restabelecido de forma automática.
             </p>
           </div>
         </div>
@@ -157,18 +157,18 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
         fatura ? (
           <div className="space-y-3">
             <p className="text-sm text-bokka-ink-2 text-pretty">
-              Envie o link ao paciente. Ele digita os dados do cartão na página segura do Asaas, e nada do cartão passa pelo
+              Envie o link ao paciente. Os dados do cartão são informados na página segura do Asaas e não passam pelo
               Bokka.
             </p>
             <CopiarCodigo
               rotulo="Link de pagamento"
               valor={fatura}
               textoBotao="Copiar link de pagamento"
-              textoCopiado="Link copiado. Agora é só enviar ao paciente."
+              textoCopiado="Link copiado. Envie-o ao paciente."
             />
           </div>
         ) : (
-          <p className="text-sm text-bokka-ink-2 text-pretty">O link de pagamento ainda não chegou do Asaas.</p>
+          <p className="text-sm text-bokka-ink-2 text-pretty">O link de pagamento ainda não foi disponibilizado pelo Asaas.</p>
         )
       ) : (
         <p className="text-sm text-bokka-ink-2 text-pretty">

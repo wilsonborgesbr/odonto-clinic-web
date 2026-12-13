@@ -356,7 +356,7 @@ export const OdontogramaPacientePage = () => {
                 ? `${historicoQ.data.length} ${historicoQ.data.length === 1 ? 'odontograma registrado' : 'odontogramas registrados'}`
                 : historicoFalhou
                   ? 'Histórico não carregado'
-                  : 'Carregando histórico...'}
+                  : 'Carregando histórico…'}
             </p>
           </div>
         </div>

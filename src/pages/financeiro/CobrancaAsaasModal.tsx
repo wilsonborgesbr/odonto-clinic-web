@@ -22,15 +22,15 @@ import { CobrancaAsaasDetalhe } from './CobrancaAsaasDetalhe';
 /** Texto e botão de cada forma de cobrança, no passo de gerar. */
 const FORMAS: Record<TipoCobrancaAsaas, { ajuda: string; botao: string }> = {
   PIX: {
-    ajuda: 'O paciente paga na hora pelo app do banco, com o QR Code ou o copia e cola.',
+    ajuda: 'O paciente paga na hora pelo aplicativo do banco, com o QR Code ou o código copia e cola.',
     botao: 'Gerar cobrança Pix',
   },
   BOLETO: {
-    ajuda: 'O boleto pode levar até 3 dias úteis para compensar depois do pagamento.',
+    ajuda: 'O boleto pode levar até 3 dias úteis para ser compensado após o pagamento.',
     botao: 'Gerar boleto',
   },
   CREDIT_CARD: {
-    ajuda: 'O paciente paga à vista, por um link, na página segura do Asaas. O dinheiro cai cerca de 32 dias depois.',
+    ajuda: 'O paciente paga à vista, por um link, na página segura do Asaas. O valor é creditado em cerca de 32 dias após o pagamento.',
     botao: 'Gerar link do cartão',
   },
 };
@@ -145,9 +145,9 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
         {detalhe}
         {reabriu && (
           <p className="border-t border-bokka-border pt-4 text-sm text-bokka-ink-2 text-pretty">
-            A conta voltou a ter saldo em aberto, e você pode gerar outra cobrança para ele.
+            A conta voltou a ter saldo em aberto. É possível gerar uma nova cobrança para esse valor.
             {c.status === 'CONTESTADA' &&
-              ' Se a clínica ganhar a disputa com a nova ainda em aberto, ela é cancelada sozinha.'}
+              ' Se a clínica vencer a disputa enquanto a nova cobrança estiver em aberto, ela é cancelada de forma automática.'}
           </p>
         )}
         {encerrada && (
@@ -179,7 +179,7 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
           ]}
         />
         <p className="text-xs text-bokka-ink-3 text-pretty">
-          {FORMAS[tipo].ajuda} A conta a receber recebe a baixa automática quando o Asaas confirmar o pagamento.
+          {FORMAS[tipo].ajuda} O recebimento é realizado de forma automática quando o Asaas confirmar o pagamento.
         </p>
         <Button
           fullWidth
