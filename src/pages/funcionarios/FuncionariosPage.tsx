@@ -32,29 +32,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 import { cn, formatCpf, formatPhone, ordenarPorNome, sanitizeEnderecoPayload } from '../../lib/utils';
-import type { Funcionario, CargoFuncionarioEnum } from '../../types';
-
-const cargoLabel: Record<CargoFuncionarioEnum, string> = {
-  RECEPCIONISTA: 'Recepcionista',
-  SECRETARIA: 'Secretária(o)',
-  AUXILIAR_SAUDE_BUCAL: 'Aux. Saúde Bucal (ASB)',
-  AUXILIAR_DENTARIO: 'Auxiliar Dentário',
-  TECNICO_SAUDE_BUCAL: 'Téc. Saúde Bucal (TSB)',
-  TECNICO_PROTESE_DENTARIA: 'Téc. Prótese Dentária',
-  TECNICO_RADIOLOGIA: 'Téc. Radiologia',
-  AUXILIAR_ADMINISTRATIVO: 'Aux. Administrativo',
-  ADMINISTRATIVO: 'Administrativo',
-  SOCIO: 'Sócio(a)',
-  COORDENADOR_CLINICO: 'Coordenador(a) Clínico(a)',
-  GERENTE: 'Gerente',
-  FINANCEIRO: 'Financeiro',
-  MARKETING: 'Marketing',
-  COMERCIAL: 'Comercial',
-  SERVICOS_GERAIS: 'Serviços Gerais',
-  SEGURANCA: 'Segurança',
-  ESTAGIARIO: 'Estagiário(a)',
-  OUTRO: 'Outro',
-};
+import { rotuloCargo } from '../../lib/cargoLabels';
+import type { Funcionario } from '../../types';
 
 export const FuncionariosPage = () => {
   const [filter, setFilter] = useState<'todos' | 'ativos' | 'inativos'>('todos');
@@ -312,7 +291,7 @@ export const FuncionariosPage = () => {
                   </div>
                   <p className="text-xs text-bokka-ink-3 mt-0.5 tabular-nums">{formatCpf(f.cpf)}</p>
                   <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-bokka-primary-soft text-bokka-primary-text text-[10px] font-semibold">
-                    {cargoLabel[f.cargo] ?? f.cargo}
+                    {rotuloCargo(f.cargo)}
                   </span>
                 </div>
 

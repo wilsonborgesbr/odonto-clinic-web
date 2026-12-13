@@ -434,11 +434,19 @@ export const formatDate = (iso?: string | null): string => {
   return dateFormatter.format(d);
 };
 
+/**
+ * Só a primeira letra do texto em maiúscula ("domingo, 13 de dezembro" vira "Domingo, 13 de dezembro"). Use no lugar da
+ * classe `capitalize` do CSS, que põe maiúscula em toda palavra ("13 De Dezembro") e erra o português.
+ */
+export const primeiraMaiuscula = (texto: string): string =>
+  texto ? texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1) : texto;
+
+/** Data por extenso: "Domingo, 13 de dezembro" (dia da semana com inicial maiúscula, mês e preposição minúsculos). */
 export const formatDateLong = (iso?: string | Date | null): string => {
   if (!iso) return '';
   const d = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return '';
-  return dateLongFormatter.format(d);
+  return primeiraMaiuscula(dateLongFormatter.format(d));
 };
 
 export const formatTime = (iso?: string | null): string => {

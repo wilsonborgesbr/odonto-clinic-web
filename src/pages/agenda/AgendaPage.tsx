@@ -170,7 +170,7 @@ export const AgendaPage = () => {
               options={dentistaOptions}
             />
           </div>
-          <div className="flex-1 min-w-0 text-sm text-bokka-ink-3 capitalize text-right hidden lg:block">
+          <div className="flex-1 min-w-0 text-sm text-bokka-ink-3 text-right hidden lg:block">
             {formatDateLong(new Date(`${selectedDate}T00:00:00`))}
           </div>
         </div>

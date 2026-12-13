@@ -13,6 +13,7 @@ import {
   validateEmail,
   validatePhone,
 } from '../../lib/utils';
+import { opcoesCargoFuncionario } from '../../lib/cargoLabels';
 import type { Funcionario, SexoEnum, CargoFuncionarioEnum } from '../../types';
 
 interface FuncionarioFormProps {
@@ -46,28 +47,6 @@ const emptyFuncionario: Funcionario = {
 const sexoOptions = [
   { value: 'FEMININO', label: 'Feminino' },
   { value: 'MASCULINO', label: 'Masculino' },
-  { value: 'OUTRO', label: 'Outro' },
-];
-
-const cargoOptions: { value: CargoFuncionarioEnum; label: string }[] = [
-  { value: 'RECEPCIONISTA', label: 'Recepcionista' },
-  { value: 'SECRETARIA', label: 'Secretária(o)' },
-  { value: 'AUXILIAR_SAUDE_BUCAL', label: 'Auxiliar em Saúde Bucal (ASB)' },
-  { value: 'AUXILIAR_DENTARIO', label: 'Auxiliar Dentário' },
-  { value: 'TECNICO_SAUDE_BUCAL', label: 'Técnico em Saúde Bucal (TSB)' },
-  { value: 'TECNICO_PROTESE_DENTARIA', label: 'Técnico em Prótese Dentária (TPD)' },
-  { value: 'TECNICO_RADIOLOGIA', label: 'Técnico em Radiologia' },
-  { value: 'AUXILIAR_ADMINISTRATIVO', label: 'Auxiliar Administrativo' },
-  { value: 'ADMINISTRATIVO', label: 'Administrativo' },
-  { value: 'SOCIO', label: 'Sócio(a)' },
-  { value: 'COORDENADOR_CLINICO', label: 'Coordenador(a) Clínico(a)' },
-  { value: 'GERENTE', label: 'Gerente' },
-  { value: 'FINANCEIRO', label: 'Financeiro' },
-  { value: 'MARKETING', label: 'Marketing' },
-  { value: 'COMERCIAL', label: 'Comercial / Vendas' },
-  { value: 'SERVICOS_GERAIS', label: 'Serviços Gerais / Limpeza' },
-  { value: 'SEGURANCA', label: 'Segurança' },
-  { value: 'ESTAGIARIO', label: 'Estagiário(a)' },
   { value: 'OUTRO', label: 'Outro' },
 ];
 
@@ -192,7 +171,7 @@ export const FuncionarioForm = ({ initial, photoKey, onSubmit, onCancel }: Funci
             required
             value={values.cargo}
             onChange={(e) => set('cargo', e.target.value as CargoFuncionarioEnum)}
-            options={cargoOptions}
+            options={opcoesCargoFuncionario}
             error={errors.cargo}
           />
         </div>

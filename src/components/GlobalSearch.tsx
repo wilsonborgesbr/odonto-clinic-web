@@ -15,6 +15,7 @@ import { useFuncionarios } from '../services/funcionarioService';
 import { useAgendamentos } from '../services/agendamentoService';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
+import { rotuloCargo } from '../lib/cargoLabels';
 
 type SearchResult = {
   id: string;
@@ -120,7 +121,7 @@ export const GlobalSearch = () => {
           id: f.id,
           tipo: 'funcionario',
           titulo: f.nomeCompleto,
-          subtitulo: f.cargo?.replace(/_/g, ' ').toLowerCase() || '—',
+          subtitulo: f.cargo ? rotuloCargo(f.cargo) : '—',
           to: `/funcionarios`,
         });
       }
@@ -287,7 +288,7 @@ export const GlobalSearch = () => {
                       <p className="text-sm font-semibold text-bokka-ink truncate">
                         {r.titulo}
                       </p>
-                      <p className="text-[11px] text-bokka-ink-3 truncate capitalize">
+                      <p className="text-[11px] text-bokka-ink-3 truncate">
                         {r.subtitulo}
                       </p>
                     </div>

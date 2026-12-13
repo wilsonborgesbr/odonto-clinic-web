@@ -39,6 +39,7 @@ import {
   formatTime,
   getGreeting,
   isSameDay,
+  primeiraMaiuscula,
 } from '../lib/utils';
 import type { Agendamento } from '../types';
 
@@ -198,7 +199,7 @@ export const Dashboard = () => {
       todayNum: isCurrentMonth ? now.getDate() : -1,
       year: y,
       month: m,
-      monthLabel: calMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
+      monthLabel: primeiraMaiuscula(calMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })),
     };
   }, [calMonth, now, agendamentosMes]);
 
@@ -254,7 +255,7 @@ export const Dashboard = () => {
             <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
               {user?.name ? `${getGreeting()}, ${user.name}` : getGreeting()}
             </h1>
-            <p className="text-sm text-bokka-ink-3 capitalize mt-1">{formatDateLong(now)}</p>
+            <p className="text-sm text-bokka-ink-3 mt-1">{formatDateLong(now)}</p>
           </div>
         </div>
       </div>
@@ -322,7 +323,7 @@ export const Dashboard = () => {
           <div className="px-5 pt-5 pb-3 flex items-center justify-between shrink-0">
             <div>
               <h2 className="text-base font-semibold text-bokka-ink">Agenda de hoje</h2>
-              <p className="text-xs text-bokka-ink-3 mt-0.5 capitalize">
+              <p className="text-xs text-bokka-ink-3 mt-0.5">
                 {now.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} · {agendamentosHoje.length} {agendamentosHoje.length === 1 ? 'consulta' : 'consultas'}
               </p>
             </div>
@@ -386,7 +387,7 @@ export const Dashboard = () => {
         <div className="order-2 bg-bokka-primary-soft rounded-2xl p-5 flex flex-col justify-center min-h-[440px]">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-base font-semibold text-bokka-ink capitalize">
+                <h2 className="text-base font-semibold text-bokka-ink">
                   {miniCalendar.monthLabel}
                 </h2>
                 <p className="text-xs text-bokka-ink-2/80 mt-0.5">

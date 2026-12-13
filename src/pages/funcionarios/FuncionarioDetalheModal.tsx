@@ -22,29 +22,8 @@ import { useFuncionario, useAtualizarFuncionario } from '../../services/funciona
 import { Avatar } from '../../components/ui/Avatar';
 import { photoKeys } from '../../lib/profilePhotos';
 import { cn, formatCpf, formatDate, formatPhone, sanitizeEnderecoPayload } from '../../lib/utils';
+import { rotuloCargo } from '../../lib/cargoLabels';
 import type { CargoFuncionarioEnum, Funcionario } from '../../types';
-
-const cargoLabel: Record<CargoFuncionarioEnum, string> = {
-  RECEPCIONISTA: 'Recepcionista',
-  SECRETARIA: 'Secretária(o)',
-  AUXILIAR_SAUDE_BUCAL: 'Auxiliar em Saúde Bucal',
-  AUXILIAR_DENTARIO: 'Auxiliar Dentário',
-  TECNICO_SAUDE_BUCAL: 'Técnico em Saúde Bucal',
-  TECNICO_PROTESE_DENTARIA: 'Técnico em Prótese Dentária',
-  TECNICO_RADIOLOGIA: 'Técnico em Radiologia',
-  AUXILIAR_ADMINISTRATIVO: 'Auxiliar Administrativo',
-  ADMINISTRATIVO: 'Administrativo',
-  SOCIO: 'Sócio(a)',
-  COORDENADOR_CLINICO: 'Coordenador(a) Clínico(a)',
-  GERENTE: 'Gerente',
-  FINANCEIRO: 'Financeiro',
-  MARKETING: 'Marketing',
-  COMERCIAL: 'Comercial',
-  SERVICOS_GERAIS: 'Serviços Gerais',
-  SEGURANCA: 'Segurança',
-  ESTAGIARIO: 'Estagiário(a)',
-  OUTRO: 'Outro',
-};
 
 // Grupos para colorir o card do cargo por área da clínica
 const cargoGrupo: Record<CargoFuncionarioEnum, 'clinico' | 'admin' | 'apoio' | 'gestao'> = {
@@ -180,7 +159,7 @@ export const FuncionarioDetalheModal = ({
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">
                     <Briefcase className="w-3.5 h-3.5" strokeWidth={2} />
-                    {cargoLabel[funcionario.cargo]}
+                    {rotuloCargo(funcionario.cargo)}
                   </p>
                 </div>
               </div>
@@ -361,7 +340,7 @@ export const FuncionarioDetalheModal = ({
                       {grupoLabel[grupo]}
                     </p>
                     <p className="text-base font-bold mt-1 truncate">
-                      {cargoLabel[funcionario.cargo]}
+                      {rotuloCargo(funcionario.cargo)}
                     </p>
                   </div>
                   <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">

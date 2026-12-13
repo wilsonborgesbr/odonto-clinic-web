@@ -30,6 +30,7 @@ import {
 } from '../../services/procedimentoService';
 import { ApiError } from '../../lib/api';
 import { cn, formatDate, formatCurrency, hojeIso, initials } from '../../lib/utils';
+import { nomeProcLabel, statusLabel } from '../../lib/procedimentoLabels';
 import type {
   CondicaoDenteEnum,
   DenteStatus,
@@ -781,7 +782,7 @@ export const OdontogramaPacientePage = () => {
                             strokeWidth={1.75}
                           />
                           <p className="text-sm font-semibold text-bokka-ink truncate">
-                            {p.nomeProcedimento?.replace(/_/g, ' ').toLowerCase()}
+                            {p.nomeProcedimento ? nomeProcLabel[p.nomeProcedimento] : 'Procedimento'}
                           </p>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -790,7 +791,7 @@ export const OdontogramaPacientePage = () => {
                           )}
                           {p.status && (
                             <span className="text-[11px] text-bokka-ink-3">
-                              {p.status.replace(/_/g, ' ').toLowerCase()}
+                              {statusLabel[p.status]}
                             </span>
                           )}
                           {p.valor != null && p.valor > 0 && (
