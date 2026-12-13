@@ -1,7 +1,7 @@
 import { PaginaLegal } from '../components/PaginaLegal';
 import type { SecaoLegal } from '../components/PaginaLegal';
 
-const EMAIL = 'suportebokka@gmail.com';
+const EMAIL = 'suporte@bokka.com.br';
 
 const Email = () => (
   <a href={`mailto:${EMAIL}`} className="font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover">
@@ -13,7 +13,7 @@ const SECOES: SecaoLegal[] = [
   {
     titulo: 'Quem é o controlador dos dados',
     paragrafos: [
-      'O controlador dos dados é o Bokka — Gestão Odontológica, sistema de gestão para clínicas e consultórios odontológicos oferecido como serviço online (SaaS). Em relação aos dados da conta e do uso do sistema, o Bokka atua como controlador.',
+      'O controlador dos dados é o Bokka, sistema de gestão para clínicas e consultórios odontológicos oferecido como serviço online (SaaS). Em relação aos dados da conta e do uso do sistema, o Bokka atua como controlador.',
       'Em relação aos dados dos pacientes que cada clínica cadastra, a própria clínica (o assinante) é a controladora e o Bokka atua como operador, tratando os dados apenas para prestar o serviço contratado.',
     ],
   },
@@ -26,7 +26,10 @@ const SECOES: SecaoLegal[] = [
       'Dados de saúde: prontuário odontológico, odontograma, procedimentos e observações clínicas.',
       'Agendamentos: datas, horários, dentista responsável e status das consultas.',
       'Dados financeiros: valores, formas de pagamento, contas a receber e a pagar, e movimentação de caixa.',
-      'Dados técnicos de uso: registros de acesso e de ações no sistema (auditoria), necessários para segurança.',
+      'Dados de cobrança: quando a clínica emite cobranças aos pacientes pelo sistema, nome, CPF ou CNPJ, e-mail, celular e endereço do pagador, além do valor, do vencimento e da situação do pagamento.',
+      'Dados fiscais: quando a clínica emite nota fiscal de serviço pelo sistema, nome, CPF e endereço do paciente ou do responsável financeiro, além do valor, da descrição do serviço e da situação da nota.',
+      'Dados da assinatura: nome, CPF ou CNPJ, e-mail e telefone de quem contrata o Bokka, usados para a cobrança do plano.',
+      'Dados técnicos, como o endereço IP usado no login, utilizados para limitar tentativas de acesso e proteger as contas.',
     ],
   },
   {
@@ -36,6 +39,8 @@ const SECOES: SecaoLegal[] = [
       'Organizar a agenda e os agendamentos da clínica.',
       'Manter o prontuário e o odontograma dos pacientes.',
       'Controlar o faturamento, o financeiro e o estoque.',
+      'Cobrar a assinatura do Bokka e, quando a clínica utilizar a integração, emitir cobranças aos seus pacientes.',
+      'Emitir, quando a clínica utilizar a integração, as notas fiscais de serviço dos valores recebidos.',
       'Enviar e-mails do próprio sistema, como confirmação de cadastro e recuperação de senha.',
       'Garantir a segurança, prevenir fraudes e cumprir obrigações legais.',
     ],
@@ -46,7 +51,7 @@ const SECOES: SecaoLegal[] = [
     itens: [
       'Execução de contrato: para prestar o serviço contratado pela clínica.',
       'Consentimento: quando aplicável, por exemplo ao conectar a integração opcional com o Google Calendar.',
-      'Cumprimento de obrigação legal ou regulatória: para dados de saúde e registros que a legislação exige que sejam mantidos.',
+      'Cumprimento de obrigação legal ou regulatória: para dados de saúde e registros que a legislação exige que sejam mantidos, e para a emissão da nota fiscal de serviço, exigida pela legislação tributária, quando a clínica utilizar essa função.',
       'Tutela da saúde, em procedimentos realizados por profissionais de saúde: para o prontuário e os dados clínicos dos pacientes.',
     ],
   },
@@ -57,6 +62,10 @@ const SECOES: SecaoLegal[] = [
     ],
     itens: [
       'Com prestadores de serviço necessários ao funcionamento do sistema (hospedagem, banco de dados e envio de e-mails), que seguem as mesmas exigências de proteção.',
+      'Com o Asaas, instituição de pagamento que processa a cobrança da assinatura do Bokka. Ele recebe os dados de quem contrata o plano, e os dados do cartão são informados diretamente na página do Asaas, sem passar pelo Bokka.',
+      'Com o Asaas, também, quando a clínica conecta a própria conta Asaas para cobrar seus pacientes. Nesse caso, por instrução da clínica, são enviados o nome, o CPF ou CNPJ, o e-mail, o celular e o endereço do pagador, com o valor e a descrição da cobrança. Dados de prontuário e odontograma nunca são enviados ao Asaas.',
+      'Com o Asaas e com a prefeitura do município da clínica, quando a clínica emite nota fiscal de serviço pelo Bokka. Nesse caso, por instrução da clínica e para cumprir a obrigação legal de emitir a nota, são enviados o nome, o CPF e o endereço do paciente ou do responsável financeiro, com o valor e a descrição do serviço. A descrição da nota não pode conter dados clínicos, e dados de prontuário e odontograma nunca são enviados ao Asaas nem à prefeitura.',
+      'Em todos esses casos, o Asaas administra por conta própria os dados que recebe e responde pelo tratamento que realiza, conforme a legislação aplicável e a política de privacidade dele. A prefeitura recebe os dados da nota fiscal por força da legislação tributária.',
       'Com autoridades, quando houver obrigação legal ou ordem judicial.',
       'Com o Google, somente se o usuário autorizar a integração com o Google Calendar. Nesse caso, são enviados apenas os dados de agenda necessários para criar e atualizar os eventos (título, data, horário e descrição do compromisso). Dados de prontuário, odontograma e financeiros nunca são enviados ao Google.',
     ],
@@ -72,12 +81,12 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Por quanto tempo guardamos os dados',
     paragrafos: [
       'Os dados ficam armazenados enquanto a conta da clínica estiver ativa. Os registros de prontuário podem ter prazo mínimo de guarda definido em lei ou em normas dos conselhos profissionais, e nesse caso serão mantidos pelo período exigido.',
-      'Ao encerrar a conta, os dados que não precisem ser mantidos por obrigação legal são excluídos ou anonimizados em prazo razoável. Backups são eliminados conforme o ciclo de rotação.',
+      'Após o encerramento da conta, o assinante pode solicitar, pelo e-mail de contato, a exclusão ou a anonimização dos dados que não precisem ser mantidos por obrigação legal.',
     ],
   },
   {
     titulo: 'Seus direitos como titular',
-    paragrafos: ['Conforme a LGPD, o titular pode solicitar a qualquer momento:'],
+    paragrafos: ['Conforme a LGPD, o titular pode solicitar:'],
     itens: [
       'Confirmação de que tratamos seus dados e acesso a eles.',
       'Correção de dados incompletos, inexatos ou desatualizados.',
@@ -88,9 +97,16 @@ const SECOES: SecaoLegal[] = [
     ],
   },
   {
+    titulo: 'Como exercer os direitos',
+    paragrafos: [
+      'Os pedidos são atendidos mediante solicitação formal ao e-mail de contato, e não por uma função automática do sistema. Cada pedido é analisado e respondido conforme a LGPD, e poderemos pedir a confirmação da identidade do solicitante.',
+      'Quando os dados forem de pacientes de uma clínica, a controladora é a clínica, e o pedido deve ser feito a ela. O Bokka, como operador, auxilia a clínica no atendimento.',
+    ],
+  },
+  {
     titulo: 'Segurança',
     paragrafos: [
-      'Adotamos medidas técnicas e organizacionais para proteger os dados, como comunicação criptografada (HTTPS), senhas armazenadas de forma criptografada, controle de acesso por permissões e registro de auditoria. Nenhum sistema é totalmente imune a falhas, e em caso de incidente relevante os envolvidos serão avisados conforme a lei.',
+      'Adotamos medidas técnicas e organizacionais para proteger os dados, como comunicação criptografada (HTTPS), senhas armazenadas de forma criptografada e controle de acesso por permissões. Nenhum sistema é totalmente imune a falhas, e em caso de incidente relevante os envolvidos serão avisados conforme a lei.',
     ],
   },
   {
@@ -107,7 +123,7 @@ const SECOES: SecaoLegal[] = [
 export const Privacidade = () => (
   <PaginaLegal
     titulo="Política de Privacidade"
-    atualizacao="Última atualização: 17 de novembro de 2026"
+    atualizacao="Última atualização: 13 de dezembro de 2026"
     introducao="Esta política explica como o Bokka trata os dados pessoais de quem usa o sistema, em linguagem simples e de acordo com a LGPD."
     secoes={SECOES}
     outra={{ para: '/termos', rotulo: 'Termos de Serviço' }}

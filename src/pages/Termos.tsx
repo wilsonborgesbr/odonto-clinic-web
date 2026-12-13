@@ -1,7 +1,7 @@
 import { PaginaLegal } from '../components/PaginaLegal';
 import type { SecaoLegal } from '../components/PaginaLegal';
 
-const EMAIL = 'suportebokka@gmail.com';
+const EMAIL = 'suporte@bokka.com.br';
 
 const SECOES: SecaoLegal[] = [
   {
@@ -22,7 +22,24 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Assinatura e pagamento',
     paragrafos: [
       'O acesso ao sistema pode depender de uma assinatura, com condições, planos e formas de pagamento informados no momento da contratação. A cobrança é recorrente, conforme o plano escolhido, até que a assinatura seja cancelada.',
+      'Os pagamentos da assinatura são processados pelo Asaas, instituição de pagamento parceira. Os dados do cartão são informados diretamente na página do Asaas e não ficam armazenados no Bokka. O Asaas administra os dados de pagamento por conta própria e responde pelo tratamento que realiza.',
       'O Bokka pode alterar preços e planos, avisando os assinantes com antecedência razoável. A falta de pagamento pode levar à suspensão do acesso, sem apagar os dados imediatamente.',
+    ],
+  },
+  {
+    titulo: 'Cobrança de pacientes pelo Asaas',
+    paragrafos: [
+      'A clínica pode conectar a própria conta Asaas ao Bokka para emitir cobranças aos seus pacientes. A relação da clínica com o Asaas, incluindo tarifas, prazos de crédito e eventuais disputas, é regida pelo contrato entre a clínica e o Asaas.',
+      'Ao usar a integração, a clínica autoriza o envio ao Asaas dos dados do pagador necessários à cobrança e é responsável por informar ao paciente esse tratamento. Dados de prontuário e odontograma nunca são enviados ao Asaas.',
+      'Recebidos esses dados, o Asaas os administra por conta própria, como instituição de pagamento, e responde pelo tratamento que realiza, conforme a legislação do setor e a política de privacidade dele.',
+    ],
+  },
+  {
+    titulo: 'Emissão de notas fiscais pelo Asaas',
+    paragrafos: [
+      'A clínica pode utilizar a própria conta Asaas conectada ao Bokka para emitir notas fiscais de serviço (NFS-e) referentes aos valores recebidos de seus pacientes. A habilitação fiscal junto ao município, o envio e a manutenção do certificado digital ou das credenciais da prefeitura no painel do Asaas, bem como as tarifas cobradas por nota emitida, são regidos diretamente entre a clínica e o Asaas.',
+      'A clínica é a única responsável pela exatidão das informações fiscais configuradas e enviadas, incluindo regime tributário, código de serviço municipal, alíquotas de impostos, retenção de ISS, dados do tomador e eventual cancelamento da nota, inclusive em caso de estorno ou contestação de pagamento. O Bokka atua apenas como ferramenta de envio das informações configuradas pela clínica e não presta assessoria contábil ou tributária, nem responde por recusas, atrasos ou indisponibilidade dos sistemas das prefeituras ou do Asaas.',
+      'Ao emitir uma nota fiscal, a clínica autoriza o envio ao Asaas e à prefeitura competente dos dados do paciente ou do responsável financeiro necessários ao documento fiscal e compromete-se a não inserir dados clínicos na descrição do serviço. Dados de prontuário e odontograma nunca são enviados ao Asaas nem à prefeitura.',
     ],
   },
   {
@@ -45,14 +62,14 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Limitação de responsabilidade',
     paragrafos: [
       'O Bokka é uma ferramenta de apoio à gestão e não substitui o julgamento clínico nem as obrigações profissionais e legais da clínica. As decisões clínicas, o preenchimento do prontuário e o atendimento aos pacientes são de responsabilidade exclusiva dos profissionais.',
-      'Na máxima extensão permitida pela lei, o Bokka não responde por danos indiretos, lucros cessantes ou perdas decorrentes de uso indevido do sistema, de dados incorretos inseridos pelo usuário, de indisponibilidade de serviços de terceiros (como o Google) ou de eventos fora de seu controle razoável.',
+      'Na máxima extensão permitida pela lei, o Bokka não responde por danos indiretos, lucros cessantes ou perdas decorrentes de uso indevido do sistema, de dados incorretos inseridos pelo usuário, de indisponibilidade de serviços de terceiros (como o Google e o Asaas) ou de eventos fora de seu controle razoável.',
     ],
   },
   {
     titulo: 'Cancelamento e rescisão',
     paragrafos: [
       'O assinante pode cancelar a assinatura a qualquer momento, com efeito ao fim do período já pago. O Bokka pode suspender ou encerrar contas que violem estes Termos ou a lei, em caso de fraude ou de uso que ponha o serviço ou outros usuários em risco.',
-      'Após o encerramento, o assinante terá um prazo para solicitar a exportação dos seus dados. Depois disso, os dados serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
+      'Após o encerramento, o assinante pode solicitar, pelo e-mail de contato, uma cópia dos dados da conta. O pedido será analisado e atendido conforme a legislação aplicável. Os dados serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
     ],
   },
   {
@@ -84,7 +101,7 @@ const SECOES: SecaoLegal[] = [
 export const Termos = () => (
   <PaginaLegal
     titulo="Termos de Serviço"
-    atualizacao="Última atualização: 17 de novembro de 2026"
+    atualizacao="Última atualização: 13 de dezembro de 2026"
     introducao="Estes Termos regulam o uso do Bokka, sistema de gestão para clínicas e consultórios odontológicos."
     secoes={SECOES}
     outra={{ para: '/privacidade', rotulo: 'Política de Privacidade' }}
