@@ -10,6 +10,7 @@ import {
 import { Card, CardHeader } from '../components/ui/Card';
 import { bokkaToast } from '../components/ui/Toast';
 import { AsaasFinanceiroCard } from '../components/integracoes/AsaasFinanceiroCard';
+import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { useAuth } from '../context/AuthContext';
 import { googleCalendarKeys } from '../services/googleCalendarService';
@@ -122,6 +123,9 @@ export const Configuracoes = () => {
 
       {/* ============ Conta Asaas da clínica (cobrança de pacientes) ============ */}
       {ehDono && <AsaasFinanceiroCard />}
+
+      {/* ============ Notas fiscais (NFS-e) pelo Asaas: só com a conta conectada e ativa ============ */}
+      {ehDono && <AsaasFiscalCard />}
     </div>
   );
 };
