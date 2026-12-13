@@ -87,9 +87,9 @@ type StatusFilter = 'todos' | StatusFinanceiroEnum;
 const statusFilterOptions: { value: StatusFilter; label: string }[] = [
   { value: 'todos', label: 'Todos os status' },
   { value: 'PENDENTE', label: 'Pendentes' },
-  { value: 'PAGO', label: 'Pagos' },
-  { value: 'ATRASADO', label: 'Atrasados' },
-  { value: 'CANCELADO', label: 'Cancelados' },
+  { value: 'PAGO', label: 'Pagas' },
+  { value: 'ATRASADO', label: 'Atrasadas' },
+  { value: 'CANCELADO', label: 'Canceladas' },
 ];
 
 // Cores das categorias: variáveis --cat-* de index.css (uma por categoria, com versão clara e escura).

@@ -68,9 +68,9 @@ export const AgendamentoStatusBadge = ({ status }: { status: StatusAgendamentoEn
 const financeiroStatusMap: Record<string, { tone: BadgeTone; label: string }> = {
   PENDENTE: { tone: 'warning', label: 'Pendente' },
   PARCIAL: { tone: 'info', label: 'Parcial' },
-  PAGO: { tone: 'success', label: 'Pago' },
-  ATRASADO: { tone: 'danger', label: 'Atrasado' },
-  CANCELADO: { tone: 'neutral', label: 'Cancelado' },
+  PAGO: { tone: 'success', label: 'Paga' },
+  ATRASADO: { tone: 'danger', label: 'Atrasada' },
+  CANCELADO: { tone: 'neutral', label: 'Cancelada' },
 };
 
 export const FinanceiroStatusBadge = ({ status }: { status: StatusFinanceiroEnum | 'PARCIAL' }) => {

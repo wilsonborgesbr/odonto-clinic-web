@@ -50,9 +50,9 @@ const formaOptions = [
 
 const statusOptions = [
   { value: 'PENDENTE', label: 'Pendente' },
-  { value: 'PAGO', label: 'Pago' },
-  { value: 'ATRASADO', label: 'Atrasado' },
-  { value: 'CANCELADO', label: 'Cancelado' },
+  { value: 'PAGO', label: 'Paga' },
+  { value: 'ATRASADO', label: 'Atrasada' },
+  { value: 'CANCELADO', label: 'Cancelada' },
 ];
 
 export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFormProps) => {

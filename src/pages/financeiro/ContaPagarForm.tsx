@@ -56,9 +56,9 @@ const categoriaOptions = (Object.keys(categoriaPagarLabel) as CategoriaContaPaga
 
 const statusOptions: { value: StatusFinanceiroEnum; label: string }[] = [
   { value: 'PENDENTE', label: 'Pendente' },
-  { value: 'PAGO', label: 'Pago' },
-  { value: 'ATRASADO', label: 'Atrasado' },
-  { value: 'CANCELADO', label: 'Cancelado' },
+  { value: 'PAGO', label: 'Paga' },
+  { value: 'ATRASADO', label: 'Atrasada' },
+  { value: 'CANCELADO', label: 'Cancelada' },
 ];
 
 export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormProps) => {
