@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { asaasFinanceiroKeys } from '../services/asaasFinanceiroService';
 import { contaPagarKeys, contaReceberKeys, useVersaoFinanceiro } from '../services/financeiroService';
+import { notaFiscalKeys } from '../services/notaFiscalAsaasService';
 
 /**
  * Mantém a tela do financeiro em dia sem F5: lê a versão do financeiro a cada 10 s e, quando ela muda (baixa de outro
@@ -19,6 +20,8 @@ export const useFinanceiroAoVivo = () => {
       void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
       void qc.invalidateQueries({ queryKey: contaPagarKeys.all });
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.saldo() });
+      // Nota autorizada, recusada ou cancelada pelo webhook também sobe a versão
+      void qc.invalidateQueries({ queryKey: notaFiscalKeys.notas() });
     }
     ultima.current = versao;
   }, [versao, qc]);

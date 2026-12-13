@@ -268,6 +268,7 @@ export type PermissaoEnum =
   | 'ESTOQUE'
   | 'CONVENIOS'
   | 'AUDITORIA_FINANCEIRA'
+  | 'EMITIR_NOTA_FISCAL'
   | 'USUARIOS_E_PERMISSOES'
   | 'CONFIGURACOES'
   | 'INTEGRACAO_GOOGLE_CALENDAR';
@@ -301,8 +302,11 @@ export interface Clinica {
 
 export interface UsuarioPreferencesDTO {
   hideFinancialInfo?: boolean;
-  /** 'light' | 'dark' | 'system'; ausente (backend antigo) vale 'light'. */
-  theme?: 'light' | 'dark' | 'system';
+  /**
+   * Valor gravado no servidor. O sistema só tem Claro ('light') e Escuro ('dark'); ausente ou qualquer outro valor
+   * (como um antigo 'system') vale Claro (lib/tema: ehTema).
+   */
+  theme?: string;
 }
 
 /** Espelha StatusContaEnum do backend; ausente = ATIVO. */
@@ -1165,4 +1169,172 @@ export interface CheckoutAssinaturaDTO {
   vencimento: string;
   plano: PlanoAssinatura;
   ciclo: CicloAssinatura;
+}
+
+// ============ NFS-e pelo Asaas da clínica (docs/contrato-asaas-nfse.md) ============
+// Certificado digital e senha da prefeitura ficam só no painel do Asaas: nenhum tipo aqui tem campo para eles.
+
+/** Padrões de emissão gravados no Bokka. Alíquotas em percentual. */
+export interface PadroesFiscaisDTO {
+  /** Serviço da lista da prefeitura; null quando o código foi informado à mão (Portal Nacional). */
+  servicoMunicipalId: string | null;
+  servicoMunicipalCodigo: string | null;
+  servicoMunicipalNome: string | null;
+  iss: number | null;
+  pis: number | null;
+  cofins: number | null;
+  csll: number | null;
+  inss: number | null;
+  ir: number | null;
+  reterIss: boolean | null;
+  descricaoPadrao: string | null;
+  /** Último valor lido do Asaas; null = ainda não deu para saber. */
+  suportaCancelamento: boolean | null;
+  atualizadoPorNome: string | null;
+  atualizadoEm: string | null;
+}
+
+/** PUT /api/financeiro/asaas/fiscal. Informe o id da lista ou o código manual, nunca os dois. */
+export interface PadroesFiscaisPayload {
+  servicoMunicipalId: string | null;
+  servicoMunicipalCodigo: string | null;
+  servicoMunicipalNome: string;
+  iss: number;
+  pis: number;
+  cofins: number;
+  csll: number;
+  inss: number;
+  ir: number;
+  reterIss: boolean;
+  descricaoPadrao: string;
+}
+
+/**
+ * GET /api/financeiro/asaas/fiscal: situação lida no Asaas agora mais os padrões do Bokka. Os campos do Asaas valem
+ * null quando não deu para saber; `aviso` traz o que o dono precisa fazer.
+ */
+export interface SituacaoFiscalDTO {
+  asaasConectado: boolean;
+  asaasRespondeu: boolean;
+  /**
+   * false: conta Asaas de pessoa física, que não emite NFS-e (aptaParaEmitir false e os demais campos do Asaas nulos);
+   * true: pessoa jurídica; null: não deu para saber.
+   */
+  contaPessoaJuridica: boolean | null;
+  municipioIntegrado: boolean | null;
+  dadosFiscaisConfigurados: boolean | null;
+  credencialPrefeituraEnviada: boolean | null;
+  /** Credencial que o município exige (ex.: CERTIFICATE); null = nenhuma ou desconhecida. */
+  tipoAutenticacao: string | null;
+  suportaCancelamento: boolean | null;
+  simplesNacional: boolean | null;
+  regimeSimplesNacional: string | null;
+  /** Orientação do Asaas sobre o código de serviço do município. */
+  ajudaCodigoServico: string | null;
+  padroes: PadroesFiscaisDTO | null;
+  aptaParaEmitir: boolean;
+  aviso: string | null;
+}
+
+export interface ServicoMunicipalDTO {
+  id: string;
+  descricao: string;
+  aliquotaIss: number | null;
+}
+
+/** `listaDisponivel` false: a prefeitura não tem lista (Portal Nacional); código e nome são informados à mão. */
+export interface ServicosMunicipaisDTO {
+  servicos: ServicoMunicipalDTO[];
+  temMais: boolean;
+  total: number;
+  pagina: number;
+  tamanho: number;
+  listaDisponivel: boolean;
+  orientacao: string | null;
+}
+
+/** CRIANDO e INCERTA são internos do Bokka (reserva antes do Asaas e pedido sem resposta). */
+export type StatusNotaFiscal =
+  | 'CRIANDO'
+  | 'INCERTA'
+  | 'AGENDADA'
+  | 'SINCRONIZADA'
+  | 'AUTORIZADA'
+  | 'CANCELANDO'
+  | 'CANCELADA'
+  | 'CANCELAMENTO_RECUSADO'
+  | 'ERRO';
+
+/** COBRANCA_ASAAS: valor pago por uma cobrança do Asaas. AVULSA: houve recebimento manual. */
+export type OrigemNotaFiscal = 'COBRANCA_ASAAS' | 'AVULSA';
+
+export type AlertaNotaFiscal = 'ESTORNO' | 'CHARGEBACK';
+
+/** POST /api/financeiro/asaas/notas. Sem valor, vale o recebido; sem descrição, a padrão da clínica. */
+export interface EmitirNotaFiscalPayload {
+  contaReceberId: string;
+  valor?: number;
+  descricao?: string;
+}
+
+export interface NotaFiscalDTO {
+  id: string;
+  contaReceberId: string;
+  pacienteId: string | null;
+  origem: OrigemNotaFiscal;
+  status: StatusNotaFiscal;
+  valor: number;
+  dataCompetencia: string | null;
+  descricao: string | null;
+  numero: string | null;
+  codigoVerificacao: string | null;
+  rpsSerie: string | null;
+  rpsNumero: string | null;
+  pdfUrl: string | null;
+  xmlUrl: string | null;
+  /** Mensagem da prefeitura, já sem números de documento. */
+  mensagemPrefeitura: string | null;
+  podeCancelar: boolean;
+  /** Pagamento estornado ou contestado depois da nota: a clínica decide se cancela. */
+  alerta: AlertaNotaFiscal | null;
+  alertaMensagem: string | null;
+  emitidaPorNome: string | null;
+  emitidaEm: string | null;
+  canceladaPorNome: string | null;
+  canceladaEm: string | null;
+  atualizadaEm: string | null;
+  aviso: string | null;
+}
+
+/** GET /api/financeiro/asaas/notas/conta/{id}: notas da conta e a prévia da próxima. */
+export interface NotasDaContaDTO {
+  contaReceberId: string;
+  valorRecebido: number;
+  origem: OrigemNotaFiscal | null;
+  /** Motivo quando não dá para emitir; null = pode emitir. */
+  bloqueio: string | null;
+  /** A clínica está apta no Asaas; null quando não deu para confirmar agora. */
+  aptaParaEmitir: boolean | null;
+  /** Aviso curto sobre a aptidão (sem dados da configuração), para quem não é gestor. */
+  avisoEmissao: string | null;
+  /** Descrição padrão da clínica (ou "Prestação de serviços odontológicos"); nunca nula. */
+  descricaoPadrao: string;
+  notas: NotaFiscalDTO[];
+}
+
+export interface PaginaNotasFiscaisDTO {
+  notas: NotaFiscalDTO[];
+  total: number;
+  pagina: number;
+  tamanho: number;
+}
+
+export interface FiltroNotasFiscais {
+  pacienteId?: string;
+  contaReceberId?: string;
+  /** Data de competência, yyyy-MM-dd. */
+  de?: string;
+  ate?: string;
+  pagina?: number;
+  tamanho?: number;
 }

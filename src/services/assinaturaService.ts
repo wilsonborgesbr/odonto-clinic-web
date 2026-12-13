@@ -69,12 +69,21 @@ export const usePlanosAssinatura = () =>
     ...semDerrubar(true),
   });
 
-type RecursoDoPlano = 'estoque' | 'googleAgenda' | 'asaasFinanceiro';
+type RecursoDoPlano = 'estoque' | 'googleAgenda' | 'asaasFinanceiro' | 'notaFiscal';
 
 const NOME_RECURSO: Record<RecursoDoPlano, string> = {
   estoque: 'O controle de estoque',
   googleAgenda: 'A integração com o Google Agenda',
   asaasFinanceiro: 'A cobrança de pacientes pelo Asaas',
+  notaFiscal: 'A emissão de notas fiscais pelo Asaas',
+};
+
+/** Campo do catálogo de planos que libera o recurso. A nota fiscal segue a régua do Asaas (PlanoEnum.notaFiscal). */
+const CAMPO_RECURSO: Record<RecursoDoPlano, 'estoque' | 'googleAgenda' | 'asaasFinanceiro'> = {
+  estoque: 'estoque',
+  googleAgenda: 'googleAgenda',
+  asaasFinanceiro: 'asaasFinanceiro',
+  notaFiscal: 'asaasFinanceiro',
 };
 
 /**
@@ -87,8 +96,9 @@ export const useRecursoForaDoPlano = (recurso: RecursoDoPlano): string | null =>
   const planos = usePlanosAssinatura().data;
   if (!assinatura?.plano || !planos || assinatura.status === 'TRIAL' || assinatura.status === 'CORTESIA') return null;
   const atual = planos.find((p) => p.plano === assinatura.plano);
-  if (!atual || atual[recurso]) return null;
-  const inclui = planos.find((p) => p[recurso]);
+  const campo = CAMPO_RECURSO[recurso];
+  if (!atual || atual[campo]) return null;
+  const inclui = planos.find((p) => p[campo]);
   return `${NOME_RECURSO[recurso]} faz parte do plano ${inclui?.nome ?? 'seguinte'}. Mude de plano para usar este recurso.`;
 };
 

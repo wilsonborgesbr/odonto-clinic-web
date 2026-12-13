@@ -9,6 +9,7 @@ import type {
   TipoCobrancaAsaas,
 } from '../types';
 import { contaReceberKeys } from './financeiroService';
+import { notaFiscalKeys } from './notaFiscalAsaasService';
 
 /** Conta Asaas da clínica (cobrança de pacientes). Nada a ver com a assinatura do Bokka (/api/assinatura). */
 export const asaasFinanceiroService = {
@@ -106,6 +107,8 @@ export const useConectarAsaasFinanceiro = () => {
     onSuccess: (status) => {
       qc.setQueryData(asaasFinanceiroKeys.status(), status);
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.saldo() });
+      // Situação fiscal, serviços e notas eram da conta anterior: some o cache e relê o que estiver na tela
+      void qc.resetQueries({ queryKey: notaFiscalKeys.all });
     },
   });
 };
@@ -117,6 +120,8 @@ export const useDesconectarAsaasFinanceiro = () => {
     onSuccess: (status) => {
       qc.setQueryData(asaasFinanceiroKeys.status(), status);
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.saldo() });
+      // Situação fiscal, serviços e notas eram da conta anterior: some o cache e relê o que estiver na tela
+      void qc.resetQueries({ queryKey: notaFiscalKeys.all });
     },
     onError: () => qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.all }),
   });
