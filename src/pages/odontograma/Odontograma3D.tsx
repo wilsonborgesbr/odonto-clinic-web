@@ -258,6 +258,20 @@ const ImplantePost = ({
   );
 };
 
+/**
+ * X sobre a coroa. Extração indicada: branco (4,8:1 na coroa vermelha) com contorno no vermelho escuro do grupo, que
+ * segura a leitura nas pontas, onde o X passa da borda da coroa. Ausente: cinza, sem contorno.
+ */
+const MarcaX = ({ x1, x2, y1, y2, extrair }: { x1: number; x2: number; y1: number; y2: number; extrair: boolean }) => {
+  const d = `M ${x1},${y1} L ${x2},${y2} M ${x2},${y1} L ${x1},${y2}`;
+  return (
+    <g pointerEvents="none" fill="none" strokeLinecap="round">
+      {extrair && <path d={d} stroke={condicaoColor('EXTRACAO_INDICADA').stroke} strokeWidth="5" />}
+      <path d={d} stroke={extrair ? '#FFFFFF' : '#94A3B8'} strokeWidth="2.5" />
+    </g>
+  );
+};
+
 const UpperTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelectFace }: UpperToothProps) => {
   const cx = toothCx(index);
   const cfg = CFG[toothPos(numero)];
@@ -446,20 +460,7 @@ const UpperTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
 
       {/* Ausente / Extrair X */}
       {(isAusente || isExtrair) && (
-        <g pointerEvents="none">
-          <line
-            x1={cx - cfg.hw + 2} y1={UPPER_NECK + 6}
-            x2={cx + cfg.hw - 2} y2={tipY - 6}
-            stroke={isExtrair ? '#B91C1C' : '#94A3B8'}
-            strokeWidth="2.5" strokeLinecap="round"
-          />
-          <line
-            x1={cx + cfg.hw - 2} y1={UPPER_NECK + 6}
-            x2={cx - cfg.hw + 2} y2={tipY - 6}
-            stroke={isExtrair ? '#B91C1C' : '#94A3B8'}
-            strokeWidth="2.5" strokeLinecap="round"
-          />
-        </g>
+        <MarcaX x1={cx - cfg.hw + 2} x2={cx + cfg.hw - 2} y1={UPPER_NECK + 6} y2={tipY - 6} extrair={isExtrair} />
       )}
 
       {/* Face grid box (below crown) */}
@@ -673,20 +674,7 @@ const LowerTooth = ({ index, numero, mark, selected, readOnly, onClick, onSelect
 
       {/* Ausente/extrair X */}
       {(isAusente || isExtrair) && (
-        <g pointerEvents="none">
-          <line
-            x1={cx - cfg.hw + 2} y1={tipY + 6}
-            x2={cx + cfg.hw - 2} y2={LOWER_NECK - 6}
-            stroke={isExtrair ? '#B91C1C' : '#94A3B8'}
-            strokeWidth="2.5" strokeLinecap="round"
-          />
-          <line
-            x1={cx + cfg.hw - 2} y1={tipY + 6}
-            x2={cx - cfg.hw + 2} y2={LOWER_NECK - 6}
-            stroke={isExtrair ? '#B91C1C' : '#94A3B8'}
-            strokeWidth="2.5" strokeLinecap="round"
-          />
-        </g>
+        <MarcaX x1={cx - cfg.hw + 2} x2={cx + cfg.hw - 2} y1={tipY + 6} y2={LOWER_NECK - 6} extrair={isExtrair} />
       )}
 
       {selected && neutro && <rect x={cx - 11} y={SVG_H - 22} width={22} height={16} rx={8} fill="var(--color-bokka-ink)" />}
