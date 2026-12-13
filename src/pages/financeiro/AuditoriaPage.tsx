@@ -20,12 +20,13 @@ import {
   Vault,
   Package,
   QrCode,
+  FileText,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { KpiCard, Card, VisibilityToggle } from '../../components/ui/Card';
 import { useFinancialVisibility } from '../../context/FinancialVisibilityContext';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
-import { FinanceiroStatusBadge } from '../../components/ui/Badge';
+import { Badge, FinanceiroStatusBadge } from '../../components/ui/Badge';
 import { SkeletonTableRows } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { bokkaToast } from '../../components/ui/Toast';
@@ -36,6 +37,10 @@ import { ContaReceberForm } from './ContaReceberForm';
 import { ContaPagarForm, categoriaPagarLabel } from './ContaPagarForm';
 import { PagamentoModal } from './PagamentoModal';
 import { CobrancaAsaasModal } from './CobrancaAsaasModal';
+import { NotaFiscalModal } from './NotaFiscalModal';
+import { usePodeEmitirNotaFiscal } from '../../hooks/usePodeEmitirNotaFiscal';
+import { useNotasDasContas } from '../../services/notaFiscalAsaasService';
+import { contaElegivelNota, seloNotaDaConta } from '../../lib/notaFiscalAsaas';
 import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
 import { useSaldoAsaas } from '../../hooks/useSaldoAsaas';
 import { useFinanceiroAoVivo } from '../../hooks/useFinanceiroAoVivo';
@@ -71,6 +76,7 @@ import type {
   CategoriaContaPagarEnum,
   ContaPagar,
   ContaReceber,
+  NotaFiscalDTO,
   StatusFinanceiroEnum,
 } from '../../types';
 
@@ -109,6 +115,20 @@ const categoriaColors: Record<CategoriaContaPagarEnum, string> = {
 
 // ============ Page ============
 
+/** Selo discreto da NFS-e na linha da conta: autorizada, em processamento, com erro ou com alerta. */
+const SeloNota = ({ nota }: { nota: NotaFiscalDTO | undefined }) => {
+  const selo = seloNotaDaConta(nota);
+  if (!selo) return null;
+  return (
+    <div className="mt-1">
+      {/* Quebra em até duas linhas: a coluna de status é estreita e o selo não pode invadir as ações */}
+      <Badge tone={selo.tom} className="text-[10px] leading-tight whitespace-normal text-left rounded-md">
+        {selo.texto}
+      </Badge>
+    </div>
+  );
+};
+
 export const AuditoriaPage = () => {
   const now = useMemo(() => new Date(), []);
 
@@ -139,6 +159,9 @@ export const AuditoriaPage = () => {
   // Cobrança pelo Asaas: só aparece com a conta Asaas conectada (dono/sócio, Pro ou Master); senão, só o fluxo manual
   const [cobrancaConta, setCobrancaConta] = useState<ContaReceber | null>(null);
   const podeCobrarAsaas = usePodeCobrarAsaas();
+  // NFS-e: emissão manual, por conta paga (Pro e Master, permissão EMITIR_NOTA_FISCAL)
+  const [notaConta, setNotaConta] = useState<ContaReceber | null>(null);
+  const podeEmitirNota = usePodeEmitirNotaFiscal();
   const [confirmar, setConfirmar] = useState<
     | { tipo: 'receber'; id: string; nome: string }
     | { tipo: 'pagar'; id: string; nome: string }
@@ -293,6 +316,18 @@ export const AuditoriaPage = () => {
     if (receberFilter === 'todos') return receber;
     return receber.filter((c) => (c.status as string) === receberFilter);
   }, [receber, receberFilter]);
+
+  // Selo da NFS-e: a nota de cada conta visível (a ativa ou a mais recente), em lotes de até 200 contas
+  const idsVisiveis = useMemo(
+    () => receberFiltradas.flatMap((c) => (c.id ? [c.id] : [])).sort(),
+    [receberFiltradas],
+  );
+  const notasDasContasQ = useNotasDasContas(idsVisiveis, podeEmitirNota);
+  const notaPorConta = useMemo(() => {
+    const m = new Map<string, NotaFiscalDTO>();
+    for (const n of notasDasContasQ.data ?? []) m.set(n.contaReceberId, n);
+    return m;
+  }, [notasDasContasQ.data]);
 
   const pagarFiltradas = useMemo(() => {
     if (pagarFilter === 'todos') return pagar;
@@ -587,6 +622,7 @@ export const AuditoriaPage = () => {
                         <div className="text-right shrink-0">
                           <p className="font-semibold text-bokka-ink tabular-nums">{formatCurrency(c.valorTotal)}</p>
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
+                          <SeloNota nota={c.id ? notaPorConta.get(c.id) : undefined} />
                           {credito && <p className="text-[11px] text-bokka-ink-3 mt-1 tabular-nums">{credito}</p>}
                           {devolvido > 0 && (
                             <p className="text-[11px] text-bokka-warning-ink mt-0.5 tabular-nums">{formatCurrency(devolvido)} devolvido</p>
@@ -614,6 +650,17 @@ export const AuditoriaPage = () => {
                           >
                             <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                             Cobrar
+                          </button>
+                        )}
+                        {podeEmitirNota && (contaElegivelNota(c) || (!!c.id && notaPorConta.has(c.id))) && (
+                          <button
+                            type="button"
+                            onClick={() => setNotaConta(c)}
+                            className="px-3 h-9 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors"
+                            title="Nota fiscal"
+                          >
+                            <FileText className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                            NFS-e
                           </button>
                         )}
                         <button
@@ -653,7 +700,8 @@ export const AuditoriaPage = () => {
                   <col />
                   <col className="w-[112px]" />
                   <col className="w-[128px]" />
-                  <col className="w-[120px]" />
+                  {/* Status: 152px para o selo da NFS-e quebrar em no máximo duas linhas */}
+                  <col className="w-[152px]" />
                   <col className="w-[288px]" />
                 </colgroup>
                 <thead>
@@ -695,6 +743,7 @@ export const AuditoriaPage = () => {
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <FinanceiroStatusBadge status={c.status as StatusFinanceiroEnum} />
+                          <SeloNota nota={c.id ? notaPorConta.get(c.id) : undefined} />
                           {credito && (
                             <div className="text-[11px] text-bokka-ink-3 mt-1 leading-tight whitespace-normal tabular-nums">{credito}</div>
                           )}
@@ -721,6 +770,22 @@ export const AuditoriaPage = () => {
                               >
                                 <QrCode className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                                 Cobrar
+                              </button>
+                            )}
+                            {podeEmitirNota && (contaElegivelNota(c) || (!!c.id && notaPorConta.has(c.id))) && (
+                              <button
+                                type="button"
+                                onClick={() => setNotaConta(c)}
+                                className={
+                                  podeReceber
+                                    ? 'w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors'
+                                    : 'px-2.5 h-8 rounded-md border border-bokka-border-strong bg-bokka-surface text-bokka-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-bokka-surface-3 transition-colors'
+                                }
+                                title="Nota fiscal"
+                                aria-label="Nota fiscal"
+                              >
+                                <FileText className="w-3.5 h-3.5" strokeWidth={podeReceber ? 1.75 : 2} aria-hidden="true" />
+                                {!podeReceber && 'NFS-e'}
                               </button>
                             )}
                             <button
@@ -1202,6 +1267,14 @@ export const AuditoriaPage = () => {
           (cobrancaConta && pacienteMap.get(cobrancaConta.pacienteId)) || `Paciente #${cobrancaConta?.pacienteId?.slice(-6) ?? ''}`
         }
         onClose={() => setCobrancaConta(null)}
+      />
+
+      <NotaFiscalModal
+        conta={notaConta}
+        nomePaciente={
+          (notaConta && pacienteMap.get(notaConta.pacienteId)) || `Paciente #${notaConta?.pacienteId?.slice(-6) ?? ''}`
+        }
+        onClose={() => setNotaConta(null)}
       />
 
       <ConfirmModal

@@ -15,10 +15,11 @@ import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import { useCobrancasPaciente } from '../../services/asaasFinanceiroService';
 import { useGerarContasReceberDoProcedimento } from '../../services/procedimentoService';
 import { CobrancaAsaasConteudo } from '../financeiro/CobrancaAsaasModal';
+import { NotaFiscalConteudo } from '../financeiro/NotaFiscalModal';
 import type { ContaParaCobrar } from '../financeiro/CobrancaAsaasModal';
 import type { ContaCobrancaPacienteDTO, Procedimento } from '../../types';
 
-export type EtapaCobrancaProcedimento = 'gerar' | 'cobrar';
+export type EtapaCobrancaProcedimento = 'gerar' | 'cobrar' | 'nota';
 
 export interface AlvoCobrancaProcedimento {
   procedimento: Procedimento;
@@ -29,6 +30,8 @@ const emAberto = (p: ContaCobrancaPacienteDTO) => p.status !== 'PAGO' && p.statu
 const pagaNoAsaas = (p: ContaCobrancaPacienteDTO) => p.cobranca?.status === 'RECEBIDA' || p.cobranca?.status === 'CONFIRMADA';
 /** Paga no Asaas continua abrindo, para ver o recibo; paga por outro meio ou cancelada, não há o que cobrar. */
 const podeAbrir = (p: ContaCobrancaPacienteDTO) => emAberto(p) || pagaNoAsaas(p);
+/** Nota fiscal: a parcela precisa ter algum valor recebido e não estar cancelada. */
+const temRecebido = (p: ContaCobrancaPacienteDTO) => p.status !== 'CANCELADO' && (p.valorPago ?? 0) > 0.004;
 
 const situacao = (p: ContaCobrancaPacienteDTO): { texto: string; tom: BadgeTone } => {
   if (p.status === 'CANCELADO') return { texto: 'Cancelada', tom: 'neutral' };
@@ -75,8 +78,8 @@ interface CobrancaProcedimentoModalProps {
 }
 
 /**
- * Janela única da ficha do paciente: "Lançar no Financeiro" (procedimento sem conta) e "Emissão de cobrança" (com a
- * escolha da parcela, quando parcelado). Trocar de etapa troca o conteúdo, sem empilhar janelas.
+ * Janela única da ficha do paciente: "Lançar no Financeiro" (procedimento sem conta), "Emissão de cobrança" e "Nota
+ * fiscal" (as duas com a escolha da parcela, quando parcelado). Trocar de etapa troca o conteúdo, sem empilhar janelas.
  */
 export const CobrancaProcedimentoModal = ({
   alvo,
@@ -99,14 +102,17 @@ export const CobrancaProcedimentoModal = ({
 
   const proc = atual?.procedimento;
   const gerarM = useGerarContasReceberDoProcedimento();
-  const parcelasQ = useCobrancasPaciente(pacienteId, proc?.id, !!alvo && etapa === 'cobrar' && !!proc?.id);
+  const parcelasQ = useCobrancasPaciente(pacienteId, proc?.id, !!alvo && etapa !== 'gerar' && !!proc?.id);
   const parcelas = parcelasQ.data ?? [];
-  const escolhida =
-    parcelas.find((p) => p.contaReceberId === parcelaId) ?? parcelas.find(emAberto) ?? parcelas.find(podeAbrir);
+  const nota = etapa === 'nota';
+  const habilitada = nota ? temRecebido : podeAbrir;
+  const escolhida = nota
+    ? (parcelas.find((p) => p.contaReceberId === parcelaId && temRecebido(p)) ?? parcelas.find(temRecebido))
+    : (parcelas.find((p) => p.contaReceberId === parcelaId) ?? parcelas.find(emAberto) ?? parcelas.find(podeAbrir));
 
-  const titulo = etapa === 'gerar' ? 'Lançar no Financeiro' : 'Emissão de cobrança';
+  const titulo = etapa === 'gerar' ? 'Lançar no Financeiro' : nota ? 'Nota fiscal' : 'Emissão de cobrança';
   const subtitulo =
-    etapa === 'cobrar' && escolhida ? formatDescricaoFinanceira(escolhida.descricao) : proc ? nomeDoProcedimento(proc) : undefined;
+    etapa !== 'gerar' && escolhida ? formatDescricaoFinanceira(escolhida.descricao) : proc ? nomeDoProcedimento(proc) : undefined;
 
   const cobrar = () => {
     if (parcelasQ.isPending) {
@@ -143,7 +149,9 @@ export const CobrancaProcedimentoModal = ({
         <p className="py-4 text-sm text-bokka-ink-2 text-pretty">
           {parcelas.length === 0
             ? 'Este procedimento ainda não tem conta a receber.'
-            : 'As contas a receber deste procedimento já foram pagas ou canceladas.'}
+            : nota
+              ? 'Nenhuma conta a receber deste procedimento tem valor recebido. A nota fiscal só pode ser emitida depois do pagamento.'
+              : 'As contas a receber deste procedimento já foram pagas ou canceladas.'}
         </p>
       );
     }
@@ -155,7 +163,7 @@ export const CobrancaProcedimentoModal = ({
             <div className="space-y-1.5 max-h-64 overflow-y-auto -mx-1 px-1">
               {parcelas.map((p) => {
                 const s = situacao(p);
-                const habilitada = podeAbrir(p);
+                const podeEscolher = habilitada(p);
                 const marcada = p.contaReceberId === escolhida.contaReceberId;
                 const credito = creditoPrevistoDaConta(p.recebimentos);
                 return (
@@ -164,7 +172,7 @@ export const CobrancaProcedimentoModal = ({
                     className={cn(
                       'flex items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors',
                       marcada ? 'border-bokka-primary bg-bokka-primary-soft/40' : 'border-bokka-border',
-                      habilitada ? 'cursor-pointer hover:bg-bokka-surface-2' : 'opacity-60 cursor-not-allowed',
+                      podeEscolher ? 'cursor-pointer hover:bg-bokka-surface-2' : 'opacity-60 cursor-not-allowed',
                     )}
                   >
                     <input
@@ -172,7 +180,7 @@ export const CobrancaProcedimentoModal = ({
                       name="parcela-cobranca"
                       className="accent-bokka-primary"
                       checked={marcada}
-                      disabled={!habilitada}
+                      disabled={!podeEscolher}
                       onChange={() => setParcelaId(p.contaReceberId)}
                     />
                     <span className="min-w-0 flex-1">
@@ -183,10 +191,10 @@ export const CobrancaProcedimentoModal = ({
                     </span>
                     <span className="flex flex-col items-end gap-1">
                       <span className="font-semibold text-bokka-ink tabular-nums">
-                        {formatCurrency(emAberto(p) ? p.saldo : p.valorTotal)}
+                        {nota ? `${formatCurrency(p.valorPago)} recebido` : formatCurrency(emAberto(p) ? p.saldo : p.valorTotal)}
                       </span>
                       <Badge tone={s.tom}>{s.texto}</Badge>
-                      {credito && <span className="text-xs text-bokka-ink-3 tabular-nums">{credito}</span>}
+                      {!nota && credito && <span className="text-xs text-bokka-ink-3 tabular-nums">{credito}</span>}
                     </span>
                   </label>
                 );
@@ -195,11 +203,21 @@ export const CobrancaProcedimentoModal = ({
           </fieldset>
         )}
         <div className={cn(parcelas.length > 1 && 'border-t border-bokka-border pt-4')}>
-          <CobrancaAsaasConteudo
-            conta={paraCobrar(escolhida, pacienteId)}
-            nomePaciente={nomePaciente}
-            onCorrigirCadastro={onCorrigirCadastro}
-          />
+          {nota ? (
+            <NotaFiscalConteudo
+              // Cada parcela é outra conta: remonta a prévia e a nota, sem herdar valor, descrição ou confirmação
+              key={escolhida.contaReceberId}
+              conta={{ id: escolhida.contaReceberId, pacienteId, descricao: escolhida.descricao }}
+              nomePaciente={nomePaciente}
+              onCorrigirCadastro={onCorrigirCadastro}
+            />
+          ) : (
+            <CobrancaAsaasConteudo
+              conta={paraCobrar(escolhida, pacienteId)}
+              nomePaciente={nomePaciente}
+              onCorrigirCadastro={onCorrigirCadastro}
+            />
+          )}
         </div>
       </div>
     );
@@ -238,7 +256,7 @@ export const CobrancaProcedimentoModal = ({
           onGerada={() => (podeCobrar ? setEtapa('cobrar') : onClose())}
         />
       )}
-      {proc && etapa === 'cobrar' && cobrar()}
+      {proc && etapa !== 'gerar' && cobrar()}
     </Modal>
   );
 };

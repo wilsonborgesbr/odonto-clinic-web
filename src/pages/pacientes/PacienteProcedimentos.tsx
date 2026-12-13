@@ -11,6 +11,7 @@ import {
   Grid3X3,
   QrCode,
   ReceiptText,
+  FileText,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -35,6 +36,8 @@ import { MarcarNoOdontogramaConteudo } from '../../components/odontograma/Marcar
 import { denteValido, dentesDoTexto, mapaDentes, separarDentes } from '../../lib/dentes';
 import { useMarcarDenteAposSalvar } from '../../hooks/useMarcarDenteAposSalvar';
 import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
+import { usePodeEmitirNotaFiscal } from '../../hooks/usePodeEmitirNotaFiscal';
+import { contaElegivelNota } from '../../lib/notaFiscalAsaas';
 import { useContasReceberPorPaciente } from '../../services/financeiroService';
 import { CobrancaProcedimentoModal } from './CobrancaProcedimentoModal';
 import type { AlvoCobrancaProcedimento, EtapaCobrancaProcedimento } from './CobrancaProcedimentoModal';
@@ -119,6 +122,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
   // Consulta de apoio: se falhar, a ficha continua, só sem as ações do financeiro
   const contasQ = useContasReceberPorPaciente(comFinanceiro ? pacienteId : undefined, { auxiliar: true });
   const podeCobrar = usePodeCobrarAsaas(comFinanceiro);
+  const podeEmitirNota = usePodeEmitirNotaFiscal(comFinanceiro);
   const [cobranca, setCobranca] = useState<AlvoCobrancaProcedimento | null>(null);
   // "Corrigir o cadastro": a edição do paciente só abre quando a cobrança termina de sair, sem dois Dialogs juntos
   const editarAoFechar = useRef(false);
@@ -161,6 +165,10 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
     );
     return podeCobrar && temAberta ? 'cobrar' : null;
   };
+
+  // Nota fiscal: alguma conta do procedimento recebeu valor (paga pelo Asaas ou registrada à mão)
+  const temNotaPossivel = (item: Procedimento): boolean =>
+    podeEmitirNota && !!item.id && (contasQ.data ?? []).some((c) => c.procedimentoId === item.id && contaElegivelNota(c));
 
   const fecharModal = () => {
     setFormOpen(false);
@@ -302,6 +310,16 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                             </button>
                           );
                         })()}
+                        {temNotaPossivel(item) && (
+                          <button
+                            type="button"
+                            onClick={() => setCobranca({ procedimento: item, etapa: 'nota' })}
+                            className="alvo-toque inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-bokka-primary-text hover:bg-bokka-primary-soft transition-colors"
+                          >
+                            <FileText className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                            Nota fiscal
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
