@@ -106,7 +106,13 @@ export const OdontogramaPacientePage = () => {
     setProcInitial(null);
   };
 
+  // A nova avaliação parte da última. Sem o histórico carregado (buscando ou com erro) ela começaria em branco, como se
+  // o paciente fosse novo, então só é liberada depois que a busca responde (mesmo que responda vazio).
+  const historicoPronto = historicoQ.data !== undefined;
+  const historicoFalhou = historicoQ.isError && !historicoPronto;
+
   const iniciarNovaAvaliacao = () => {
+    if (!historicoPronto) return;
     const ultimo = historicoQ.data?.[0];
     const map = new Map<string, DenteStatus>();
     if (ultimo?.dentes) {
@@ -346,14 +352,16 @@ export const OdontogramaPacientePage = () => {
               {paciente.nomeCompleto}
             </h1>
             <p className="text-sm text-bokka-ink-3">
-              {historicoQ.data?.length ?? 0} odontograma
-              {(historicoQ.data?.length ?? 0) === 1 ? '' : 's'} registrado
-              {(historicoQ.data?.length ?? 0) === 1 ? '' : 's'}
+              {historicoQ.data
+                ? `${historicoQ.data.length} ${historicoQ.data.length === 1 ? 'odontograma registrado' : 'odontogramas registrados'}`
+                : historicoFalhou
+                  ? 'Histórico não carregado'
+                  : 'Carregando histórico...'}
             </p>
           </div>
         </div>
         {!editing && (
-          <Button onClick={iniciarNovaAvaliacao} icon={<Plus />}>
+          <Button onClick={iniciarNovaAvaliacao} disabled={!historicoPronto} icon={<Plus />}>
             Nova avaliação
           </Button>
         )}
@@ -529,6 +537,8 @@ export const OdontogramaPacientePage = () => {
                 <Skeleton className="h-14 w-full" rounded="lg" />
                 <Skeleton className="h-14 w-full" rounded="lg" />
               </div>
+            ) : historicoFalhou ? (
+              <p className="p-4 text-sm text-bokka-ink-2">Histórico indisponível no momento.</p>
             ) : !historicoQ.data?.length ? (
               <EmptyState
                 compact
@@ -634,6 +644,26 @@ export const OdontogramaPacientePage = () => {
                   </div>
                 )}
               </>
+            ) : historicoFalhou ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-bokka-danger/20 bg-bokka-danger-soft px-4 py-3 text-sm text-bokka-danger-ink flex items-center justify-between gap-3 flex-wrap"
+              >
+                <span>
+                  Não foi possível carregar os odontogramas deste paciente. Para não começar em branco, a nova avaliação só é
+                  liberada depois que o histórico carregar.
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={historicoQ.isFetching}
+                  onClick={() => void historicoQ.refetch()}
+                >
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : !historicoPronto ? (
+              <Skeleton className="h-64 w-full" rounded="xl" />
             ) : historicoQ.data?.length ? (
               <EmptyState
                 compact

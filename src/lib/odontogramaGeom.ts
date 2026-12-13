@@ -356,7 +356,10 @@ export type CrownFillMode =
   | 'total'
   | 'natural';
 
-/** Decide como a coroa é pintada. Face marcada (cárie, restaurações, fratura, selante) pinta só a face; senão a coroa inteira. */
+/**
+ * Decide como a coroa é pintada. Face marcada (cárie, restaurações, fratura, selante) pinta só a face; a mesma condição
+ * SEM face marcada pinta a coroa inteira. Só hígido/saudável e dente sem condição ficam na cor natural.
+ */
 export function crownFillMode(condicao: CondicaoDenteEnum | undefined, faces: FaceDenteEnum[]): CrownFillMode {
   const isAusente = condicao === 'AUSENTE';
   const isDenteIncluso = condicao === 'DENTE_INCLUSO';
@@ -369,7 +372,7 @@ export function crownFillMode(condicao: CondicaoDenteEnum | undefined, faces: Fa
     : isImplante ? 'coroa-implante'
     : isCoroa ? 'coroa-total'
     : hasFaceMark ? 'natural-com-faces'
-    : condicao && !CONDICOES_COM_FACE.includes(condicao) && !isHigido ? 'total'
+    : condicao && !isHigido ? 'total'
     : 'natural';
 }
 
