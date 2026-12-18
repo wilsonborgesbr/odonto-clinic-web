@@ -6,6 +6,7 @@ import { CepInput, CpfInput, EmailInput, Input, PhoneInput, Select } from '../..
 import { Avatar } from '../../components/ui/Avatar';
 import { processImageFile, setPhoto } from '../../lib/profilePhotos';
 import { applyApiError } from '../../lib/formErrors';
+import { COMO_CONHECEU_LABEL, ehComoConheceu } from '../../lib/pacienteLabels';
 import {
   calcularIdade,
   coletarErros,
@@ -29,7 +30,10 @@ interface PacienteFormProps {
 }
 
 // Campos do formulário que exibem erro do backend (as demais chaves vão para o aviso geral)
-const CAMPOS_API = ['nomeCompleto', 'cpf', 'dataNascimento', 'responsavelNome', 'responsavelCpf', 'sexo', 'tipoPaciente', 'convenioId', 'email', 'telefoneCelular', 'telefoneFixo', 'telefoneEmergencia', 'endereco.cep'] as const;
+const CAMPOS_API = ['nomeCompleto', 'cpf', 'dataNascimento', 'responsavelNome', 'responsavelCpf', 'sexo', 'tipoPaciente', 'convenioId', 'numeroCarteirinha', 'planoConvenio', 'validadeCarteirinha', 'titularConvenio', 'email', 'telefoneCelular', 'telefoneFixo', 'telefoneEmergencia', 'endereco.cep'] as const;
+
+/** Dados da carteirinha: vão sempre no envio (o PUT substitui o cadastro inteiro), nulos fora de convênio. */
+const CAMPOS_CARTEIRINHA = ['numeroCarteirinha', 'planoConvenio', 'validadeCarteirinha', 'titularConvenio'] as const;
 
 const emptyPaciente: Paciente = {
   nomeCompleto: '',
@@ -63,12 +67,17 @@ const tipoPacienteOptions = [
 ];
 
 const estadoCivilOptions = [
-  { value: '', label: '—' },
+  { value: '', label: 'Não informado' },
   { value: 'SOLTEIRO', label: 'Solteiro(a)' },
   { value: 'CASADO', label: 'Casado(a)' },
   { value: 'DIVORCIADO', label: 'Divorciado(a)' },
   { value: 'VIUVO', label: 'Viúvo(a)' },
   { value: 'OUTRO', label: 'Outro' },
+];
+
+const comoConheceuOptions = [
+  { value: '', label: 'Não informado' },
+  ...Object.entries(COMO_CONHECEU_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
 const IDADE_MAIORIDADE = 18;
@@ -165,7 +174,9 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
         delete payload.responsavelNome;
         delete payload.responsavelCpf;
       }
-      await onSubmit(omitirVazios(payload));
+      const enviado = omitirVazios(payload);
+      for (const k of CAMPOS_CARTEIRINHA) enviado[k] = showConvenio ? (enviado[k] ?? null) : null;
+      await onSubmit(enviado);
     } catch (err) {
       applyApiError(err, {
         campos: CAMPOS_API,
@@ -319,6 +330,40 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
               error={errors.convenioId}
             />
           )}
+          {showConvenio && (
+            <>
+              <Input
+                label="Número da carteirinha"
+                value={values.numeroCarteirinha ?? ''}
+                onChange={(e) => set('numeroCarteirinha', e.target.value)}
+                maxLength={40}
+                error={errors.numeroCarteirinha}
+              />
+              <Input
+                label="Plano"
+                value={values.planoConvenio ?? ''}
+                onChange={(e) => set('planoConvenio', e.target.value)}
+                maxLength={80}
+                error={errors.planoConvenio}
+              />
+              <Input
+                label="Validade da carteirinha"
+                type="date"
+                min="1900-01-01"
+                value={values.validadeCarteirinha ?? ''}
+                onChange={(e) => set('validadeCarteirinha', e.target.value)}
+                error={errors.validadeCarteirinha}
+              />
+              <Input
+                label="Titular do convênio"
+                hint="Preencha se o paciente for dependente."
+                value={values.titularConvenio ?? ''}
+                onChange={(e) => set('titularConvenio', e.target.value)}
+                maxLength={120}
+                error={errors.titularConvenio}
+              />
+            </>
+          )}
           <Select
             label="Estado civil"
             value={values.estadoCivil ?? ''}
@@ -329,6 +374,16 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
             label="Profissão"
             value={values.profissao ?? ''}
             onChange={(e) => set('profissao', e.target.value)}
+          />
+          <Select
+            label="Como conheceu a clínica"
+            value={values.comoConheceu ?? ''}
+            onChange={(e) => {
+              const v = e.target.value;
+              set('comoConheceu', ehComoConheceu(v) ? v : undefined);
+            }}
+            options={comoConheceuOptions}
+            hint="Opcional. Usado no relatório de origem de pacientes."
           />
         </div>
       </section>

@@ -7,12 +7,9 @@ import {
   Video,
   Pencil,
   MessageCircle,
-  Cake,
-  MapPin,
   Grid3X3,
   CalendarDays,
   User as UserIcon,
-  UserRound,
   ShieldCheck,
   ChevronRight,
 } from 'lucide-react';
@@ -39,12 +36,11 @@ import {
   calcularIdade,
   cn,
   formatDate,
-  formatNascimento,
-  formatPhone,
   formatTime,
   sanitizeEnderecoPayload,
 } from '../../lib/utils';
-import { ResponsavelValor } from './ResponsavelValor';
+import { InformacoesBasicasPaciente } from './InformacoesBasicasPaciente';
+import { CartaoAtendimentoPaciente } from './CartaoAtendimentoPaciente';
 import type { Paciente } from '../../types';
 
 interface PacienteDetalheModalProps {
@@ -95,22 +91,6 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
 
   const idade = calcularIdade(paciente?.dataNascimento);
   const menorDeIdade = idade !== null && idade < 18;
-  const temResponsavel = Boolean(paciente?.responsavelNome || paciente?.responsavelCpf);
-
-  const enderecoLinha = paciente?.endereco
-    ? [
-        paciente.endereco.logradouro,
-        paciente.endereco.numero,
-        paciente.endereco.complemento,
-      ]
-        .filter(Boolean)
-        .join(', ')
-    : '';
-  const enderecoLinha2 = paciente?.endereco
-    ? [paciente.endereco.bairro, paciente.endereco.cidade, paciente.endereco.estado]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
 
   return (
     <>
@@ -158,7 +138,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} />
-                    Paciente desde {formatDate(paciente.createdAt) || '—'}
+                    {paciente.createdAt ? `Paciente desde ${formatDate(paciente.createdAt)}` : 'Data de cadastro não informada'}
                   </p>
                 </div>
               </div>
@@ -216,47 +196,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                 <h3 className="text-base font-semibold text-bokka-ink mb-4">
                   Informações básicas
                 </h3>
-                <ul className="space-y-4">
-                  <BasicRow
-                    icon={<UserIcon className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Sexo"
-                    value={paciente.sexo === 'FEMININO' ? 'Feminino' : paciente.sexo === 'MASCULINO' ? 'Masculino' : 'Outro'}
-                  />
-                  <BasicRow
-                    icon={<Cake className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Nascimento"
-                    value={formatNascimento(paciente.dataNascimento, idade)}
-                  />
-                  {(temResponsavel || menorDeIdade) && (
-                    <BasicRow
-                      icon={<UserRound className="w-4 h-4" strokeWidth={1.75} />}
-                      label="Responsável"
-                      value={<ResponsavelValor nome={paciente.responsavelNome} cpf={paciente.responsavelCpf} />}
-                    />
-                  )}
-                  <BasicRow
-                    icon={<Phone className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Celular"
-                    value={formatPhone(paciente.telefoneCelular)}
-                  />
-                  <BasicRow
-                    icon={<Mail className="w-4 h-4" strokeWidth={1.75} />}
-                    label="E-mail"
-                    value={paciente.email || '—'}
-                  />
-                  <BasicRow
-                    icon={<MapPin className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Endereço"
-                    value={
-                      enderecoLinha || enderecoLinha2 ? (
-                        <>
-                          <div>{enderecoLinha || '—'}</div>
-                          {enderecoLinha2 && <div className="text-bokka-ink-2 text-xs">{enderecoLinha2}</div>}
-                        </>
-                      ) : '—'
-                    }
-                  />
-                </ul>
+                <InformacoesBasicasPaciente paciente={paciente} convenioNome={convenioQ.data?.nome} />
               </div>
 
               {/* Agendamentos timeline */}
@@ -314,61 +254,11 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
               )}
 
               {/* Convênio gradient card */}
-              <div
-                className={cn(
-                  'rounded-2xl p-5 text-white relative overflow-hidden',
-                  canAgendamentos && 'md:col-span-2 xl:col-span-1',
-                )}
-                style={{
-                  background: 'var(--grad-atendimento)',
-                }}
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-wider font-semibold text-white/70">
-                      Tipo de atendimento
-                    </p>
-                    <p className="text-base font-bold mt-1 truncate">
-                      {paciente.tipoPaciente === 'CONVENIO'
-                        ? 'Convênio'
-                        : paciente.tipoPaciente === 'MISTO'
-                          ? 'Atendimento misto'
-                          : 'Particular'}
-                    </p>
-                    {(paciente.tipoPaciente === 'CONVENIO' || paciente.tipoPaciente === 'MISTO') && convenioQ.data?.nome && (
-                      <p className="text-xs font-semibold text-white/80 mt-1 truncate">
-                        {convenioQ.data.nome}
-                      </p>
-                    )}
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
-                  </div>
-                </div>
-                <p className="text-2xl font-bold tabular-nums tracking-wider mt-6">
-                  {paciente.numeroProntuario
-                    ? paciente.numeroProntuario.padStart(12, '0').replace(/(.{4})/g, '$1 ').trim()
-                    : '•••• •••• ••••'}
-                </p>
-                <div className="flex justify-between items-end mt-6">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                      Código
-                    </p>
-                    <p className="text-sm font-semibold mt-0.5">
-                      #{(paciente.id || '').slice(-6).toUpperCase()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                      Status
-                    </p>
-                    <p className="text-sm font-semibold mt-0.5">
-                      {paciente.ativo ? 'Ativo' : 'Inativo'}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <CartaoAtendimentoPaciente
+                paciente={paciente}
+                convenioNome={convenioQ.data?.nome}
+                className={cn(canAgendamentos && 'md:col-span-2 xl:col-span-1')}
+              />
             </div>
 
             {/* Row 2: Anamneses + Odontograma */}
@@ -382,12 +272,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
 
                 {/* Odontograma preview */}
                 {canOdontograma && (
-                  <div
-                    className="rounded-2xl p-5 text-white overflow-hidden relative flex flex-col"
-                    style={{
-                      background: 'var(--grad-odonto)',
-                    }}
-                  >
+                  <div className="bg-bokka-strong rounded-2xl p-5 text-white overflow-hidden relative flex flex-col">
                     <div className="flex items-start justify-between mb-3">
                       <div>
                         <h3 className="text-base font-semibold">Odontograma</h3>
@@ -397,7 +282,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                             : 'Nenhum registro'}
                         </p>
                       </div>
-                      <span className="w-9 h-9 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center">
+                      <span className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
                         <Grid3X3 className="w-4 h-4" strokeWidth={1.75} />
                       </span>
                     </div>
@@ -406,7 +291,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                       <ArcadaMiniIllustration />
                     </div>
 
-                    <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between">
+                    <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
                       <div>
                         <p className="text-[10px] uppercase font-semibold text-white/60 tracking-wider">
                           Último registro
@@ -481,53 +366,71 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
   );
 };
 
-const BasicRow = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) => (
-  <li className="flex items-start gap-3">
-    <span className="w-8 h-8 rounded-lg bg-bokka-primary-soft text-bokka-primary-text flex items-center justify-center shrink-0 mt-0.5">
-      {icon}
-    </span>
-    <div className="min-w-0 flex-1">
-      <p className="text-[11px] uppercase font-semibold text-bokka-ink-3 tracking-wider">
-        {label}
-      </p>
-      <div className="text-sm font-semibold text-bokka-ink mt-0.5 break-words">
-        {value}
-      </div>
-    </div>
-  </li>
-);
-
 const ArcadaMiniIllustration = () => (
   <svg
     viewBox="0 0 200 140"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="w-full max-w-[200px] h-auto"
+    className="w-full max-w-[220px] h-auto"
     aria-hidden="true"
   >
     <defs>
       <radialGradient id="modalToothGrad" cx="50%" cy="30%" r="70%">
-        <stop offset="0%" style={{ stopColor: 'var(--arcm-dente-a)' }} />
-        <stop offset="100%" style={{ stopColor: 'var(--arcm-dente-b)' }} />
+        <stop offset="0%" style={{ stopColor: 'var(--arcp-dente-a)' }} />
+        <stop offset="100%" style={{ stopColor: 'var(--arcp-dente-b)' }} />
       </radialGradient>
       <radialGradient id="modalGumGrad" cx="50%" cy="50%" r="60%">
-        <stop offset="0%" style={{ stopColor: 'var(--arcm-gengiva-a)' }} />
-        <stop offset="100%" style={{ stopColor: 'var(--arcm-gengiva-b)' }} />
+        <stop offset="0%" style={{ stopColor: 'var(--arcp-gengiva-a)' }} />
+        <stop offset="100%" style={{ stopColor: 'var(--arcp-gengiva-b)' }} />
       </radialGradient>
     </defs>
-    <path d="M 22 55 Q 100 15 178 55 Q 178 40 100 8 Q 22 40 22 55 Z" fill="url(#modalGumGrad)" />
-    <path d="M 22 85 Q 100 125 178 85 Q 178 100 100 132 Q 22 100 22 85 Z" fill="url(#modalGumGrad)" />
+    {/* Gengiva superior */}
+    <path
+      d="M 22 55 Q 100 15 178 55 Q 178 40 100 8 Q 22 40 22 55 Z"
+      fill="url(#modalGumGrad)"
+      opacity="0.8"
+    />
+    {/* Gengiva inferior */}
+    <path
+      d="M 22 85 Q 100 125 178 85 Q 178 100 100 132 Q 22 100 22 85 Z"
+      fill="url(#modalGumGrad)"
+      opacity="0.8"
+    />
+    {/* Dentes superiores (arco) */}
     {Array.from({ length: 12 }).map((_, i) => {
       const t = i / 11;
       const x = 28 + t * 144;
       const y = 55 - Math.sin(t * Math.PI) * 22;
-      return <ellipse key={`top-${i}`} cx={x} cy={y} rx="7" ry="10" fill="url(#modalToothGrad)" style={{ stroke: 'var(--arcm-borda)' }} strokeWidth="0.5" />;
+      return (
+        <ellipse
+          key={`top-${i}`}
+          cx={x}
+          cy={y}
+          rx="7"
+          ry="10"
+          fill="url(#modalToothGrad)"
+          style={{ stroke: 'var(--arcp-borda)' }}
+          strokeWidth="0.5"
+        />
+      );
     })}
+    {/* Dentes inferiores (arco) */}
     {Array.from({ length: 12 }).map((_, i) => {
       const t = i / 11;
       const x = 28 + t * 144;
       const y = 85 + Math.sin(t * Math.PI) * 22;
-      return <ellipse key={`bot-${i}`} cx={x} cy={y} rx="7" ry="10" fill="url(#modalToothGrad)" style={{ stroke: 'var(--arcm-borda)' }} strokeWidth="0.5" />;
+      return (
+        <ellipse
+          key={`bot-${i}`}
+          cx={x}
+          cy={y}
+          rx="7"
+          ry="10"
+          fill="url(#modalToothGrad)"
+          style={{ stroke: 'var(--arcp-borda)' }}
+          strokeWidth="0.5"
+        />
+      );
     })}
   </svg>
 );

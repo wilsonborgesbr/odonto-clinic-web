@@ -6,6 +6,7 @@ import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
 import type { Paciente, PacienteListagemDTO, PacienteResumo, PageResponse } from '../types';
 import { cadastroKeys } from './cadastroService';
+import { invalidarRelatorios } from './relatorioService';
 
 // Ids por requisição em GET /api/pacientes/resumo. O backend aceita até 200, mas 200 ObjectIds
 // na query string (~5 KB+) somados ao JWT podem estourar o limite de 8 KB de header do Tomcat.
@@ -133,6 +134,7 @@ export const useCriarPaciente = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
+      void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
     },
   });
 };
@@ -147,6 +149,7 @@ export const useAtualizarPaciente = () => {
       qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
       qc.invalidateQueries({ queryKey: pacienteKeys.detail(vars.id) });
       qc.invalidateQueries({ queryKey: pacienteKeys.nomes() });
+      void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
     },
   });
 };
@@ -158,6 +161,7 @@ export const useInativarPaciente = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
+      void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
     },
   });
 };
@@ -169,6 +173,7 @@ export const useReativarPaciente = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
+      void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
     },
   });
 };

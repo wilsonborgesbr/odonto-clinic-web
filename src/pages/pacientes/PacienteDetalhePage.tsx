@@ -8,12 +8,9 @@ import {
   Video,
   Pencil,
   MessageCircle,
-  Cake,
-  MapPin,
   Grid3X3,
   CalendarDays,
   User as UserIcon,
-  UserRound,
   ShieldCheck,
   ChevronRight,
   Search,
@@ -45,12 +42,11 @@ import {
   cn,
   formatCpf,
   formatDate,
-  formatNascimento,
-  formatPhone,
   formatTime,
   sanitizeEnderecoPayload,
 } from '../../lib/utils';
-import { ResponsavelValor } from './ResponsavelValor';
+import { InformacoesBasicasPaciente } from './InformacoesBasicasPaciente';
+import { CartaoAtendimentoPaciente } from './CartaoAtendimentoPaciente';
 import type { Paciente } from '../../types';
 
 export const PacienteDetalhePage = () => {
@@ -140,22 +136,6 @@ export const PacienteDetalhePage = () => {
 
   const idade = calcularIdade(paciente.dataNascimento);
   const menorDeIdade = idade !== null && idade < 18;
-  const temResponsavel = Boolean(paciente.responsavelNome || paciente.responsavelCpf);
-
-  const enderecoLinha = paciente.endereco
-    ? [
-        paciente.endereco.logradouro,
-        paciente.endereco.numero,
-        paciente.endereco.complemento,
-      ]
-        .filter(Boolean)
-        .join(', ')
-    : '';
-  const enderecoLinha2 = paciente.endereco
-    ? [paciente.endereco.bairro, paciente.endereco.cidade, paciente.endereco.estado]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
 
   const queueItems = queueQ.data?.content ?? [];
 
@@ -246,7 +226,7 @@ export const PacienteDetalhePage = () => {
                           {p.nomeCompleto}
                         </div>
                         <div className="text-[11px] text-bokka-ink-3 tabular-nums truncate">
-                          {formatCpf(p.cpf)}
+                          {p.cpf ? formatCpf(p.cpf) : 'CPF não informado'}
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-bokka-ink-3" />
@@ -284,7 +264,7 @@ export const PacienteDetalhePage = () => {
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} />
-                    Paciente desde {formatDate(paciente.createdAt) || '—'}
+                    {paciente.createdAt ? `Paciente desde ${formatDate(paciente.createdAt)}` : 'Data de cadastro não informada'}
                   </p>
                 </div>
               </div>
@@ -341,47 +321,7 @@ export const PacienteDetalhePage = () => {
               <h3 className="text-base font-semibold text-bokka-ink mb-4">
                 Informações básicas
               </h3>
-              <ul className="space-y-4">
-                <BasicRow
-                  icon={<UserIcon className="w-4 h-4" strokeWidth={1.75} />}
-                  label="Sexo"
-                  value={paciente.sexo === 'FEMININO' ? 'Feminino' : paciente.sexo === 'MASCULINO' ? 'Masculino' : 'Outro'}
-                />
-                <BasicRow
-                  icon={<Cake className="w-4 h-4" strokeWidth={1.75} />}
-                  label="Nascimento"
-                  value={formatNascimento(paciente.dataNascimento, idade)}
-                />
-                {(temResponsavel || menorDeIdade) && (
-                  <BasicRow
-                    icon={<UserRound className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Responsável"
-                    value={<ResponsavelValor nome={paciente.responsavelNome} cpf={paciente.responsavelCpf} />}
-                  />
-                )}
-                <BasicRow
-                  icon={<Phone className="w-4 h-4" strokeWidth={1.75} />}
-                  label="Celular"
-                  value={formatPhone(paciente.telefoneCelular)}
-                />
-                <BasicRow
-                  icon={<Mail className="w-4 h-4" strokeWidth={1.75} />}
-                  label="E-mail"
-                  value={paciente.email || '—'}
-                />
-                {(enderecoLinha || enderecoLinha2) && (
-                  <BasicRow
-                    icon={<MapPin className="w-4 h-4" strokeWidth={1.75} />}
-                    label="Endereço"
-                    value={
-                      <>
-                        <div>{enderecoLinha || '—'}</div>
-                        <div className="text-bokka-ink-2 text-xs">{enderecoLinha2}</div>
-                      </>
-                    }
-                  />
-                )}
-              </ul>
+              <InformacoesBasicasPaciente paciente={paciente} convenioNome={convenioQ.data?.nome} />
             </div>
 
             {/* Card 2: Timeline vertical */}
@@ -439,61 +379,11 @@ export const PacienteDetalhePage = () => {
             )}
 
             {/* Card 3: Convênio (gradient) */}
-            <div
-              className={cn(
-                'rounded-2xl p-5 text-white relative overflow-hidden',
-                canAgendamentos && 'md:col-span-2 xl:col-span-1',
-              )}
-              style={{
-                background: 'var(--grad-atendimento)',
-              }}
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-wider font-semibold text-white/70">
-                    Tipo de atendimento
-                  </p>
-                  <p className="text-base font-bold mt-1 truncate">
-                    {paciente.tipoPaciente === 'CONVENIO'
-                      ? 'Convênio'
-                      : paciente.tipoPaciente === 'MISTO'
-                        ? 'Atendimento misto'
-                        : 'Particular'}
-                  </p>
-                  {(paciente.tipoPaciente === 'CONVENIO' || paciente.tipoPaciente === 'MISTO') && convenioQ.data?.nome && (
-                    <p className="text-xs font-semibold text-white/80 mt-1 truncate">
-                      {convenioQ.data.nome}
-                    </p>
-                  )}
-                </div>
-                <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
-                </div>
-              </div>
-              <p className="text-2xl font-bold tabular-nums tracking-wider mt-6">
-                {paciente.numeroProntuario
-                  ? paciente.numeroProntuario.padStart(12, '0').replace(/(.{4})/g, '$1 ').trim()
-                  : '•••• •••• ••••'}
-              </p>
-              <div className="flex justify-between items-end mt-6">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                    Código
-                  </p>
-                  <p className="text-sm font-semibold mt-0.5">
-                    #{(paciente.id || '').slice(-6).toUpperCase()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                    Status
-                  </p>
-                  <p className="text-sm font-semibold mt-0.5">
-                    {paciente.ativo ? 'Ativo' : 'Inativo'}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <CartaoAtendimentoPaciente
+              paciente={paciente}
+              convenioNome={convenioQ.data?.nome}
+              className={cn(canAgendamentos && 'md:col-span-2 xl:col-span-1')}
+            />
           </div>
 
           {/* Row 2: Anamneses + Odontograma preview */}
@@ -598,28 +488,6 @@ export const PacienteDetalhePage = () => {
 };
 
 // ============ Sub-componentes ============
-
-interface BasicRowProps {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-}
-
-const BasicRow = ({ icon, label, value }: BasicRowProps) => (
-  <li className="flex items-start gap-3">
-    <span className="w-8 h-8 rounded-lg bg-bokka-primary-soft text-bokka-primary-text flex items-center justify-center shrink-0 mt-0.5">
-      {icon}
-    </span>
-    <div className="min-w-0 flex-1">
-      <p className="text-[11px] uppercase font-semibold text-bokka-ink-3 tracking-wider">
-        {label}
-      </p>
-      <div className="text-sm font-semibold text-bokka-ink mt-0.5 break-words">
-        {value}
-      </div>
-    </div>
-  </li>
-);
 
 /** Ilustração compacta de arcada dental — mostrada no card "Odontograma" preview. */
 const ArcadaMiniIllustration = () => (
