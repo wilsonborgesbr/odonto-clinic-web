@@ -13,7 +13,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { Skeleton } from '../../components/ui/Skeleton';
+import { CarregandoNumero, Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
@@ -210,7 +210,7 @@ export const DentistasPage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
             <p className="text-xs font-semibold text-bokka-ink-3">Total</p>
             <p className="text-2xl font-bold text-bokka-ink mt-1 tabular-nums">
-              {inativosQ.data ? stats.total : '–'}
+              {inativosQ.data ? stats.total : <CarregandoNumero />}
             </p>
           </div>
         )}
@@ -222,7 +222,7 @@ export const DentistasPage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
             <p className="text-xs font-semibold text-bokka-ink-3">Inativos</p>
             <p className="text-2xl font-bold text-bokka-ink-3 mt-1 tabular-nums">
-              {inativosQ.data ? stats.inativos : '–'}
+              {inativosQ.data ? stats.inativos : <CarregandoNumero />}
             </p>
           </div>
         )}
@@ -324,7 +324,7 @@ export const DentistasPage = () => {
                       {d.ativo ? 'Ativo' : 'Inativo'}
                     </Badge>
                   </div>
-                  <p className="text-xs text-bokka-ink-3 mt-0.5 tabular-nums">{formatCro(d.cro)}</p>
+                  <p className="text-xs text-bokka-ink-3 mt-0.5 tabular-nums">{d.cro ? formatCro(d.cro) : 'CRO não informado'}</p>
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {(d.especialidades ?? []).slice(0, 3).map((esp) => (
                       <span

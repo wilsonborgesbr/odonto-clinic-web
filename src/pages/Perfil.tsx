@@ -7,7 +7,7 @@ import { ConfirmModal } from '../components/ui/Modal';
 import { bokkaToast } from '../components/ui/Toast';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
-import { normalizeEmail } from '../lib/utils';
+import { NAO_INFORMADO, normalizeEmail } from '../lib/utils';
 import { photoKeys, removePhoto } from '../lib/profilePhotos';
 import type { RoleEnum } from '../types';
 
@@ -219,7 +219,7 @@ export const Perfil = () => {
               ) : (
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-sm font-semibold text-bokka-ink break-words">
-                    {user?.name || '—'}
+                    {user?.name || NAO_INFORMADO}
                   </p>
                   <button
                     type="button"
@@ -275,7 +275,7 @@ export const Perfil = () => {
               ) : (
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-sm font-semibold text-bokka-ink break-words">
-                    {user?.email || '—'}
+                    {user?.email || NAO_INFORMADO}
                   </p>
                   <button
                     type="button"

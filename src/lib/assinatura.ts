@@ -126,13 +126,39 @@ const limite = (n: number | null, singular: string, plural: string, ilimitado: s
   return n === 1 ? `1 ${singular}` : `Até ${n} ${plural}`;
 };
 
-/** O que cada plano inclui, na ordem dos cards e do resumo do pedido. */
-export const recursosDoPlano = (p: PlanoAssinaturaDTO): { texto: string; incluso: boolean }[] => [
-  { texto: limite(p.limiteDentistas, 'dentista ativo', 'dentistas ativos', 'Dentistas ilimitados'), incluso: true },
-  { texto: limite(p.limiteUsuarios, 'usuário', 'usuários', 'Usuários ilimitados'), incluso: true },
-  { texto: 'Controle de estoque', incluso: p.estoque },
-  { texto: 'Integração com o Google Agenda', incluso: p.googleAgenda },
-];
+export interface RecursoPlano {
+  texto: string;
+  /** Detalhe em letra menor, abaixo do texto. */
+  nota?: string;
+  incluso: boolean;
+}
+
+const NOTA_RELATORIOS_ESSENCIAIS = 'Faturamento e inadimplência resumidos e painel de produtividade.';
+const NOTA_RELATORIOS_AVANCADOS =
+  'Fluxo de caixa detalhado e projetado, DRE gerencial com lucro e margem de rentabilidade, faturamento por forma e origem com taxas, inadimplência por faixa de atraso e produtividade por dentista.';
+
+/**
+ * O que cada plano inclui, na ordem dos cards e do resumo do pedido. Mesmos itens do site (bokka-site/planos.html),
+ * sem os itens "Em breve". A NFS-e segue a régua da conta Asaas da clínica, como no PlanoEnum do backend.
+ */
+export const recursosDoPlano = (p: PlanoAssinaturaDTO): RecursoPlano[] => {
+  const avancados = p.relatoriosAvancados ?? false;
+  return [
+    { texto: limite(p.limiteDentistas, 'dentista ativo', 'dentistas ativos', 'Dentistas ilimitados'), incluso: true },
+    { texto: limite(p.limiteUsuarios, 'usuário', 'usuários', 'Usuários ilimitados'), incluso: true },
+    { texto: 'Agenda, prontuário, odontograma e anamnese', incluso: true },
+    { texto: 'Controle de receitas e despesas', incluso: true },
+    // Os avançados já trazem a versão completa dos essenciais
+    ...(avancados ? [] : [{ texto: 'Relatórios essenciais', nota: NOTA_RELATORIOS_ESSENCIAIS, incluso: true }]),
+    { texto: 'Relatórios avançados', nota: NOTA_RELATORIOS_AVANCADOS, incluso: avancados },
+    // As comissões ficam na área de relatórios avançados, como no site
+    { texto: 'Comissões de dentistas parceiros', incluso: avancados },
+    { texto: 'Controle de estoque, com aviso de mínimo e validade', incluso: p.estoque },
+    { texto: 'Sincronização com o Google Agenda, por dentista', incluso: p.googleAgenda },
+    { texto: 'Cobrança de pacientes por Pix, boleto e cartão de crédito, via Asaas', incluso: p.asaasFinanceiro },
+    { texto: 'Emissão de nota fiscal de serviço (NFS-e) via Asaas', incluso: p.asaasFinanceiro },
+  ];
+};
 
 /** Plano e ciclo que a clínica já paga: não se contrata de novo (para pagar em atraso, usa-se a fatura). */
 export const ehPlanoAtual = (a: AssinaturaResumoDTO, plano: PlanoAssinatura, ciclo: CicloAssinatura) =>

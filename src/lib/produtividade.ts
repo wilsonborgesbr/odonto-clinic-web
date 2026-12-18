@@ -332,7 +332,7 @@ const brlCompacto = new Intl.NumberFormat('pt-BR', {
 export const MASCARA_MOEDA = 'R$ ••••';
 
 export const formatarValor = (unidade: UnidadeProdutividade, v: number | null | undefined): string => {
-  if (v == null || Number.isNaN(v)) return '—';
+  if (v == null || Number.isNaN(v)) return 'Sem dados';
   if (unidade === 'MOEDA') return brl.format(v);
   if (unidade === 'PERCENTUAL') return `${nf1.format(v)}%`;
   return nf0.format(Math.round(v));
@@ -385,7 +385,7 @@ export interface VariacaoResumo {
 
 /** null = sem selo (falta um dos lados, anterior zerado ou "Todos os anos"). */
 export const resumirVariacao = (
-  info: MetricaInfo,
+  info: Pick<MetricaInfo, 'unidade' | 'melhor'>,
   periodo: PeriodoProdutividade,
   variacao: number | null | undefined,
 ): VariacaoResumo | null => {

@@ -1,10 +1,5 @@
 import { formatCurrency } from './utils';
-
-/** Reais para centavos inteiros, meio para cima, a partir da forma decimal do número (1.005 vira 101, não 100). */
-const paraCentavos = (valor: number): number => {
-  const deslocado = Number(`${valor}e2`);
-  return Math.round(Number.isFinite(deslocado) ? deslocado : valor * 100);
-};
+import { paraCentavos } from './dinheiro';
 
 /**
  * Mesma divisão do backend (util/Parcelamento): as primeiras parcelas recebem total/N arredondado a 2 casas

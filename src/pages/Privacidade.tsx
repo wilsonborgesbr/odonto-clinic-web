@@ -91,7 +91,7 @@ const SECOES: SecaoLegal[] = [
       'Confirmação de que tratamos seus dados e acesso a eles.',
       'Correção de dados incompletos, inexatos ou desatualizados.',
       'Anonimização, bloqueio ou exclusão de dados desnecessários ou tratados em desacordo com a lei.',
-      'Portabilidade dos dados.',
+      'Portabilidade dos dados a outro fornecedor de serviço ou produto, mediante requisição expressa, nos termos da regulamentação da autoridade nacional.',
       'Informações sobre com quem os dados são compartilhados.',
       'Revogação do consentimento, quando o tratamento se basear nele.',
     ],
@@ -123,7 +123,7 @@ const SECOES: SecaoLegal[] = [
 export const Privacidade = () => (
   <PaginaLegal
     titulo="Política de Privacidade"
-    atualizacao="Última atualização: 13 de dezembro de 2026"
+    atualizacao="Última atualização: 18 de dezembro de 2026"
     introducao="Esta política explica como o Bokka trata os dados pessoais de quem usa o sistema, em linguagem simples e de acordo com a LGPD."
     secoes={SECOES}
     outra={{ para: '/termos', rotulo: 'Termos de Serviço' }}

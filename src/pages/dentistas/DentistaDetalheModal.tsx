@@ -32,6 +32,7 @@ import {
   formatPhone,
   formatTime,
   sanitizeEnderecoPayload,
+  NAO_INFORMADO,
 } from '../../lib/utils';
 import type { Dentista, EspecialidadeEnum } from '../../types';
 
@@ -161,7 +162,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">
                     <Award className="w-3.5 h-3.5" strokeWidth={2} />
-                    {formatCro(dentista.cro)}
+                    {dentista.cro ? formatCro(dentista.cro) : 'CRO não informado'}
                   </p>
                 </div>
               </div>
@@ -235,7 +236,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                   <BasicRow
                     icon={<Mail className="w-4 h-4" strokeWidth={1.75} />}
                     label="E-mail"
-                    value={dentista.email || '—'}
+                    value={dentista.email || NAO_INFORMADO}
                   />
                   <BasicRow
                     icon={<MapPin className="w-4 h-4" strokeWidth={1.75} />}
@@ -243,16 +244,16 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
                     value={
                       enderecoLinha || enderecoLinha2 ? (
                         <>
-                          <div>{enderecoLinha || '—'}</div>
+                          <div>{enderecoLinha || NAO_INFORMADO}</div>
                           {enderecoLinha2 && <div className="text-bokka-ink-2 text-xs">{enderecoLinha2}</div>}
                         </>
-                      ) : '—'
+                      ) : NAO_INFORMADO
                     }
                   />
                   <BasicRow
                     icon={<ShieldCheck className="w-4 h-4" strokeWidth={1.75} />}
                     label="Desde"
-                    value={formatDate(dentista.createdAt) || '—'}
+                    value={formatDate(dentista.createdAt)}
                   />
                 </ul>
               </div>

@@ -22,7 +22,7 @@ import {
 import { ApiError } from '../../lib/api';
 import { Avatar } from '../../components/ui/Avatar';
 import { photoKeys } from '../../lib/profilePhotos';
-import { cn, formatCpf, formatPhone, sanitizeEnderecoPayload } from '../../lib/utils';
+import { cn, formatCpf, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Paciente, PacienteListagemDTO } from '../../types';
 
 const PAGE_SIZE = 10;
@@ -219,7 +219,8 @@ export const PacientesPage = () => {
                       </Badge>
                     </div>
                     <p className="text-xs text-bokka-ink-3 mt-0.5 truncate">
-                      {formatCpf(p.cpf)} · {p.email || formatPhone(p.telefoneCelular)}
+                      {[p.cpf && formatCpf(p.cpf), p.email || (p.telefoneCelular && formatPhone(p.telefoneCelular))].filter(Boolean).join(' · ') ||
+                        'CPF e contato não informados'}
                     </p>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -284,7 +285,7 @@ export const PacientesPage = () => {
                     <td className="px-4 py-3 text-bokka-ink-2 tabular-nums">
                       {formatCpf(p.cpf)}
                     </td>
-                    <td className="px-4 py-3 text-bokka-ink-2">{p.email || '—'}</td>
+                    <td className="px-4 py-3 text-bokka-ink-2">{p.email || NAO_INFORMADO}</td>
                     <td className="px-4 py-3 text-bokka-ink-2 tabular-nums">
                       {formatPhone(p.telefoneCelular)}
                     </td>

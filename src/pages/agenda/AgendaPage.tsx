@@ -220,20 +220,20 @@ export const AgendaPage = () => {
                     <td className="px-4 py-3 font-semibold text-bokka-ink tabular-nums">
                       {formatTime(ag.dataHoraInicio)}
                       <span className="text-bokka-ink-3 font-normal">
-                        {' – '}
+                        {' às '}
                         {formatTime(ag.dataHoraFim)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-bokka-ink font-semibold">
                       {pacienteMap.get(ag.pacienteId ?? '') ??
-                        (ag.pacienteId ? `Paciente #${ag.pacienteId.slice(-6)}` : '—')}
+                        (ag.pacienteId ? `Paciente #${ag.pacienteId.slice(-6)}` : 'Sem paciente')}
                     </td>
                     <td className="px-4 py-3 text-bokka-ink-2">
                       {dentistaMap.get(ag.dentistaId ?? '') ??
-                        (ag.dentistaId ? `#${ag.dentistaId.slice(-6)}` : '—')}
+                        (ag.dentistaId ? `#${ag.dentistaId.slice(-6)}` : 'Sem dentista')}
                     </td>
                     <td className="px-4 py-3 text-bokka-ink-2 max-w-xs truncate">
-                      {ag.observacoes || '—'}
+                      {ag.observacoes || 'Sem observações'}
                     </td>
                     <td className="px-4 py-3">
                       <AgendamentoStatusBadge status={ag.status} />

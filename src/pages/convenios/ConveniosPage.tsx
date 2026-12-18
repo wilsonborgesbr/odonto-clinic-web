@@ -787,7 +787,7 @@ export const ConveniosPage = () => {
                     </div>
                     <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                       <span className="text-xs text-bokka-ink-3 tabular-nums">
-                        {formatCnpj(c.cnpj)}
+                        {c.cnpj ? formatCnpj(c.cnpj) : 'CNPJ não informado'}
                       </span>
                       {c.registroANS && (
                         <span className="text-xs text-bokka-ink-3">

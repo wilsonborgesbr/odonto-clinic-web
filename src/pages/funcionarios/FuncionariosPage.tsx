@@ -12,7 +12,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { Skeleton } from '../../components/ui/Skeleton';
+import { CarregandoNumero, Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
@@ -175,7 +175,7 @@ export const FuncionariosPage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
             <p className="text-xs font-semibold text-bokka-ink-3">Total</p>
             <p className="text-2xl font-bold text-bokka-ink mt-1 tabular-nums">
-              {inativosQ.data ? stats.total : '–'}
+              {inativosQ.data ? stats.total : <CarregandoNumero />}
             </p>
           </div>
         )}
@@ -187,7 +187,7 @@ export const FuncionariosPage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-4">
             <p className="text-xs font-semibold text-bokka-ink-3">Inativos</p>
             <p className="text-2xl font-bold text-bokka-ink-3 mt-1 tabular-nums">
-              {inativosQ.data ? stats.inativos : '–'}
+              {inativosQ.data ? stats.inativos : <CarregandoNumero />}
             </p>
           </div>
         )}
@@ -289,7 +289,7 @@ export const FuncionariosPage = () => {
                       {f.ativo ? 'Ativo' : 'Inativo'}
                     </Badge>
                   </div>
-                  <p className="text-xs text-bokka-ink-3 mt-0.5 tabular-nums">{formatCpf(f.cpf)}</p>
+                  <p className="text-xs text-bokka-ink-3 mt-0.5 tabular-nums">{f.cpf ? formatCpf(f.cpf) : 'CPF não informado'}</p>
                   <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-bokka-primary-soft text-bokka-primary-text text-[10px] font-semibold">
                     {rotuloCargo(f.cargo)}
                   </span>

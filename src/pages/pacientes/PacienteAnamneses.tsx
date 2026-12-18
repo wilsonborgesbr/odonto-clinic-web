@@ -234,7 +234,7 @@ export const PacienteAnamneses = ({ pacienteId }: PacienteAnamnesesProps) => {
                             onClick={() =>
                               setConfirmar({
                                 id: a.id!,
-                                label: formatDate(a.dataPreenchimento) || 'anamnese',
+                                label: a.dataPreenchimento ? `a anamnese de ${formatDate(a.dataPreenchimento)}` : 'esta anamnese',
                               })
                             }
                             className="w-8 h-8 rounded-full inline-flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
@@ -282,7 +282,7 @@ export const PacienteAnamneses = ({ pacienteId }: PacienteAnamnesesProps) => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         title="Excluir anamnese"
-        message={`Tem certeza que deseja excluir a anamnese de ${confirmar?.label}? Esta ação não pode ser desfeita.`}
+        message={`Tem certeza que deseja excluir ${confirmar?.label ?? 'esta anamnese'}? Esta ação não pode ser desfeita.`}
         confirmLabel="Excluir"
         danger
         onConfirm={handleExcluir}

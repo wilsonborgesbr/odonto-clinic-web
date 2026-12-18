@@ -340,7 +340,7 @@ export const ProdutividadeCard = () => {
                 numeroLongo ? 'text-2xl sm:text-3xl' : 'text-3xl',
               )}
             >
-              {erro && !dados ? '—' : textoNumero}
+              {erro && !dados ? 'Indisponível' : textoNumero}
             </span>
             {infoVista.financeira && (
               <button

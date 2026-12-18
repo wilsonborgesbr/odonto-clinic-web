@@ -12,7 +12,7 @@ export const ResponsavelValor = ({ nome, cpf }: ResponsavelValorProps) => {
   }
   return (
     <>
-      <div>{nome || '—'}</div>
+      <div>{nome || 'Nome não informado'}</div>
       {cpf && <div className="text-bokka-ink-2 text-xs tabular-nums">{formatCpf(cpf)}</div>}
     </>
   );

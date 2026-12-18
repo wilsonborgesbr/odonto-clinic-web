@@ -150,7 +150,7 @@ export const PacienteCombobox = ({
                 <span className="min-w-0 flex-1 truncate">{p.nomeCompleto}</span>
                 {p.cpf && (
                   <span className="shrink-0 text-xs text-bokka-ink-3 tabular-nums">
-                    {formatCpf(p.cpf)}
+                    {p.cpf ? formatCpf(p.cpf) : 'CPF não informado'}
                   </span>
                 )}
                 <Check

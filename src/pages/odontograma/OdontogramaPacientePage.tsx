@@ -718,7 +718,7 @@ export const OdontogramaPacientePage = () => {
                               {d.numeroDente}
                             </span>
                             <span className="text-xs text-bokka-ink-2 truncate">
-                              {d.condicao ? condicaoLabel(d.condicao) : '—'}
+                              {d.condicao ? condicaoLabel(d.condicao) : 'Sem registro'}
                             </span>
                             {d.faces && d.faces.length > 0 && (
                               <span className="text-[10px] text-bokka-ink-3 ml-auto">

@@ -75,29 +75,34 @@ export const normalizeEmail = (v?: string | null): string => (v ?? '').trim().to
 
 // ---- exibição (listagens e detalhes; dado antigo fora do padrão aparece como veio) ----
 
+/** Texto dos campos vazios nas telas de cadastro e detalhe. */
+export const NAO_INFORMADO = 'Não informado';
+/** Texto das datas vazias ou inválidas. */
+export const SEM_DATA = 'Sem data';
+
 export const formatCpf = (cpf?: string | null): string => {
-  if (!cpf) return '—';
+  if (!cpf) return NAO_INFORMADO;
   const d = onlyDigits(cpf);
   if (d.length !== 11) return cpf;
   return maskCpf(d);
 };
 
 export const formatCnpj = (cnpj?: string | null): string => {
-  if (!cnpj) return '—';
+  if (!cnpj) return NAO_INFORMADO;
   const c = cnpjChars(cnpj);
   if (c.length !== 14) return cnpj;
   return maskCnpj(c);
 };
 
 export const formatCep = (cep?: string | null): string => {
-  if (!cep) return '—';
+  if (!cep) return NAO_INFORMADO;
   const d = onlyDigits(cep);
   if (d.length !== 8) return cep;
   return maskCep(d);
 };
 
 export const formatPhone = (phone?: string | null): string => {
-  if (!phone) return '—';
+  if (!phone) return NAO_INFORMADO;
   const d = phoneDigits(phone);
   if (d.length === 11 && isServico0800(d)) return maskPhone(d, 'servico');
   if (d.length === 11 || d.length === 10) return maskPhone(d);
@@ -129,7 +134,7 @@ export const buildCro = (uf: string, numero: string, ano?: string): string => {
 };
 
 export const formatCro = (cro?: string | null): string => {
-  if (!cro) return '—';
+  if (!cro) return NAO_INFORMADO;
   const p = parseCro(cro);
   return p ? buildCro(p.uf, p.numero, p.ano) : cro;
 };
@@ -407,9 +412,9 @@ export const calcularIdade = (iso?: string | null): number | null => {
   return idade < 0 ? null : idade;
 };
 
-/** "10/05/2010 · 15 anos"; sem idade calculável (data inválida) mostra só a data, sem data "—". */
+/** "10/05/2010 · 15 anos"; sem idade calculável (data inválida) mostra só a data, sem data "Não informado". */
 export const formatNascimento = (iso?: string | null, idade: number | null = calcularIdade(iso)): string => {
-  if (!iso) return '—';
+  if (!iso) return NAO_INFORMADO;
   const data = formatDate(iso);
   if (idade === null) return data;
   return `${data} · ${idade} ${idade === 1 ? 'ano' : 'anos'}`;
@@ -423,14 +428,15 @@ export const validateDataNascimento =(v?: string | null): string | undefined => 
   return undefined;
 };
 
-export const formatDate = (iso?: string | null): string => {
-  if (!iso) return '—';
+/** `vazio` é o texto quando não há data (padrão "Sem data"); data inválida também mostra `vazio`. */
+export const formatDate = (iso?: string | null, vazio: string = SEM_DATA): string => {
+  if (!iso) return vazio;
   const pura = partesDataPura(iso);
   if (pura) {
     return `${String(pura.dia).padStart(2, '0')}/${String(pura.mes).padStart(2, '0')}/${pura.ano}`;
   }
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return vazio;
   return dateFormatter.format(d);
 };
 
@@ -457,9 +463,9 @@ export const formatTime = (iso?: string | null): string => {
 };
 
 export const formatDateTime = (iso?: string | null): string => {
-  if (!iso) return '—';
+  if (!iso) return SEM_DATA;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return SEM_DATA;
   return `${dateFormatter.format(d)} ${timeFormatter.format(d)}`;
 };
 
@@ -539,8 +545,9 @@ export const nomeProcLabel: Record<string, string> = {
   TOMOGRAFIA: 'Tomografia',
 };
 
-export const formatDescricaoFinanceira = (descricao?: string | null): string => {
-  if (!descricao) return '—';
+/** `vazio` é o texto de contexto quando a conta não tem descrição (por exemplo "Receita" ou "Despesa"). */
+export const formatDescricaoFinanceira = (descricao?: string | null, vazio = 'Sem descrição'): string => {
+  if (!descricao) return vazio;
   return descricao.replace(/([A-Z][A-Z0-9_]{2,})/, (enumName) => {
     return nomeProcLabel[enumName] ?? enumName.replace(/_/g, ' ');
   });

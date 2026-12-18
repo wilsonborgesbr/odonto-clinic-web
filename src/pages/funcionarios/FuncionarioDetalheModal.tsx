@@ -21,7 +21,7 @@ import { bokkaToast } from '../../components/ui/Toast';
 import { useFuncionario, useAtualizarFuncionario } from '../../services/funcionarioService';
 import { Avatar } from '../../components/ui/Avatar';
 import { photoKeys } from '../../lib/profilePhotos';
-import { cn, formatCpf, formatDate, formatPhone, sanitizeEnderecoPayload } from '../../lib/utils';
+import { cn, formatCpf, formatDate, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import { rotuloCargo } from '../../lib/cargoLabels';
 import type { CargoFuncionarioEnum, Funcionario } from '../../types';
 
@@ -261,12 +261,12 @@ export const FuncionarioDetalheModal = ({
                   <BasicRow
                     icon={<Phone className="w-4 h-4" strokeWidth={1.75} />}
                     label="Celular"
-                    value={formatPhone(funcionario.telefoneCelular) || '—'}
+                    value={formatPhone(funcionario.telefoneCelular)}
                   />
                   <BasicRow
                     icon={<Mail className="w-4 h-4" strokeWidth={1.75} />}
                     label="E-mail"
-                    value={funcionario.email || '—'}
+                    value={funcionario.email || NAO_INFORMADO}
                   />
                   <BasicRow
                     icon={<MapPin className="w-4 h-4" strokeWidth={1.75} />}
@@ -274,20 +274,20 @@ export const FuncionarioDetalheModal = ({
                     value={
                       enderecoLinha || enderecoLinha2 ? (
                         <>
-                          <div>{enderecoLinha || '—'}</div>
+                          <div>{enderecoLinha || NAO_INFORMADO}</div>
                           {enderecoLinha2 && (
                             <div className="text-bokka-ink-2 text-xs">{enderecoLinha2}</div>
                           )}
                         </>
                       ) : (
-                        '—'
+                        NAO_INFORMADO
                       )
                     }
                   />
                   <BasicRow
                     icon={<ShieldCheck className="w-4 h-4" strokeWidth={1.75} />}
                     label="Desde"
-                    value={formatDate(funcionario.createdAt) || '—'}
+                    value={formatDate(funcionario.createdAt)}
                   />
                 </ul>
               </div>
@@ -348,7 +348,7 @@ export const FuncionarioDetalheModal = ({
                   </div>
                 </div>
                 <p className="text-2xl font-bold tabular-nums tracking-wider mt-6">
-                  {formatCpf(funcionario.cpf)}
+                  {funcionario.cpf ? formatCpf(funcionario.cpf) : 'CPF não informado'}
                 </p>
                 <div className="flex justify-between items-end mt-6">
                   <div>
@@ -356,7 +356,7 @@ export const FuncionarioDetalheModal = ({
                       Cadastrado em
                     </p>
                     <p className="text-sm font-semibold mt-0.5 tabular-nums">
-                      {formatDate(funcionario.createdAt) || '—'}
+                      {formatDate(funcionario.createdAt)}
                     </p>
                   </div>
                   <div>

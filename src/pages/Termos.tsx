@@ -69,7 +69,7 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Cancelamento e rescisão',
     paragrafos: [
       'O assinante pode cancelar a assinatura a qualquer momento, com efeito ao fim do período já pago. O Bokka pode suspender ou encerrar contas que violem estes Termos ou a lei, em caso de fraude ou de uso que ponha o serviço ou outros usuários em risco.',
-      'Após o encerramento, o assinante pode solicitar, pelo e-mail de contato, uma cópia dos dados da conta. O pedido será analisado e atendido conforme a legislação aplicável. Os dados serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
+      'Após o encerramento, o assinante pode solicitar o acesso aos dados da conta pelo e-mail de contato do suporte. O pedido será atendido nos termos da legislação aplicável. Os dados serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
     ],
   },
   {
@@ -101,7 +101,7 @@ const SECOES: SecaoLegal[] = [
 export const Termos = () => (
   <PaginaLegal
     titulo="Termos de Serviço"
-    atualizacao="Última atualização: 13 de dezembro de 2026"
+    atualizacao="Última atualização: 18 de dezembro de 2026"
     introducao="Estes Termos regulam o uso do Bokka, sistema de gestão para clínicas e consultórios odontológicos."
     secoes={SECOES}
     outra={{ para: '/privacidade', rotulo: 'Política de Privacidade' }}

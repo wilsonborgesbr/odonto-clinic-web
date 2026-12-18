@@ -853,7 +853,7 @@ const TimelineDia = ({
                   style={{ minHeight: '200px' }}
                 >
                   {items?.slice(0, 4).map((ag, idx) => {
-                    const nome = pacienteMap.get(ag.pacienteId ?? '') || '—';
+                    const nome = pacienteMap.get(ag.pacienteId ?? '') || 'Paciente não identificado';
                     const obs = ag.observacoes || 'Consulta';
                     const tone = statusTone[ag.status] || statusTone.AGENDADO;
                     const statusNome = statusAgendamentoLabel[ag.status] ?? ag.status;

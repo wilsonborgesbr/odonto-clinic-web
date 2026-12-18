@@ -119,6 +119,7 @@ export const PlanosAssinatura = ({ assinatura }: { assinatura: AssinaturaResumoD
                       <span>
                         {r.texto}
                         {!r.incluso && <span className="sr-only"> (não incluso)</span>}
+                        {r.incluso && r.nota && <span className="mt-0.5 block text-xs text-bokka-ink-3 text-pretty">{r.nota}</span>}
                       </span>
                     </li>
                   ))}

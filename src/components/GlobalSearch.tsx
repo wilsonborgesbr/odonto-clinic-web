@@ -98,7 +98,7 @@ export const GlobalSearch = () => {
         id: p.id,
         tipo: 'paciente',
         titulo: p.nomeCompleto,
-        subtitulo: p.cpf || p.email || '—',
+        subtitulo: p.cpf || p.email || 'CPF e e-mail não informados',
         to: `/pacientes/${p.id}`,
       });
     });
@@ -109,7 +109,7 @@ export const GlobalSearch = () => {
           id: d.id,
           tipo: 'dentista',
           titulo: d.nomeCompleto,
-          subtitulo: d.cro ? `CRO ${d.cro}` : d.email || '—',
+          subtitulo: d.cro ? `CRO ${d.cro}` : d.email || 'CRO e e-mail não informados',
           to: `/dentistas`,
         });
       }
@@ -121,7 +121,7 @@ export const GlobalSearch = () => {
           id: f.id,
           tipo: 'funcionario',
           titulo: f.nomeCompleto,
-          subtitulo: f.cargo ? rotuloCargo(f.cargo) : '—',
+          subtitulo: f.cargo ? rotuloCargo(f.cargo) : 'Cargo não informado',
           to: `/funcionarios`,
         });
       }
@@ -137,7 +137,7 @@ export const GlobalSearch = () => {
               hour: '2-digit',
               minute: '2-digit',
             })
-          : '—';
+          : 'Sem data';
         out.push({
           id: a.id ?? '',
           tipo: 'agendamento',

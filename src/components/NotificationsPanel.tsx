@@ -16,7 +16,7 @@ import { useContasReceber, useContasPagar } from '../services/financeiroService'
 import { useAgendamentos } from '../services/agendamentoService';
 import { useEstoque } from '../services/estoqueService';
 import { usePacienteNomes, usePacientes } from '../services/pacienteService';
-import { useAcessoLiberado } from '../services/assinaturaService';
+import { useAcessoLiberado, usePlanoRecurso } from '../services/assinaturaService';
 import { useAuth } from '../context/AuthContext';
 import { cn, formatCurrency, formatDescricaoFinanceira } from '../lib/utils';
 
@@ -152,7 +152,12 @@ export const NotificationsPanel = () => {
     { pagina: 0, tamanho: 200, ordem: 'dataHoraInicio' },
     { enabled: canAgendamentos && liberada, auxiliar: true },
   );
-  const estoqueQ = useEstoque({ enabled: canEstoque && liberada, auxiliar: true });
+  // O alerta de estoque só consulta quando o plano inclui o estoque (no Start a rota responde 403)
+  const planoEstoque = usePlanoRecurso('estoque');
+  const estoqueQ = useEstoque({
+    enabled: canEstoque && liberada && planoEstoque.conhecido && !planoEstoque.foraDoPlano,
+    auxiliar: true,
+  });
   // Só cadastros dos últimos 14 dias (a regra fina de 14 dias continua no filtro abaixo)
   const desde = useMemo(() => toDateIso(new Date(now - 14 * 86_400_000)), [now]);
   const pacientesQ = usePacientes(
@@ -186,7 +191,7 @@ export const NotificationsPanel = () => {
             id: `pag-receber-${c.id}`,
             tipo: 'pagamento',
             titulo: `Pagamento recebido · ${formatCurrency(c.valorPago ?? c.valorTotal ?? 0)}`,
-            descricao: formatDescricaoFinanceira(c.descricao) || 'Pagamento de paciente',
+            descricao: formatDescricaoFinanceira(c.descricao, 'Pagamento de paciente'),
             timestamp: parseTs(c.dataPagamento) || parseTs(c.updatedAt),
             href: '/financeiro/auditoria',
           });
@@ -233,7 +238,7 @@ export const NotificationsPanel = () => {
                   : dias < 1
                     ? 'Despesa vence hoje'
                     : `Despesa vence em ${Math.ceil(dias)} dias`,
-              descricao: `${formatDescricaoFinanceira(c.descricao) || 'Conta a pagar'} · ${formatCurrency(c.valor ?? 0)}`,
+              descricao: `${formatDescricaoFinanceira(c.descricao, 'Conta a pagar')} · ${formatCurrency(c.valor ?? 0)}`,
               timestamp: vencTs,
               href: '/financeiro/auditoria',
             });

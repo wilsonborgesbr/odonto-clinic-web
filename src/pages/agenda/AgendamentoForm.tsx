@@ -92,10 +92,10 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
     values.tipoAgendamento === 'PROCEDIMENTO' && !!values.pacienteId && !isConveniado;
 
   const dentistaOptions = [
-    { value: '', label: '— Selecione um dentista —' },
+    { value: '', label: 'Selecione um dentista' },
     ...ordenarPorNome(dentistasQ.data ?? [], (d) => d.nomeCompleto).map((d) => ({
       value: d.id,
-      label: `Dr(a). ${d.nomeCompleto} · ${formatCro(d.cro)}`,
+      label: d.cro ? `Dr(a). ${d.nomeCompleto} · ${formatCro(d.cro)}` : `Dr(a). ${d.nomeCompleto}`,
     })),
   ];
 
@@ -189,7 +189,7 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
               )
             }
             options={[
-              { value: '', label: '— Selecione —' },
+              { value: '', label: 'Selecione o procedimento' },
               ...nomeProcedimentoOptions,
             ]}
             error={errors.nomeProcedimento}

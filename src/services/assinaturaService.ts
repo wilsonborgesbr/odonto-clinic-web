@@ -69,21 +69,23 @@ export const usePlanosAssinatura = () =>
     ...semDerrubar(true),
   });
 
-type RecursoDoPlano = 'estoque' | 'googleAgenda' | 'asaasFinanceiro' | 'notaFiscal';
+type RecursoDoPlano = 'estoque' | 'googleAgenda' | 'asaasFinanceiro' | 'notaFiscal' | 'relatoriosAvancados';
 
 const NOME_RECURSO: Record<RecursoDoPlano, string> = {
   estoque: 'O controle de estoque',
   googleAgenda: 'A integração com o Google Agenda',
   asaasFinanceiro: 'A cobrança de pacientes pelo Asaas',
   notaFiscal: 'A emissão de notas fiscais pelo Asaas',
+  relatoriosAvancados: 'Os relatórios avançados',
 };
 
 /** Campo do catálogo de planos que libera o recurso. A nota fiscal segue a régua do Asaas (PlanoEnum.notaFiscal). */
-const CAMPO_RECURSO: Record<RecursoDoPlano, 'estoque' | 'googleAgenda' | 'asaasFinanceiro'> = {
+const CAMPO_RECURSO: Record<RecursoDoPlano, 'estoque' | 'googleAgenda' | 'asaasFinanceiro' | 'relatoriosAvancados'> = {
   estoque: 'estoque',
   googleAgenda: 'googleAgenda',
   asaasFinanceiro: 'asaasFinanceiro',
   notaFiscal: 'asaasFinanceiro',
+  relatoriosAvancados: 'relatoriosAvancados',
 };
 
 /**
@@ -97,10 +99,27 @@ export const useRecursoForaDoPlano = (recurso: RecursoDoPlano): string | null =>
   if (!assinatura?.plano || !planos || assinatura.status === 'TRIAL' || assinatura.status === 'CORTESIA') return null;
   const atual = planos.find((p) => p.plano === assinatura.plano);
   const campo = CAMPO_RECURSO[recurso];
-  if (!atual || atual[campo]) return null;
+  // Campo ausente (backend anterior a ele) não trava: o 403 da própria rota ainda avisa
+  if (!atual || atual[campo] !== false) return null;
   const inclui = planos.find((p) => p[campo]);
-  return `${NOME_RECURSO[recurso]} faz parte do plano ${inclui?.nome ?? 'seguinte'}. Mude de plano para usar este recurso.`;
+  const verbo = recurso === 'relatoriosAvancados' ? 'fazem' : 'faz';
+  return `${NOME_RECURSO[recurso]} ${verbo} parte do plano ${inclui?.nome ?? 'seguinte'}. Mude de plano para usar este recurso.`;
 };
+
+/**
+ * Plano de um recurso: `conhecido` só fica true depois do resumo da assinatura e do catálogo de planos (ou da falha de
+ * um deles). Assim uma consulta do recurso não sai antes de saber o plano (o que daria 403 à toa).
+ */
+export const usePlanoRecurso = (recurso: RecursoDoPlano): { conhecido: boolean; foraDoPlano: string | null } => {
+  const assinaturaQ = useAssinatura({ auxiliar: true });
+  const planosQ = usePlanosAssinatura();
+  const foraDoPlano = useRecursoForaDoPlano(recurso);
+  const conhecido = (!!assinaturaQ.data && !!planosQ.data) || assinaturaQ.isError || planosQ.isError;
+  return { conhecido, foraDoPlano };
+};
+
+/** Plano dos relatórios: a tela avançada não chama a API no Start. */
+export const usePlanoRelatorios = () => usePlanoRecurso('relatoriosAvancados');
 
 /** Só proprietário/sócio (o backend responde 403 para os outros cargos). */
 export const useFaturasAssinatura = (pagina: number, enabled: boolean) =>

@@ -296,7 +296,7 @@ export const EstoquePage = () => {
                       </span>
                     </div>
                     <p className="text-xs text-bokka-ink-3 mt-1 truncate">
-                      {item.fornecedor || '—'}
+                      {item.fornecedor || 'Sem fornecedor'}
                       {item.dataValidade && ` · Val. ${formatDate(item.dataValidade)}`}
                     </p>
                   </div>
@@ -348,10 +348,10 @@ export const EstoquePage = () => {
                         {item.quantidadeMinima}
                       </td>
                       <td className="px-4 py-3 text-bokka-ink-2 truncate max-w-[140px]">
-                        {item.fornecedor || '—'}
+                        {item.fornecedor || 'Sem fornecedor'}
                       </td>
                       <td className="px-4 py-3 text-bokka-ink-3 tabular-nums whitespace-nowrap">
-                        {item.dataValidade ? formatDate(item.dataValidade) : '—'}
+                        {item.dataValidade ? formatDate(item.dataValidade) : 'Sem validade'}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
