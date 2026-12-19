@@ -77,6 +77,7 @@ import type {
   ContaPagar,
   ContaReceber,
   NotaFiscalDTO,
+  RegistrarRecebimentoRequest,
   StatusFinanceiroEnum,
 } from '../../types';
 
@@ -110,6 +111,7 @@ const categoriaColors: Record<CategoriaContaPagarEnum, string> = {
   INTERNET: 'var(--cat-internet)',
   MANUTENCAO: 'var(--cat-manutencao)',
   IMPOSTO: 'var(--cat-imposto)',
+  COMISSAO: 'var(--cat-comissao)',
   OUTRO: 'var(--cat-outro)',
 };
 
@@ -287,8 +289,8 @@ export const AuditoriaPage = () => {
       arr.push({
         id: c.id ?? '',
         tipo: 'receber',
-        titulo: formatDescricaoFinanceira(c.descricao) || 'Receita',
-        contexto: pacienteMap.get(c.pacienteId) || '—',
+        titulo: formatDescricaoFinanceira(c.descricao, 'Receita'),
+        contexto: pacienteMap.get(c.pacienteId) || 'Paciente não identificado',
         valor: restante,
         dias,
         atrasado: dias < 0,
@@ -301,7 +303,7 @@ export const AuditoriaPage = () => {
       arr.push({
         id: c.id ?? '',
         tipo: 'pagar',
-        titulo: formatDescricaoFinanceira(c.descricao) || 'Despesa',
+        titulo: formatDescricaoFinanceira(c.descricao, 'Despesa'),
         contexto: c.fornecedor || categoriaPagarLabel[c.categoria],
         valor: c.valor ?? 0,
         dias,
@@ -359,13 +361,15 @@ export const AuditoriaPage = () => {
     setPagarInitial(null);
   };
 
-  const handlePagamentoReceber = async (valor: number) => {
+  const handlePagamentoReceber = async (corpo: RegistrarRecebimentoRequest) => {
     if (!pagamentoConta?.id) return;
     try {
-      await pagarReceberM.mutateAsync({ id: pagamentoConta.id, valor });
-      bokkaToast.success(`Pagamento de ${formatCurrency(valor)} registrado.`);
+      await pagarReceberM.mutateAsync({ id: pagamentoConta.id, corpo });
+      bokkaToast.success(`Pagamento de ${formatCurrency(corpo.valor)} registrado.`);
       setPagamentoConta(null);
     } catch (err) {
+      // Erro de um campo (valor, forma ou data) volta para o modal, que o mostra no próprio campo
+      if (err instanceof ApiError && Object.keys(err.fieldErrors()).length > 0) throw err;
       bokkaToast.error(
         err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível registrar o pagamento. Tente de novo.',
       );
@@ -679,7 +683,7 @@ export const AuditoriaPage = () => {
                           type="button"
                           onClick={() =>
                             c.id &&
-                            setConfirmar({ tipo: 'receber', id: c.id, nome: formatDescricaoFinanceira(c.descricao) || 'Receita' })
+                            setConfirmar({ tipo: 'receber', id: c.id, nome: formatDescricaoFinanceira(c.descricao, 'Receita') })
                           }
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                           title="Excluir"
@@ -804,7 +808,7 @@ export const AuditoriaPage = () => {
                               type="button"
                               onClick={() =>
                                 c.id &&
-                                setConfirmar({ tipo: 'receber', id: c.id, nome: formatDescricaoFinanceira(c.descricao) || 'Receita' })
+                                setConfirmar({ tipo: 'receber', id: c.id, nome: formatDescricaoFinanceira(c.descricao, 'Receita') })
                               }
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                               title="Excluir"
@@ -935,7 +939,7 @@ export const AuditoriaPage = () => {
                           type="button"
                           onClick={() =>
                             c.id &&
-                            setConfirmar({ tipo: 'pagar', id: c.id, nome: formatDescricaoFinanceira(c.descricao) || 'Despesa' })
+                            setConfirmar({ tipo: 'pagar', id: c.id, nome: formatDescricaoFinanceira(c.descricao, 'Despesa') })
                           }
                           className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                           title="Excluir"
@@ -1023,7 +1027,7 @@ export const AuditoriaPage = () => {
                               type="button"
                               onClick={() =>
                                 c.id &&
-                                setConfirmar({ tipo: 'pagar', id: c.id, nome: formatDescricaoFinanceira(c.descricao) || 'Despesa' })
+                                setConfirmar({ tipo: 'pagar', id: c.id, nome: formatDescricaoFinanceira(c.descricao, 'Despesa') })
                               }
                               className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink transition-colors"
                               title="Excluir"

@@ -9,6 +9,7 @@ import type {
   TipoCobrancaAsaas,
 } from '../types';
 import { contaReceberKeys } from './financeiroService';
+import { invalidarRelatoriosFinanceiros } from './relatorioService';
 import { notaFiscalKeys } from './notaFiscalAsaasService';
 
 /** Conta Asaas da clínica (cobrança de pacientes). Nada a ver com a assinatura do Bokka (/api/assinatura). */
@@ -160,7 +161,10 @@ export const useGerarCobrancaAsaas = () => {
       qc.setQueryData(asaasFinanceiroKeys.cobranca(cobranca.contaReceberId), cobranca);
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
       // 503 seguido de nova tentativa pode devolver a cobrança já paga, com a baixa dada
-      if (cobrancaPaga(cobranca)) void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
+      if (cobrancaPaga(cobranca)) {
+        void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
+        void invalidarRelatoriosFinanceiros(qc);
+      }
     },
   });
 };

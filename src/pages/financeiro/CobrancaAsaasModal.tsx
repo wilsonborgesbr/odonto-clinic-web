@@ -16,6 +16,7 @@ import {
 } from '../../services/asaasFinanceiroService';
 import { assinaturaKeys } from '../../services/assinaturaService';
 import { contaReceberKeys } from '../../services/financeiroService';
+import { invalidarRelatoriosFinanceiros } from '../../services/relatorioService';
 import type { ContaReceber, TipoCobrancaAsaas } from '../../types';
 import { CobrancaAsaasDetalhe } from './CobrancaAsaasDetalhe';
 
@@ -81,6 +82,7 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
     if (!mudouConta) return;
     void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
     void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
+    void invalidarRelatoriosFinanceiros(qc);
   }, [mudouConta, qc]);
 
   const gerar = async () => {

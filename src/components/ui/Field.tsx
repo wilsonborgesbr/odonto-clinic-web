@@ -453,11 +453,13 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
   containerClassName?: string;
   options: { value: string; label: string }[];
+  /** Opções agrupadas (optgroup), depois das soltas. */
+  grupos?: { rotulo: string; options: { value: string; label: string }[] }[];
   placeholder?: string;
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, hint, error, containerClassName, options, placeholder, className, id, value, ...rest },
+  { label, hint, error, containerClassName, options, grupos, placeholder, className, id, value, ...rest },
   ref,
 ) {
   const autoId = useId();
@@ -497,6 +499,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
+          ))}
+          {grupos?.map((g) => (
+            <optgroup key={g.rotulo} label={g.rotulo}>
+              {g.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <SelectChevron className="absolute right-3 top-1/2 -translate-y-1/2" />

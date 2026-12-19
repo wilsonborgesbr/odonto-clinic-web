@@ -1,8 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../lib/api';
 import { semDerrubar } from '../lib/erros';
+import { invalidarRelatoriosFinanceiros } from './relatorioService';
 import type { OpcoesConsulta } from '../lib/erros';
-import type { ContaPagar, ContaReceber, StatusFinanceiroEnum, VersaoFinanceiroDTO } from '../types';
+import type {
+  ContaPagar,
+  ContaReceber,
+  RegistrarRecebimentoRequest,
+  StatusFinanceiroEnum,
+  VersaoFinanceiroDTO,
+} from '../types';
 
 // ============ CONTAS A RECEBER ============
 
@@ -18,10 +25,9 @@ export const contaReceberService = {
     (await api.post<ContaReceber>('/api/contas-receber', c)).data,
   atualizar: async (id: string, c: ContaReceber) =>
     (await api.put<ContaReceber>(`/api/contas-receber/${id}`, c)).data,
-  registrarPagamento: async (id: string, valor: number) =>
-    (await api.patch<ContaReceber>(`/api/contas-receber/${id}/pagamento`, null, {
-      params: { valor },
-    })).data,
+  /** Baixa manual com corpo JSON: a forma usada fica gravada no recebimento (o contrato antigo, ?valor=, não a guardava). */
+  registrarPagamento: async (id: string, corpo: RegistrarRecebimentoRequest) =>
+    (await api.patch<ContaReceber>(`/api/contas-receber/${id}/pagamento`, corpo)).data,
   excluir: async (id: string) => {
     await api.delete(`/api/contas-receber/${id}`);
   },
@@ -55,7 +61,8 @@ export const useCriarContaReceber = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: contaReceberService.criar,
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaReceberKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaReceberKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
@@ -64,16 +71,18 @@ export const useAtualizarContaReceber = () => {
   return useMutation({
     mutationFn: ({ id, conta }: { id: string; conta: ContaReceber }) =>
       contaReceberService.atualizar(id, conta),
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaReceberKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaReceberKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
 export const useRegistrarPagamento = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, valor }: { id: string; valor: number }) =>
-      contaReceberService.registrarPagamento(id, valor),
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaReceberKeys.all }),
+    mutationFn: ({ id, corpo }: { id: string; corpo: RegistrarRecebimentoRequest }) =>
+      contaReceberService.registrarPagamento(id, corpo),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaReceberKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
@@ -81,7 +90,8 @@ export const useExcluirContaReceber = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: contaReceberService.excluir,
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaReceberKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaReceberKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
@@ -118,7 +128,8 @@ export const useCriarContaPagar = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: contaPagarService.criar,
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaPagarKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaPagarKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
@@ -127,7 +138,8 @@ export const useAtualizarContaPagar = () => {
   return useMutation({
     mutationFn: ({ id, conta }: { id: string; conta: ContaPagar }) =>
       contaPagarService.atualizar(id, conta),
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaPagarKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaPagarKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 
@@ -135,7 +147,8 @@ export const useExcluirContaPagar = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: contaPagarService.excluir,
-    onSuccess: () => qc.invalidateQueries({ queryKey: contaPagarKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaPagarKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
   });
 };
 

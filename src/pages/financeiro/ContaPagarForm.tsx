@@ -47,6 +47,7 @@ export const categoriaPagarLabel: Record<CategoriaContaPagarEnum, string> = {
   INTERNET: 'Internet',
   MANUTENCAO: 'Manutenção',
   IMPOSTO: 'Imposto',
+  COMISSAO: 'Comissões e diárias de dentistas',
   OUTRO: 'Outro',
 };
 

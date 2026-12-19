@@ -4,7 +4,11 @@ import { Button } from '../../components/ui/Button';
 import { CurrencyInput, Input, Select, Textarea } from '../../components/ui/Field';
 import { ApiError } from '../../lib/api';
 import { PacienteCombobox } from '../../components/PacienteCombobox';
+import { CampoDentista } from '../../components/CampoDentista';
+import { useOpcoesDentista } from '../../hooks/useOpcoesDentista';
+import { NOME_ORIGEM_PERCENTUAL, percentualComissao } from '../../lib/relatorioComissoes';
 import { resumoParcelas } from '../../lib/parcelamento';
+import { OPCOES_FORMA_PAGAMENTO } from '../../lib/formaPagamento';
 import type {
   ContaReceber,
   FormaPagamentoEnum,
@@ -38,15 +42,6 @@ const empty: ContaReceber = {
   status: 'PENDENTE' as StatusFinanceiroEnum,
 };
 
-const formaOptions = [
-  { value: 'DINHEIRO', label: 'Dinheiro' },
-  { value: 'PIX', label: 'PIX' },
-  { value: 'CARTAO_CREDITO', label: 'Cartão de crédito' },
-  { value: 'CARTAO_DEBITO', label: 'Cartão de débito' },
-  { value: 'CONVENIO', label: 'Convênio' },
-  { value: 'BOLETO', label: 'Boleto' },
-  { value: 'TRANSFERENCIA', label: 'Transferência' },
-];
 
 const statusOptions = [
   { value: 'PENDENTE', label: 'Pendente' },
@@ -64,6 +59,39 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const dentistas = useOpcoesDentista(initial?.dentistaId);
+  const dentistaInicial = initial?.dentistaId ?? '';
+  const trocouDentista = (values.dentistaId ?? '') !== dentistaInicial;
+
+  /**
+   * Na edição o dentista sempre vai (vazio desvincula); na criação só vai escolhido (sem ele, a conta herda o do
+   * procedimento). Sem a lista de dentistas, o campo não aparece e o vínculo atual não muda. O percentual é só leitura.
+   */
+  const montarEnvio = (): ContaReceber => {
+    const {
+      percentualComissaoAplicado: _percentual,
+      origemPercentualComissao: _origem,
+      dentistaId,
+      ...resto
+    } = values;
+    void _percentual;
+    void _origem;
+    if (!dentistas.disponivel) return resto;
+    if (initial?.id) return { ...resto, dentistaId: dentistaId ?? '' };
+    return dentistaId ? { ...resto, dentistaId } : resto;
+  };
+
+  const dicaDentista = trocouDentista
+    ? initial?.id && values.dentistaId
+      ? 'Ao salvar, a comissão desta conta passa a usar as regras do novo dentista.'
+      : values.dentistaId
+        ? 'Usado nas comissões e no faturamento por dentista.'
+        : 'Sem dentista, a conta fica fora das comissões.'
+    : initial?.id && initial.dentistaId
+      ? initial.percentualComissaoAplicado == null
+        ? 'Esta conta usa o percentual padrão do dentista nas comissões.'
+        : `Comissão registrada nesta conta: ${percentualComissao(initial.percentualComissaoAplicado)}${initial.origemPercentualComissao ? ` (${NOME_ORIGEM_PERCENTUAL[initial.origemPercentualComissao].toLowerCase()})` : ''}.`
+      : 'Opcional. Usado nas comissões e no faturamento por dentista.';
 
   const set = <K extends keyof ContaReceber>(k: K, v: ContaReceber[K]) =>
     setValues((prev) => ({ ...prev, [k]: v }));
@@ -74,7 +102,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
     setGlobalError(null);
     setSubmitting(true);
     try {
-      await onSubmit(values);
+      await onSubmit(montarEnvio());
     } catch (err) {
       if (err instanceof ApiError) {
         const fe = err.fieldErrors();
@@ -113,6 +141,16 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
           error={errors.descricao}
           containerClassName="sm:col-span-2"
         />
+        {dentistas.disponivel && (
+          <CampoDentista
+            valor={values.dentistaId}
+            onChange={(id) => set('dentistaId', id)}
+            dentistas={dentistas}
+            hint={dicaDentista}
+            error={errors.dentistaId}
+            containerClassName="sm:col-span-2"
+          />
+        )}
         <CurrencyInput
           label="Valor total"
           required
@@ -133,7 +171,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
           required
           value={values.formaPagamento}
           onChange={(e) => set('formaPagamento', e.target.value as FormaPagamentoEnum)}
-          options={formaOptions}
+          options={OPCOES_FORMA_PAGAMENTO}
         />
         <Select
           label="Tipo de pagamento"
