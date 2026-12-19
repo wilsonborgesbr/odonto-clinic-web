@@ -33,6 +33,8 @@ export type CategoriaContaPagarEnum =
   | 'INTERNET'
   | 'MANUTENCAO'
   | 'IMPOSTO'
+  /** Repasse de comissão a dentista parceiro (lançado pelo pagamento do fechamento). */
+  | 'COMISSAO'
   | 'OUTRO';
 
 export type CategoriaEstoqueEnum =
@@ -89,6 +91,14 @@ export type FormaPagamentoEnum =
   | 'CONVENIO'
   | 'BOLETO'
   | 'TRANSFERENCIA';
+
+/** Corpo da baixa manual (PATCH /api/contas-receber/{id}/pagamento). Sem `data`, o backend usa hoje; data futura dá 400. */
+export interface RegistrarRecebimentoRequest {
+  valor: number;
+  formaPagamento: FormaPagamentoEnum;
+  /** AAAA-MM-DD */
+  data?: string;
+}
 
 export type NomeProcedimentoEnum =
   | 'RESTAURACAO_RESINA'
@@ -408,6 +418,15 @@ export interface ContaReceber {
   dataPagamento?: string;
   status: StatusFinanceiroEnum;
   observacoes?: string;
+  /**
+   * Dentista da conta (comissão e faturamento por dentista). null nas contas antigas. Na edição: ausente mantém, texto
+   * vazio desvincula.
+   */
+  dentistaId?: string | null;
+  /** Só leitura: o percentual de comissão retratado quando a conta ganhou o dentista. */
+  percentualComissaoAplicado?: number | null;
+  /** Só leitura (seção 32): de onde veio o percentual retratado; null nos retratos anteriores à etapa 2. */
+  origemPercentualComissao?: OrigemPercentual | null;
   /** Histórico de cada valor recebido (só leitura: o PUT ignora). null nas contas de antes do histórico. */
   recebimentos?: RecebimentoContaReceber[] | null;
   createdAt?: string;
@@ -572,6 +591,14 @@ export interface Paciente {
   numeroProntuario?: string;
   tipoPaciente: TipoPaciente;
   convenioId?: string;
+  /** Dados da carteirinha, só para paciente de convênio ou misto. Opcionais; texto vazio vira nulo no backend. */
+  numeroCarteirinha?: string | null;
+  /** Nome do plano dentro do convênio. */
+  planoConvenio?: string | null;
+  /** 'AAAA-MM-DD'. Data passada é aceita (carteirinha vencida). */
+  validadeCarteirinha?: string | null;
+  /** Titular, quando o paciente é dependente. */
+  titularConvenio?: string | null;
   tipoPagamento?: TipoPagamentoPaciente;
   comoConheceu?: ComoConheceu;
   fotoUrl?: string;
@@ -619,6 +646,11 @@ export interface Procedimento {
   numeroDeSessoes?: number;
   sessaoAtual?: number;
   observacoesTecnicas?: string;
+  /**
+   * Dentista do procedimento (nasce com o do agendamento). null nos antigos. Na edição: ausente mantém, texto vazio
+   * desvincula. O percentual de comissão não vem aqui: só pelas rotas de comissão.
+   */
+  dentistaId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -1007,6 +1039,8 @@ export interface PlanoAssinaturaDTO {
   googleAgenda: boolean;
   /** Cobrança de pacientes pela conta Asaas da própria clínica. */
   asaasFinanceiro: boolean;
+  /** DRE, fluxo de caixa detalhado, comparativo entre dentistas e a versão completa de faturamento e inadimplência. */
+  relatoriosAvancados?: boolean;
 }
 
 export type SyncStatusAsaasFinanceiro = 'ATIVO' | 'ERRO_AUTH' | 'DESCONECTADO';
@@ -1337,4 +1371,731 @@ export interface FiltroNotasFiscais {
   ate?: string;
   pagina?: number;
   tamanho?: number;
+}
+
+// ============ Relatórios (GET /api/relatorios, docs/contrato-modulo-relatorios.md) ============
+
+export type ComparacaoRelatorio = 'NENHUM' | 'ANTERIOR' | 'CUSTOM';
+export type GranularidadeRelatorio = 'MES' | 'DIA';
+/** RESUMIDO: plano Start (faturamento e inadimplência sem os campos avançados). */
+export type ModoRelatorio = 'COMPLETO' | 'RESUMIDO';
+/** Origem do recebimento no relatório: MANUAL inclui as baixas pela edição e as anteriores ao histórico. */
+export type OrigemRelatorio = 'MANUAL' | 'ASAAS';
+export type FaixaAtraso = 'ATE_30' | '31_60' | '61_90' | 'MAIS_90';
+export type FiltroFaixaAtraso = 'TODAS' | FaixaAtraso;
+
+/** Datas AAAA-MM-DD, os dois dias inclusos. */
+export interface PeriodoRelatorio {
+  de: string;
+  ate: string;
+}
+
+/** Ponto de série: `chave` AAAA-MM-DD (dia) ou AAAA-MM (mês); `inicio` e `fim` são os dias dele dentro do período. */
+export interface PontoSerieRelatorio {
+  chave: string;
+  inicio: string;
+  fim: string;
+}
+
+// ---- Produtividade por dentista
+
+export interface IndicadoresAgenda {
+  agendamentos: number;
+  realizadas: number;
+  faltas: number;
+  canceladas: number;
+  emAberto: number;
+  /** 0 a 100; null sem realizadas nem faltas. */
+  comparecimento: number | null;
+  pacientesAtendidos: number;
+}
+
+/** Porcentagem sobre o anterior; `comparecimento` em pontos percentuais. */
+export interface VariacaoAgenda {
+  agendamentos: number | null;
+  realizadas: number | null;
+  faltas: number | null;
+  canceladas: number | null;
+  comparecimento: number | null;
+  pacientesAtendidos: number | null;
+}
+
+export interface ProdutividadeDentistaRelatorio {
+  dentistaId: string;
+  /** null quando o cadastro do dentista não existe mais. */
+  nome: string | null;
+  ativo: boolean;
+  atual: IndicadoresAgenda;
+  anterior: IndicadoresAgenda | null;
+  variacao: VariacaoAgenda | null;
+}
+
+export interface RelatorioProdutividadeDentistasDTO {
+  periodo: PeriodoRelatorio;
+  periodoAnterior: PeriodoRelatorio | null;
+  totais: IndicadoresAgenda;
+  anterior: IndicadoresAgenda | null;
+  variacao: VariacaoAgenda | null;
+  dentistas: ProdutividadeDentistaRelatorio[];
+}
+
+// ---- Faturamento
+
+/** No modo RESUMIDO, `receitaBruta` e `taxas` vêm null. */
+export interface TotaisFaturamento {
+  receitaBruta: number | null;
+  taxas: number | null;
+  receitaLiquida: number;
+  recebimentos: number;
+  pacientesPagantes: number;
+  /** null sem pacientes pagantes. */
+  ticketMedio: number | null;
+}
+
+export interface VariacaoFaturamento {
+  receitaBruta: number | null;
+  taxas: number | null;
+  receitaLiquida: number | null;
+  recebimentos: number | null;
+  pacientesPagantes: number | null;
+  ticketMedio: number | null;
+}
+
+export interface PontoFaturamento extends PontoSerieRelatorio {
+  receitaBruta: number | null;
+  taxas: number | null;
+  receitaLiquida: number;
+  recebimentos: number;
+}
+
+export interface FaturamentoPorForma {
+  /** null: baixa antiga que não informou a forma ("Não informada"). */
+  forma: FormaPagamentoEnum | null;
+  receitaBruta: number;
+  taxas: number;
+  receitaLiquida: number;
+  recebimentos: number;
+  /** Sobre a receita líquida; null quando ela é zero. */
+  participacao: number | null;
+}
+
+export interface FaturamentoPorOrigem {
+  origem: OrigemRelatorio;
+  receitaBruta: number;
+  taxas: number;
+  receitaLiquida: number;
+  recebimentos: number;
+  participacao: number | null;
+}
+
+/** Só informativo: nada daqui entra nem sai da receita. */
+export interface EstornosFaturamento {
+  totais: number;
+  valorTotais: number;
+  parciais: number;
+  valorParciais: number;
+}
+
+export interface RelatorioFaturamentoDTO {
+  modo: ModoRelatorio;
+  periodo: PeriodoRelatorio;
+  periodoAnterior: PeriodoRelatorio | null;
+  granularidade: GranularidadeRelatorio;
+  formaPagamento: FormaPagamentoEnum | null;
+  origem: OrigemRelatorio | null;
+  totais: TotaisFaturamento;
+  anterior: TotaisFaturamento | null;
+  variacao: VariacaoFaturamento | null;
+  serie: PontoFaturamento[];
+  porForma: FaturamentoPorForma[] | null;
+  porOrigem: FaturamentoPorOrigem[] | null;
+  estornos: EstornosFaturamento | null;
+}
+
+// ---- Fluxo de caixa
+
+/** Com incluirPrevisto=false, os campos de previsto vêm null. */
+export interface TotaisFluxoCaixa {
+  entradas: number;
+  saidas: number;
+  resultado: number;
+  previstoReceber: number | null;
+  previstoPagar: number | null;
+  resultadoPrevisto: number | null;
+}
+
+export interface PontoFluxoCaixa extends PontoSerieRelatorio {
+  entradas: number;
+  saidas: number;
+  resultado: number;
+  /** Começa em zero no início do período: não é o saldo do banco. */
+  saldoAcumulado: number;
+  previstoReceber: number | null;
+  previstoPagar: number | null;
+  saldoProjetado: number | null;
+}
+
+export interface RelatorioFluxoCaixaDTO {
+  periodo: PeriodoRelatorio;
+  granularidade: GranularidadeRelatorio;
+  incluirPrevisto: boolean;
+  totais: TotaisFluxoCaixa;
+  /** Já contou nas entradas, mas o Asaas só credita depois de hoje. Posição de agora, da clínica inteira. */
+  aCreditarNoCartao: { valor: number; quantidade: number };
+  serie: PontoFluxoCaixa[];
+}
+
+// ---- DRE gerencial (regime de caixa)
+
+export interface DespesaDre {
+  categoria: CategoriaContaPagarEnum;
+  valor: number;
+  /** null com receita líquida zero ("Não se aplica"). */
+  percentualReceita: number | null;
+}
+
+export interface ResultadoDre {
+  receitaBruta: number;
+  taxasRecebimento: number;
+  receitaLiquida: number;
+  /** Todas as categorias (inclusive COMISSAO, da Fase 3), na ordem do contrato. */
+  despesas: DespesaDre[];
+  totalDespesas: number;
+  resultado: number;
+  /** null com receita líquida zero ("Não se aplica"). */
+  margem: number | null;
+}
+
+/** `margem` em pontos percentuais; o resto em porcentagem sobre o anterior. */
+export interface VariacaoDre {
+  receitaBruta: number | null;
+  taxasRecebimento: number | null;
+  receitaLiquida: number | null;
+  totalDespesas: number | null;
+  resultado: number | null;
+  margem: number | null;
+}
+
+export interface MesDre extends PontoSerieRelatorio {
+  receitaBruta: number;
+  taxasRecebimento: number;
+  receitaLiquida: number;
+  totalDespesas: number;
+  resultado: number;
+  margem: number | null;
+}
+
+export interface RelatorioDreDTO {
+  regime: 'CAIXA';
+  periodo: PeriodoRelatorio;
+  periodoAnterior: PeriodoRelatorio | null;
+  atual: ResultadoDre;
+  anterior: ResultadoDre | null;
+  variacao: VariacaoDre | null;
+  meses: MesDre[];
+}
+
+// ---- Inadimplência
+
+export interface TituloEmAtraso {
+  contaId: string;
+  pacienteId: string | null;
+  /** null quando o cadastro do paciente não existe mais. */
+  pacienteNome: string | null;
+  parcelaAtual: number | null;
+  numeroParcelas: number | null;
+  dataVencimento: string;
+  /** Sempre contado até hoje. */
+  diasAtraso: number;
+  /** null no modo RESUMIDO. */
+  faixa: FaixaAtraso | null;
+  valorTotal: number;
+  valorPago: number;
+  saldo: number;
+}
+
+export interface FaixaInadimplencia {
+  faixa: FaixaAtraso;
+  valor: number;
+  titulos: number;
+}
+
+export interface RelatorioInadimplenciaDTO {
+  modo: ModoRelatorio;
+  hoje: string;
+  /** Data de corte. */
+  ate: string;
+  totais: { valorEmAtraso: number; titulos: number; pacientes: number };
+  /** null no modo RESUMIDO; `percentual` null quando nada venceu até a data de corte. */
+  taxa: { percentual: number | null; valorVencido: number } | null;
+  faixas: FaixaInadimplencia[] | null;
+  faixa: FiltroFaixaAtraso | null;
+  titulos: {
+    itens: TituloEmAtraso[];
+    pagina: number;
+    tamanho: number;
+    totalItens: number;
+    totalPaginas: number;
+  };
+}
+
+// ============ RELATÓRIOS DA FASE 2 (docs/contrato-modulo-relatorios.md, seções 8 a 11) ============
+
+/** Página da lista de um relatório. */
+export interface PaginaRelatorio<T> {
+  itens: T[];
+  pagina: number;
+  tamanho: number;
+  totalItens: number;
+  totalPaginas: number;
+}
+
+export interface LinhaProcedimentoRelatorio {
+  /** null = sem tipo informado. */
+  procedimento: NomeProcedimentoEnum | null;
+  orcamentos: number;
+  valorOrcado: number;
+  convertidos: number;
+  valorConvertido: number;
+  /** null sem orçamentos. */
+  taxaConversao: number | null;
+  concluidos: number;
+  valorConcluido: number;
+}
+
+export interface RelatorioProcedimentosDTO {
+  periodo: PeriodoRelatorio;
+  totais: {
+    orcamentos: number;
+    valorOrcado: number;
+    convertidos: number;
+    valorConvertido: number;
+    taxaConversao: number | null;
+    concluidos: number;
+    valorConcluido: number;
+    /** Orçamentos do período concluídos sem data de realização (fora de `concluidos`). */
+    concluidosSemData: number;
+    /** Os 5 status, sempre na mesma ordem. */
+    porStatus: { status: StatusProcedimentoEnum; quantidade: number }[];
+  };
+  procedimentos: LinhaProcedimentoRelatorio[];
+}
+
+export type MesesSemConsulta = 6 | 12;
+
+export interface PacienteInativoRelatorio {
+  pacienteId: string;
+  /** null quando o cadastro não existe mais. */
+  pacienteNome: string | null;
+  ultimaConsulta: string;
+  diasSemConsulta: number;
+  consultasRealizadas: number;
+}
+
+export interface RelatorioRetencaoDTO {
+  periodo: PeriodoRelatorio;
+  hoje: string;
+  semConsultaHa: MesesSemConsulta;
+  semConsultaDesde: string;
+  totais: {
+    pacientesAtendidos: number;
+    consultasRealizadas: number;
+    pacientesComRetorno: number;
+    taxaRetorno: number | null;
+  };
+  /** Não depende do período. */
+  inativos: PaginaRelatorio<PacienteInativoRelatorio>;
+}
+
+export type CanalOrigemPaciente = ComoConheceu | 'NAO_INFORMADO';
+
+/** Dinheiro e pagantes vêm null para quem não tem AUDITORIA_FINANCEIRA (`receitaVisivel: false`). */
+export interface CanalOrigemRelatorio {
+  canal: CanalOrigemPaciente;
+  novosPacientes: number;
+  participacaoNovos: number | null;
+  pacientesPagantes: number | null;
+  receitaLiquida: number | null;
+  receitaLiquidaNovos: number | null;
+  participacaoReceita: number | null;
+}
+
+export interface RelatorioOrigemPacientesDTO {
+  periodo: PeriodoRelatorio;
+  receitaVisivel: boolean;
+  totais: {
+    novosPacientes: number;
+    pacientesPagantes: number | null;
+    receitaLiquida: number | null;
+    receitaLiquidaNovos: number | null;
+  };
+  /** Os 5 canais, sempre na mesma ordem. */
+  canais: CanalOrigemRelatorio[];
+}
+
+export type FaixaValidadeEstoque = 'VENCIDO' | 'ATE_30' | '31_60' | '61_90';
+
+export interface ItemEstoqueRelatorio {
+  id: string;
+  nomeMaterial: string;
+  categoria: CategoriaEstoqueEnum | null;
+  quantidadeAtual: number | null;
+  quantidadeMinima: number | null;
+  unidadeMedida: string | null;
+  dataValidade: string | null;
+  /** Negativo quando já venceu; null sem validade. */
+  diasParaVencer: number | null;
+  valorImobilizado: number;
+}
+
+export interface RelatorioEstoqueDTO {
+  hoje: string;
+  totais: { itens: number; valorImobilizado: number; abaixoDoMinimo: number; vencidos: number; aVencerEm90Dias: number };
+  /** As 9 categorias, na ordem do cadastro de estoque. */
+  porCategoria: { categoria: CategoriaEstoqueEnum; itens: number; valorImobilizado: number; participacao: number | null }[];
+  /** As 4 faixas, sempre nesta ordem. */
+  validade: { faixa: FaixaValidadeEstoque; itens: number; valorImobilizado: number }[];
+  /** Até 200 itens; `total` é a contagem completa. */
+  abaixoDoMinimo: { itens: ItemEstoqueRelatorio[]; total: number };
+  validadeProxima: { itens: ItemEstoqueRelatorio[]; total: number };
+}
+
+// ==========================================
+// Relatórios, Fase 3: comissões e faturamento por dentista (contrato, seções 14 a 23)
+// ==========================================
+
+export type BaseComissao = 'RECEBIDO_LIQUIDO' | 'RECEBIDO_BRUTO' | 'PRODUZIDO';
+
+/** Modelo de repasse do dentista (seção 25). VALOR_FIXO fica para a etapa 3 e a API ainda recusa. */
+export type ModeloRemuneracao = 'NENHUM' | 'PERCENTUAL' | 'DIARIA' | 'MISTO';
+
+export type TipoDiaria = 'INTEIRA' | 'MEIA';
+export type OrigemDiaria = 'AGENDA' | 'MANUAL';
+export type SituacaoDiaria = 'ABERTA' | 'FECHADA' | 'PAGA';
+
+/** Diária de atendimento (seção 26): uma por dentista por dia. */
+export interface DiariaDentista {
+  id: string;
+  dentistaId: string;
+  dentistaNome: string;
+  data: string;
+  tipo: TipoDiaria;
+  valor: number;
+  /** Se o valor é o padrão do dentista para o tipo. */
+  valorPadrao: boolean;
+  origem: OrigemDiaria;
+  observacao: string | null;
+  situacao: SituacaoDiaria;
+  fechamentoId: string | null;
+  criadoPorNome: string | null;
+  criadoEm: string;
+}
+
+export interface ListaDiariasDTO {
+  periodo: PeriodoRelatorio;
+  diarias: DiariaDentista[];
+  quantidade: number;
+  total: number;
+}
+
+export interface SugestaoDiaria {
+  dentistaId: string;
+  dentistaNome: string;
+  data: string;
+  /** Agendamentos realizados no dia. */
+  atendimentos: number;
+  /** Diária inteira no valor padrão. */
+  valor: number;
+}
+
+export interface ListaSugestoesDiariaDTO {
+  periodo: PeriodoRelatorio;
+  sugestoes: SugestaoDiaria[];
+}
+
+export interface LancarDiariaRequest {
+  dentistaId: string;
+  data: string;
+  tipo: TipoDiaria;
+  /** null: o padrão do dentista. Diferente do padrão, só proprietário ou sócio. */
+  valor: number | null;
+  observacao: string | null;
+}
+
+export interface LancarDiariasLoteRequest {
+  dentistaId: string;
+  datas: string[];
+  tipo: TipoDiaria;
+  /** Lançamento manual de vários dias: pendente no Backend (hoje o lote grava origem AGENDA e sem observação). */
+  origem?: OrigemDiaria;
+  observacao?: string | null;
+}
+
+export interface LancarDiariasLoteDTO {
+  criadas: DiariaDentista[];
+  /** Datas que já tinham diária. */
+  ignoradas: string[];
+}
+
+export interface EditarDiariaRequest {
+  tipo: TipoDiaria;
+  valor: number | null;
+  observacao: string | null;
+}
+
+export interface ApuracaoDentistaComissao {
+  dentistaId: string;
+  nome: string;
+  ativo: boolean;
+  percentualPadrao: number | null;
+  /** Todos os itens do período, fechados ou não. */
+  valorBase: number;
+  comissaoGerada: number;
+  /** Parte que já está em fechamento ativo (fechado ou pago). */
+  jaFechada: number;
+  /** O que falta fechar no período (só itens com comissão). */
+  aFechar: number;
+  itensAFechar: number;
+  /** Itens do período sem percentual efetivo. */
+  semPercentual: number;
+  /** Ajustes ainda fora de fechamento, de qualquer período. */
+  ajustesPendentes: number;
+  /** Modelo efetivo (dentista sem modelo gravado: PERCENTUAL com percentual, senão NENHUM). */
+  modeloRemuneracao: ModeloRemuneracao;
+  valorDiaria: number | null;
+  /** Diárias com data no período, fechadas ou não. */
+  diarias: number;
+  diariasJaFechadas: number;
+  diariasAFechar: number;
+  quantidadeDiariasAFechar: number;
+  /** aFechar + diariasAFechar + ajustesPendentes. */
+  totalAFechar: number;
+}
+
+export type TipoItemComissao = 'RECEBIMENTO' | 'RECEBIMENTO_LEGADO' | 'PROCEDIMENTO' | 'DIARIA';
+
+export interface ItemComissao {
+  /** Identificador estável (não exibir). */
+  chave: string;
+  tipo: TipoItemComissao;
+  contaReceberId: string | null;
+  recebimentoId: string | null;
+  procedimentoId: string | null;
+  pacienteId: string | null;
+  pacienteNome: string | null;
+  data: string;
+  /** null nas diárias. */
+  valorBase: number | null;
+  percentual: number | null;
+  /** Na diária, o próprio valor da diária. */
+  valorComissao: number;
+  /** null nas diárias. */
+  baseCalculo: BaseComissao | null;
+  /** Recebimento devolvido pelo Asaas depois de uma disputa de chargeback ganha. */
+  disputaGanha: boolean;
+  /** Só nas diárias. */
+  diariaId?: string | null;
+  tipoDiaria?: TipoDiaria | null;
+  /** De onde veio o percentual (seção 32); nulo nas diárias e nos retratos anteriores à etapa 2. */
+  origemPercentual?: OrigemPercentual | null;
+}
+
+export type MotivoAjusteComissao = 'ESTORNO' | 'VALOR_ALTERADO' | 'EXCLUIDO' | 'PROCEDIMENTO_ALTERADO';
+
+export interface AjusteComissao {
+  chave: string;
+  itemChave: string;
+  /** Fechamento em que o item entrou. */
+  fechamentoOrigemId: string;
+  motivo: MotivoAjusteComissao;
+  contaReceberId: string | null;
+  recebimentoId: string | null;
+  procedimentoId: string | null;
+  pacienteId: string | null;
+  pacienteNome: string | null;
+  /** DIARIA quando o ajuste é de uma diária alterada ou excluída depois de fechada. */
+  tipo?: TipoItemComissao | null;
+  diariaId?: string | null;
+  valorBaseAnterior: number;
+  valorBaseAtual: number;
+  percentual: number | null;
+  /** Negativo desconta, positivo acrescenta. */
+  valor: number;
+  criadoEm: string;
+}
+
+export interface RelatorioComissoesDTO {
+  periodo: PeriodoRelatorio;
+  base: BaseComissao;
+  dentistas: ApuracaoDentistaComissao[];
+  semDentista: { valorBase: number; itens: number };
+  totais: {
+    valorBase: number;
+    comissaoGerada: number;
+    jaFechada: number;
+    aFechar: number;
+    diarias: number;
+    diariasJaFechadas: number;
+    diariasAFechar: number;
+    ajustesPendentes: number;
+    totalAFechar: number;
+  };
+  /** Só com dentistaId: até 1000 itens a fechar (diárias abertas incluídas) do período, do mais antigo ao mais novo. */
+  itens: ItemComissao[] | null;
+  /** Só com dentistaId: todos os ajustes pendentes. */
+  ajustes: AjusteComissao[] | null;
+}
+
+export type StatusFechamentoComissao = 'FECHADO' | 'PAGO' | 'CANCELADO';
+
+export interface FechamentoComissaoDTO {
+  id: string;
+  dentistaId: string;
+  dentistaNome: string;
+  periodoInicio: string;
+  periodoFim: string;
+  base: BaseComissao;
+  valorBase: number;
+  valorComissaoBruta: number;
+  /** Fechamentos antigos: 0. */
+  valorDiarias: number;
+  quantidadeDiarias: number;
+  valorAjustes: number;
+  /** valorComissaoBruta + valorDiarias + valorAjustes. */
+  valorFinal: number;
+  /** Conta também as diárias. */
+  quantidadeItens: number;
+  quantidadeAjustes: number;
+  status: StatusFechamentoComissao;
+  fechadoEm: string;
+  fechadoPorNome: string | null;
+  pagoEm: string | null;
+  pagoPorNome: string | null;
+  dataPagamento: string | null;
+  contaPagarId: string | null;
+  canceladoEm: string | null;
+  canceladoPorNome: string | null;
+  versao: number;
+  /** null na listagem. */
+  itens: ItemComissao[] | null;
+  ajustes: AjusteComissao[] | null;
+}
+
+export interface ListaFechamentosComissaoDTO {
+  itens: FechamentoComissaoDTO[];
+  pagina: number;
+  tamanho: number;
+  total: number;
+}
+
+export interface CriarFechamentoComissaoRequest {
+  dentistaId: string;
+  de: string;
+  ate: string;
+}
+
+export interface PagarFechamentoComissaoRequest {
+  dataPagamento?: string;
+  gerarContaPagar?: boolean;
+}
+
+export interface DentistaComissaoDTO {
+  dentistaId: string;
+  nome: string;
+  ativo: boolean;
+  percentualComissaoPadrao: number | null;
+  /** Modelo efetivo. */
+  modeloRemuneracao: ModeloRemuneracao;
+  valorDiaria: number | null;
+  /** Regras por especialidade ou procedimento (seção 31). */
+  regras?: RegraComissao[];
+}
+
+// Etapa 2 da remuneração: regras por especialidade e por procedimento (contrato, seções 30 a 33)
+export type OrigemPercentual = 'MANUAL' | 'PROCEDIMENTO' | 'ESPECIALIDADE' | 'PADRAO';
+export type EscopoRegraComissao = 'ESPECIALIDADE' | 'PROCEDIMENTO';
+
+export interface RegraComissao {
+  escopo: EscopoRegraComissao;
+  especialidade: EspecialidadeEnum | null;
+  nomeProcedimento: NomeProcedimentoEnum | null;
+  tipoCalculo?: 'PERCENTUAL';
+  percentual: number;
+}
+
+export interface RegrasDentistaDTO {
+  dentistaId: string;
+  nome: string;
+  modeloRemuneracao: ModeloRemuneracao;
+  percentualComissaoPadrao: number | null;
+  regras: RegraComissao[];
+}
+
+export interface CatalogoProcedimentosDTO {
+  procedimentos: { nomeProcedimento: NomeProcedimentoEnum; nome: string; especialidade: EspecialidadeEnum }[];
+  especialidades: EspecialidadeEnum[];
+}
+
+export interface SalvarRemuneracaoRequest {
+  modeloRemuneracao: ModeloRemuneracao;
+  percentualComissaoPadrao: number | null;
+  valorDiaria: number | null;
+}
+
+export interface ConfiguracaoComissaoDTO {
+  baseComissao: BaseComissao;
+  /** Proprietário ou sócio. */
+  podeEditar: boolean;
+  /** Todos os dentistas da clínica, ativos primeiro, depois pelo nome. */
+  dentistas: DentistaComissaoDTO[];
+}
+
+export interface ComissaoProcedimentoDTO {
+  procedimentoId: string;
+  dentistaId: string | null;
+  dentistaNome: string | null;
+  percentualComissaoAplicado: number | null;
+  percentualPadraoDoDentista: number | null;
+  /** Modelo efetivo do dentista do procedimento; null sem dentista. */
+  modeloRemuneracao?: ModeloRemuneracao | null;
+  especialidade?: EspecialidadeEnum | null;
+  origemPercentual?: OrigemPercentual | null;
+  /** O que as regras e o padrão dariam hoje, sem o ajuste manual. */
+  percentualPelaRegra?: number | null;
+}
+
+export interface FaturamentoDentistaBase {
+  receitaBruta: number;
+  taxas: number;
+  receitaLiquida: number;
+  recebimentos: number;
+  pacientesPagantes: number;
+  /** null sem pagantes. */
+  ticketMedio: number | null;
+  procedimentosConcluidos: number;
+  valorProduzido: number;
+}
+
+export interface FaturamentoDentistaLinha extends FaturamentoDentistaBase {
+  dentistaId: string;
+  nome: string;
+  ativo: boolean;
+  /** Parte da receita líquida total; null quando o total é zero. */
+  participacao: number | null;
+  comissao: number;
+  /** Diárias com data no período, fechadas ou não. */
+  diarias: number;
+  /** comissao + diarias. */
+  remuneracaoTotal: number;
+  /** Receita líquida menos a remuneração total. */
+  margemAposComissao: number;
+}
+
+export interface RelatorioFaturamentoDentistasDTO {
+  periodo: PeriodoRelatorio;
+  base: BaseComissao;
+  dentistas: FaturamentoDentistaLinha[];
+  /** Sempre presente (zerado quando não há). */
+  semDentista: FaturamentoDentistaBase & { participacao: number | null };
+  totais: FaturamentoDentistaBase & { comissao: number; diarias: number; remuneracaoTotal: number; margemAposComissao: number };
 }

@@ -16,10 +16,22 @@ import { cn, formatCurrency, MASKED_CURRENCY } from '../../lib/utils';
 // Cores só por variável CSS (src/index.css, :root) e por classe: o tema escuro troca as variáveis, não este arquivo.
 const ESTILO_EIXO = { fill: 'var(--axis)' } as const;
 
+/** Nomes das três séries (barras verde e vermelha, linha azul). */
+export interface RotulosFluxo {
+  receita: string;
+  despesa: string;
+  lucro: string;
+}
+
+const ROTULOS_PADRAO: RotulosFluxo = { receita: 'Receita', despesa: 'Despesa', lucro: 'Lucro' };
+
 interface TooltipProps {
   active?: boolean;
   payload?: readonly { payload?: MesFluxo }[];
   mascarado: boolean;
+  rotulos: RotulosFluxo;
+  tituloPonto: (chave: string) => string;
+  semDespesa: boolean;
 }
 
 const Linha = ({ cor, rotulo, valor }: { cor: string; rotulo: string; valor: string }) => (
@@ -32,17 +44,17 @@ const Linha = ({ cor, rotulo, valor }: { cor: string; rotulo: string; valor: str
   </div>
 );
 
-const ConteudoTooltip = ({ active, payload, mascarado }: TooltipProps) => {
+const ConteudoTooltip = ({ active, payload, mascarado, rotulos, tituloPonto, semDespesa }: TooltipProps) => {
   const mes = active ? payload?.[0]?.payload : undefined;
   if (!mes) return null;
   const valor = (v: number) => (mascarado ? MASKED_CURRENCY : formatCurrency(v));
   return (
     <div className="min-w-48 rounded-[10px] border border-(--tip-border) bg-(--tip-bg) px-3 py-2.5 text-xs shadow-(--tip-shadow)">
-      <p className="mb-1.5 text-xs font-semibold text-(--tip-fg-3)">{nomeMesCompleto(mes.chave)}</p>
+      <p className="mb-1.5 text-xs font-semibold text-(--tip-fg-3)">{tituloPonto(mes.chave)}</p>
       <div className="space-y-1">
-        <Linha cor="bg-(--positive)" rotulo="Receita" valor={valor(mes.receita)} />
-        <Linha cor="bg-(--negative)" rotulo="Despesa" valor={valor(mes.despesa)} />
-        <Linha cor="bg-(--profit)" rotulo="Lucro" valor={valor(mes.lucro)} />
+        <Linha cor="bg-(--positive)" rotulo={rotulos.receita} valor={valor(mes.receita)} />
+        {!semDespesa && <Linha cor="bg-(--negative)" rotulo={rotulos.despesa} valor={valor(mes.despesa)} />}
+        <Linha cor="bg-(--profit)" rotulo={rotulos.lucro} valor={valor(mes.lucro)} />
       </div>
     </div>
   );
@@ -53,6 +65,14 @@ interface GraficoFluxoProps {
   mascarado: boolean;
   reduzirMovimento: boolean;
   resumo: string;
+  /** Relatórios: outros nomes para as séries (padrão Receita, Despesa e Lucro). */
+  rotulos?: RotulosFluxo;
+  /** Título do ponto no balão (padrão "Outubro de 2026"); o relatório diário passa a data. */
+  tituloPonto?: (chave: string) => string;
+  /** Sem a barra vermelha (faturamento no plano sem taxas): só a barra verde e a linha. */
+  semDespesa?: boolean;
+  /** Traçado da linha: os relatórios usam segmentos retos, para não sugerir valores entre os pontos. */
+  curva?: 'monotone' | 'linear';
 }
 
 /**
@@ -60,7 +80,16 @@ interface GraficoFluxoProps {
  * overflow-hidden` dentro de um bloco `relative min-w-0` (o recharts fixa a largura em px e só a atualiza quando o
  * ResizeObserver dispara; sem o corte, uma largura velha alargava a página).
  */
-export const GraficoFluxoCaixa = ({ fluxo, mascarado, reduzirMovimento, resumo }: GraficoFluxoProps) => {
+export const GraficoFluxoCaixa = ({
+  fluxo,
+  mascarado,
+  reduzirMovimento,
+  resumo,
+  rotulos: nomes = ROTULOS_PADRAO,
+  tituloPonto = nomeMesCompleto,
+  semDespesa = false,
+  curva = 'monotone',
+}: GraficoFluxoProps) => {
   const [largura, setLargura] = useState(0);
   const estreito = largura > 0 && largura < 420;
   const escala = useMemo(() => escalaFluxo(fluxo), [fluxo]);
@@ -106,6 +135,9 @@ export const GraficoFluxoCaixa = ({ fluxo, mascarado, reduzirMovimento, resumo }
                 active={p.active}
                 payload={p.payload as TooltipProps['payload']}
                 mascarado={mascarado}
+                rotulos={nomes}
+                tituloPonto={tituloPonto}
+                semDespesa={semDespesa}
               />
             )}
             cursor={{ style: { fill: 'var(--band)' }, stroke: 'none' }}
@@ -114,26 +146,26 @@ export const GraficoFluxoCaixa = ({ fluxo, mascarado, reduzirMovimento, resumo }
           />
           <Bar
             dataKey="receita"
-            name="Receita"
+            name={nomes.receita}
             radius={[8, 8, 0, 0]}
             maxBarSize={estreito ? 16 : 24}
             className="[&_.recharts-rectangle]:fill-(--positive)"
             isAnimationActive={!reduzirMovimento}
             animationDuration={500}
           />
-          <Bar
+          {!semDespesa && <Bar
             dataKey="despesa"
-            name="Despesa"
+            name={nomes.despesa}
             radius={[8, 8, 0, 0]}
             maxBarSize={estreito ? 16 : 24}
             className="[&_.recharts-rectangle]:fill-(--negative)"
             isAnimationActive={!reduzirMovimento}
             animationDuration={500}
-          />
+          />}
           <Line
-            type="monotone"
+            type={curva}
             dataKey="lucro"
-            name="Lucro"
+            name={nomes.lucro}
             strokeWidth={2.5}
             style={{ stroke: 'var(--profit)' }}
             dot={false}

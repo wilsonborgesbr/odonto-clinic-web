@@ -9,6 +9,7 @@ import {
   UserCog,
   Package,
   KeyRound,
+  BarChart3,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { BokkaMark } from './BokkaMark';
@@ -20,7 +21,8 @@ interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  permissao: PermissaoEnum;
+  /** Com uma lista, o item aparece para quem tiver qualquer uma delas. */
+  permissao: PermissaoEnum | PermissaoEnum[];
   end?: boolean;
 }
 
@@ -48,6 +50,7 @@ const groups: NavGroup[] = [
     label: 'Gestão',
     items: [
       { to: '/financeiro/auditoria', label: 'Financeiro', icon: ClipboardList, permissao: 'AUDITORIA_FINANCEIRA' },
+      { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permissao: ['AUDITORIA_FINANCEIRA', 'AGENDAMENTOS', 'PROCEDIMENTOS', 'PACIENTES', 'ESTOQUE'] },
       { to: '/funcionarios', label: 'Funcionários', icon: UserCog, permissao: 'FUNCIONARIOS' },
       { to: '/estoque', label: 'Estoque', icon: Package, permissao: 'ESTOQUE' },
       { to: '/convenios', label: 'Convênios', icon: ShieldCheck, permissao: 'CONVENIOS' },
@@ -66,7 +69,10 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
 
   // Filtra items por permissão; grupos sem items visíveis são omitidos.
   const visibleGroups = groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => hasPermissao(i.permissao)) }))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => (Array.isArray(i.permissao) ? i.permissao : [i.permissao]).some(hasPermissao)),
+    }))
     .filter((g) => g.items.length > 0);
 
   return (

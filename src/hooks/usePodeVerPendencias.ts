@@ -1,11 +1,14 @@
 import { useAuth } from '../context/AuthContext';
+import type { PermissaoEnum } from '../types';
 
 export const ROTA_PENDENCIAS = '/cadastros/pendencias';
 
-/** Pode consultar as pendências quem tem permissão em ao menos um módulo (senão o backend dá 403). */
+// Os módulos que têm cadastro com pendência; a mesma lista do backend (PendenciaCadastroService)
+const MODULOS_COM_PENDENCIA: PermissaoEnum[] = ['PACIENTES', 'FUNCIONARIOS', 'DENTISTAS', 'CONVENIOS', 'CONFIGURACOES'];
+
+/** Pode consultar as pendências quem tem permissão em ao menos um módulo com cadastro (senão o backend dá 403). */
 export const usePodeVerPendencias = (): boolean => {
-  const { user } = useAuth();
+  const { user, hasPermissao } = useAuth();
   if (!user) return false;
-  if (user.role === 'PROPRIETARIO' || user.role === 'SOCIO') return true;
-  return (user.permissoes?.length ?? 0) > 0;
+  return MODULOS_COM_PENDENCIA.some(hasPermissao);
 };

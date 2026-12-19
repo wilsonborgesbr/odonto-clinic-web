@@ -5,7 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import type { PermissaoEnum } from '../types';
 
 interface RequirePermissionProps {
-  permissao: PermissaoEnum;
+  /** Com uma lista, basta ter uma delas (ex.: Relatórios, aberto a quem vê o financeiro ou a agenda). */
+  permissao: PermissaoEnum | PermissaoEnum[];
+  /** Com uma lista, exige todas (ex.: Retenção, que cruza pacientes e agenda). */
+  todas?: boolean;
   /** Se true, redireciona pro dashboard. Padrão: mostra tela "sem permissão". */
   redirect?: boolean;
   children: ReactNode;
@@ -17,12 +20,14 @@ interface RequirePermissionProps {
  */
 export const RequirePermission = ({
   permissao,
+  todas = false,
   redirect = false,
   children,
 }: RequirePermissionProps) => {
   const { hasPermissao } = useAuth();
 
-  if (hasPermissao(permissao)) return <>{children}</>;
+  const lista = Array.isArray(permissao) ? permissao : [permissao];
+  if (todas ? lista.every(hasPermissao) : lista.some(hasPermissao)) return <>{children}</>;
 
   if (redirect) return <Navigate to="/" replace />;
 

@@ -22,6 +22,14 @@ export const Skeleton = ({ className, width, height, rounded = 'md' }: SkeletonP
   />
 );
 
+/** Lugar de um número que ainda está carregando (contadores): esqueleto do tamanho do número, anunciado como "Carregando". */
+export const CarregandoNumero = () => (
+  <>
+    <Skeleton className="h-7 w-10 align-middle" rounded="md" />
+    <span className="sr-only">Carregando</span>
+  </>
+);
+
 interface SkeletonRowsProps {
   rows?: number;
   className?: string;

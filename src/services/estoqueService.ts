@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
 import type { CategoriaEstoqueEnum, Estoque } from '../types';
+import { invalidarRelatorios } from './relatorioService';
 
 export const estoqueService = {
   listar: async () => (await api.get<Estoque[]>('/api/estoque')).data,
@@ -43,7 +44,8 @@ export const useCriarEstoque = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: estoqueService.criar,
-    onSuccess: () => qc.invalidateQueries({ queryKey: estoqueKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: estoqueKeys.all }), invalidarRelatorios(qc, ['estoque'])]),
   });
 };
 
@@ -52,7 +54,8 @@ export const useAtualizarEstoque = () => {
   return useMutation({
     mutationFn: ({ id, estoque }: { id: string; estoque: Estoque }) =>
       estoqueService.atualizar(id, estoque),
-    onSuccess: () => qc.invalidateQueries({ queryKey: estoqueKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: estoqueKeys.all }), invalidarRelatorios(qc, ['estoque'])]),
   });
 };
 
@@ -60,6 +63,7 @@ export const useExcluirEstoque = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: estoqueService.excluir,
-    onSuccess: () => qc.invalidateQueries({ queryKey: estoqueKeys.all }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: estoqueKeys.all }), invalidarRelatorios(qc, ['estoque'])]),
   });
 };

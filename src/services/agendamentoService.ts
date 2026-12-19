@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
 import { produtividadeKeys } from './produtividadeService';
+import { invalidarRelatorios } from './relatorioService';
 import type { Agendamento, PageResponse } from '../types';
 
 export interface ListarAgendamentosParams {
@@ -97,6 +98,7 @@ export const useCriarAgendamento = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: agendamentoKeys.all });
       qc.invalidateQueries({ queryKey: produtividadeKeys.all });
+      void invalidarRelatorios(qc, ['retencao', 'produtividade-dentistas', 'comissoes-diarias']);
     },
   });
 };
@@ -109,6 +111,7 @@ export const useAtualizarAgendamento = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: agendamentoKeys.all });
       qc.invalidateQueries({ queryKey: produtividadeKeys.all });
+      void invalidarRelatorios(qc, ['retencao', 'produtividade-dentistas', 'comissoes-diarias']);
     },
   });
 };
@@ -120,6 +123,7 @@ export const useExcluirAgendamento = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: agendamentoKeys.all });
       qc.invalidateQueries({ queryKey: produtividadeKeys.all });
+      void invalidarRelatorios(qc, ['retencao', 'produtividade-dentistas', 'comissoes-diarias']);
     },
   });
 };

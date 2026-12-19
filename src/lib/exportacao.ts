@@ -4,6 +4,10 @@
  * por import() só no clique de exportar. Nada é enviado a servidor: o arquivo sai dos dados da tela.
  */
 
+import iconeMarca from '../assets/marca/icone-k2-claro.svg';
+import logotipoMarca from '../assets/marca/logotipo-L2-claro.svg';
+import { dataHoraBrasil } from './fusoBrasil';
+
 /** A biblioteca de Excel/PDF não pôde ser baixada (sem internet, bloqueio de rede). */
 export class ErroCarregarGerador extends Error {
   constructor() {
@@ -17,7 +21,8 @@ const carregar = <T>(importacao: Promise<T>): Promise<T> =>
     throw new ErroCarregarGerador();
   });
 
-export type TipoColuna = 'texto' | 'data' | 'inteiro' | 'moeda' | 'percentual';
+/** `percentualPreciso`: até 2 casas (percentual de comissão, que aceita 37,55%); `percentual` mostra 1 casa. */
+export type TipoColuna = 'texto' | 'data' | 'inteiro' | 'moeda' | 'percentual' | 'percentualPreciso';
 
 export interface ColunaRelatorio {
   titulo: string;
@@ -28,6 +33,25 @@ export interface ColunaRelatorio {
 export type CelulaRelatorio = string | number | null;
 
 export type TomResumo = 'bom' | 'ruim' | 'neutro';
+
+/** Tipo dos números do resumo em lista. */
+export type TipoResumo = Exclude<TipoColuna, 'texto' | 'data'>;
+
+/** Item do resumo em lista; `valor` null aparece como "Não se aplica" (ex.: margem sem receita). */
+export interface ItemResumo {
+  rotulo: string;
+  valor: number | null;
+  tipo: TipoResumo;
+}
+
+/**
+ * Hierarquia visual de uma linha da tabela (PDF e Excel; o CSV ignora): título de grupo (`secao`), subtotal em negrito
+ * (`subtotal`) e resultado final destacado (`destaque`). Usado pelo DRE.
+ */
+export type EstiloLinha = 'normal' | 'subtotal' | 'destaque' | 'secao';
+
+/** Texto do resumo quando o número não existe (base zero). */
+const SEM_VALOR_RESUMO = 'Não se aplica';
 
 export interface RelatorioTabular {
   /** Ex.: "Produtividade" */
@@ -41,9 +65,9 @@ export interface RelatorioTabular {
   /** Rótulo e valor principal (ex.: "Total no período", 128). */
   resumoRotulo: string;
   resumoValor: number | null;
-  resumoTipo: Exclude<TipoColuna, 'texto' | 'data'>;
-  /** Vários números lado a lado no PDF (Fluxo de caixa); quando existe, substitui o valor principal. */
-  resumoLista?: { rotulo: string; valor: number; tipo: 'moeda' }[];
+  resumoTipo: TipoResumo;
+  /** Vários números lado a lado no PDF (Fluxo de caixa, DRE); quando existe, substitui o valor principal. */
+  resumoLista?: ItemResumo[];
   /** Ex.: "+12,5%" (em destaque) e "vs mês anterior · período anterior: 114" (complemento). */
   variacaoDestaque?: string;
   variacaoComplemento?: string;
@@ -52,6 +76,10 @@ export interface RelatorioTabular {
   linhas: CelulaRelatorio[][];
   /** Linha final em negrito (Total ou "No período"). */
   total?: CelulaRelatorio[];
+  /** Estilo de cada linha de `linhas` (mesmo índice); sem ele, todas normais. */
+  estiloLinha?: EstiloLinha[];
+  /** PDF deitado para tabelas largas (6 ou mais colunas). Padrão: em pé. */
+  orientacao?: 'portrait' | 'landscape';
   /** Nome da aba do Excel. */
   aba: string;
   /** Texto do documento PDF (propriedade "Título"). */
@@ -60,14 +88,13 @@ export interface RelatorioTabular {
 
 // ---------------------------------------------------------------- utilidades
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-export const dataHoraBr = (d: Date): string =>
-  `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+/** "Gerado em" no horário de Brasília, o da clínica, qualquer que seja o fuso do computador. */
+export const dataHoraBr = (d: Date): string => dataHoraBrasil(d);
 
 const nfMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const nfInteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const nfPct = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nfPctPreciso = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const nfDecimal2 = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -96,9 +123,13 @@ const textoCelula = (tipo: TipoColuna, v: CelulaRelatorio): string => {
   if (typeof v === 'string') return tipo === 'data' && EH_DATA_ISO.test(v) ? dataBr(v) : v;
   if (tipo === 'moeda') return nfMoeda.format(v);
   if (tipo === 'percentual') return `${nfPct.format(v)}%`;
+  if (tipo === 'percentualPreciso') return `${nfPctPreciso.format(v)}%`;
   if (tipo === 'inteiro') return nfInteiro.format(v);
   return String(v);
 };
+
+const textoResumo = (item: ItemResumo): string =>
+  item.valor == null ? SEM_VALOR_RESUMO : textoCelula(item.tipo, item.valor);
 
 export const slugArquivo = (texto: string): string =>
   texto
@@ -136,7 +167,7 @@ const valorCsv = (tipo: TipoColuna, v: CelulaRelatorio): string => {
     return tipo === 'data' && EH_DATA_ISO.test(v) ? dataBr(v) : celulaCsv(v);
   }
   // Números com vírgula decimal (padrão pt-BR do Excel), sem separador de milhar; negativos ficam como estão
-  if (tipo === 'moeda' || tipo === 'percentual') return nfDecimal2.format(v);
+  if (tipo === 'moeda' || tipo === 'percentual' || tipo === 'percentualPreciso') return nfDecimal2.format(v);
   return String(Math.round(v));
 };
 
@@ -155,6 +186,14 @@ export const gerarCsv = (r: RelatorioTabular): Blob => {
 const AZUL_CABECALHO = '#EAF1FF';
 const TINTA = '#0B1220';
 const VERMELHO_NEGATIVO = '#B91C1C';
+const FAIXA_SECAO = '#F1F5F9';
+
+const estiloXlsx = (estilo: EstiloLinha | undefined): Record<string, unknown> => {
+  if (estilo === 'subtotal') return { fontWeight: 'bold' };
+  if (estilo === 'destaque') return { fontWeight: 'bold', backgroundColor: AZUL_CABECALHO };
+  if (estilo === 'secao') return { fontWeight: 'bold', backgroundColor: FAIXA_SECAO };
+  return {};
+};
 
 const textoVariacaoXlsx = (r: RelatorioTabular): string =>
   r.variacaoDestaque
@@ -167,6 +206,7 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
   const formato = (tipo: TipoColuna): string | undefined => {
     if (tipo === 'moeda') return '"R$" #,##0.00';
     if (tipo === 'percentual') return '0.0%';
+    if (tipo === 'percentualPreciso') return '0.00%';
     if (tipo === 'inteiro') return '0';
     if (tipo === 'data') return 'dd/mm/yyyy';
     return undefined;
@@ -188,7 +228,7 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
       return { value: new Date(Date.UTC(a, m - 1, d)), type: Date, format: formato(tipo), align: 'left', ...extra };
     }
     if (typeof v === 'string') return texto(v, { align: 'left', ...extra });
-    const numero = tipo === 'percentual' ? v / 100 : v;
+    const numero = tipo === 'percentual' || tipo === 'percentualPreciso' ? v / 100 : v;
     // Dinheiro negativo (ex.: prejuízo no Fluxo de caixa) em vermelho, com o sinal de menos
     const negativo = tipo === 'moeda' && v < 0 ? { textColor: VERMELHO_NEGATIVO } : {};
     return { value: numero, type: Number, format: formato(tipo), align: 'right', ...negativo, ...extra };
@@ -199,11 +239,11 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
     [texto(`${r.titulo} · ${r.contexto.split(' · ')[0]}`, { fontWeight: 'bold', fontSize: 14 })],
     [texto(`Período: ${r.periodo}`)],
     r.resumoLista
-      ? [texto(r.resumoLista.map((i) => `${i.rotulo}: ${nfMoeda.format(i.valor)}`).join('   '))]
+      ? [texto(r.resumoLista.map((i) => `${i.rotulo}: ${textoResumo(i)}`).join('   '))]
       : [
           texto(r.resumoRotulo, negrito),
           r.resumoValor == null
-            ? texto('—')
+            ? texto(SEM_VALOR_RESUMO)
             : celulaValor(r.resumoTipo, r.resumoValor, { ...negrito, align: 'left' }),
         ],
     [textoVariacaoXlsx(r) ? texto(textoVariacaoXlsx(r)) : null],
@@ -217,7 +257,11 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
         align: c.tipo === 'texto' || c.tipo === 'data' ? 'left' : 'right',
       }),
     ),
-    ...r.linhas.map((linha) => linha.map((v, i) => celulaValor(r.colunas[i].tipo, v))),
+    ...r.linhas.map((linha, l) => {
+      const extra = estiloXlsx(r.estiloLinha?.[l]);
+      // Linha de seção: a célula vazia também ganha o fundo, para a faixa ir de ponta a ponta
+      return linha.map((v, i) => celulaValor(r.colunas[i].tipo, v, extra) ?? (r.estiloLinha?.[l] === 'secao' ? texto('', extra) : null));
+    }),
   ];
   if (r.total) {
     dados.push(r.total.map((v, i) => celulaValor(r.colunas[i].tipo, v, negrito)));
@@ -250,7 +294,6 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
 // Cores FIXAS DE PROPÓSITO, não migrar para tokens do tema: o PDF é um documento (papel/impressão) e deve sair
 // igual com o tema Claro ou Escuro. Este módulo não lê CSS, data-theme nem matchMedia.
 const COR = {
-  azul: [42, 107, 242] as const,
   tinta: [11, 18, 32] as const,
   cinza: [100, 116, 139] as const,
   linha: [226, 232, 240] as const,
@@ -262,13 +305,55 @@ const COR = {
   texto2: [51, 65, 85] as const,
 };
 
+// Marca no PDF: ícone K2 + logotipo L2, versão clara sempre (o PDF é papel), na mesma proporção do menu lateral:
+// ícone de 32, espaço de 12 e logotipo de 22 de altura (834 x 256). Medidas em unidades do desenho.
+const MARCA = { icone: 32, espaco: 12, logotipo: 22, proporcaoLogotipo: 834 / 256 } as const;
+const LARGURA_MARCA = MARCA.icone + MARCA.espaco + MARCA.logotipo * MARCA.proporcaoLogotipo;
+/** Pixels por unidade do desenho: 6 dá 192 px de altura para 7 mm no papel (cerca de 700 dpi), nítido na impressão. */
+const ESCALA_MARCA = 6;
+
+const carregarImagem = (src: string): Promise<HTMLImageElement> =>
+  new Promise((ok, falha) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = () => falha(new Error('marca'));
+    img.src = src;
+  });
+
+let marcaPng: Promise<string | null> | null = null;
+
+/** Rasteriza os SVGs da marca num PNG transparente, uma vez por sessão. null se o navegador não conseguir. */
+const pngDaMarca = (): Promise<string | null> => {
+  marcaPng ??= Promise.all([carregarImagem(iconeMarca), carregarImagem(logotipoMarca)])
+    .then(([icone, logotipo]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(LARGURA_MARCA * ESCALA_MARCA);
+      canvas.height = MARCA.icone * ESCALA_MARCA;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(icone, 0, 0, MARCA.icone * ESCALA_MARCA, MARCA.icone * ESCALA_MARCA);
+      const alturaLogotipo = MARCA.logotipo * ESCALA_MARCA;
+      ctx.drawImage(
+        logotipo,
+        (MARCA.icone + MARCA.espaco) * ESCALA_MARCA,
+        (canvas.height - alturaLogotipo) / 2,
+        alturaLogotipo * MARCA.proporcaoLogotipo,
+        alturaLogotipo,
+      );
+      return canvas.toDataURL('image/png');
+    })
+    .catch(() => null);
+  return marcaPng;
+};
+
 export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+  const [{ jsPDF }, { default: autoTable }, marca] = await Promise.all([
     carregar(import('jspdf')),
     carregar(import('jspdf-autotable')),
+    pngDaMarca(),
   ]);
 
-  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: r.orientacao ?? 'portrait' });
   doc.setProperties({ title: r.tituloDocumento, subject: r.titulo, creator: 'Bokka' });
   const MARGEM = 16;
   const largura = doc.internal.pageSize.getWidth();
@@ -276,16 +361,17 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   const util = largura - MARGEM * 2;
   const cor = (c: readonly [number, number, number]) => doc.setTextColor(c[0], c[1], c[2]);
 
-  // 1. Cabeçalho: marca, data de geração e filete
-  doc.setFillColor(...COR.azul);
-  doc.roundedRect(MARGEM, 12, 7, 7, 1.2, 1.2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(255, 255, 255);
-  doc.text('B', MARGEM + 3.5, 17.2, { align: 'center' });
-  doc.setFontSize(13);
-  cor(COR.tinta);
-  doc.text('Bokka', MARGEM + 10, 17.4);
+  // 1. Cabeçalho: marca (7 mm de altura, centrada na linha do Gerado em), data de geração e filete
+  const ALTURA_MARCA = 7;
+  if (marca) {
+    doc.addImage(marca, 'PNG', MARGEM, 12, (ALTURA_MARCA * LARGURA_MARCA) / MARCA.icone, ALTURA_MARCA, 'marca-bokka', 'SLOW');
+  } else {
+    // Sem a imagem (navegador sem canvas): o nome em texto, para o cabeçalho não ficar vazio
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    cor(COR.tinta);
+    doc.text('Bokka', MARGEM, 17.4);
+  }
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   cor(COR.cinza);
@@ -294,8 +380,16 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   doc.setLineWidth(0.3);
   doc.line(MARGEM, 22, largura - MARGEM, 22);
 
-  // 2. Título
+  // 2. Clínica em destaque logo abaixo do filete, depois o título
   let y = 32;
+  if (r.nomeClinica) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    cor(COR.tinta);
+    const linhasClinica: string[] = doc.splitTextToSize(r.nomeClinica, util);
+    doc.text(linhasClinica[0], MARGEM, 29);
+    y = 39;
+  }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   cor(COR.tinta);
@@ -304,14 +398,10 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
   cor(COR.texto2);
-  doc.text(r.contexto, MARGEM, y, { maxWidth: util });
-  y += 6;
-  if (r.nomeClinica) {
-    doc.setFontSize(10);
-    cor(COR.cinza);
-    doc.text(r.nomeClinica, MARGEM, y, { maxWidth: util });
-    y += 6;
-  }
+  // Contexto longo (período com comparação) quebra em mais de uma linha: desce o resto para não sobrepor
+  const linhasContexto: string[] = doc.splitTextToSize(r.contexto, util);
+  doc.text(linhasContexto, MARGEM, y);
+  y += 6 + (linhasContexto.length - 1) * 5;
   y += 3;
 
   // 3. Resumo
@@ -324,13 +414,25 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
     r.resumoLista.forEach((item, i) => {
       const x = MARGEM + 5 + fatia * i;
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
       cor(COR.cinza);
-      doc.text(item.rotulo, x, y + 8);
+      // O rótulo fica numa linha só, acima do valor: diminui até 7 pt e, se ainda não couber, é cortado com reticências
+      const larguraRotulo = fatia - 6;
+      let tamanho = 9;
+      doc.setFontSize(tamanho);
+      while (doc.getTextWidth(item.rotulo) > larguraRotulo && tamanho > 7) {
+        tamanho -= 0.5;
+        doc.setFontSize(tamanho);
+      }
+      let rotulo = item.rotulo;
+      if (doc.getTextWidth(rotulo) > larguraRotulo) {
+        while (rotulo.length > 1 && doc.getTextWidth(`${rotulo}...`) > larguraRotulo) rotulo = rotulo.slice(0, -1);
+        rotulo = `${rotulo.trimEnd()}...`;
+      }
+      doc.text(rotulo, x, y + 8);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13);
       cor(COR.tinta);
-      doc.text(nfMoeda.format(item.valor), x, y + 16, { maxWidth: fatia - 6 });
+      doc.text(textoResumo(item).replace(/−/g, '-'), x, y + 16, { maxWidth: fatia - 6 });
     });
   } else {
     doc.setFont('helvetica', 'normal');
@@ -340,7 +442,7 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(24);
     cor(COR.tinta);
-    doc.text(r.resumoValor == null ? '—' : textoCelula(r.resumoTipo, r.resumoValor), MARGEM + 5, y + 19);
+    doc.text(r.resumoValor == null ? SEM_VALOR_RESUMO : textoCelula(r.resumoTipo, r.resumoValor), MARGEM + 5, y + 19);
     if (r.variacaoDestaque || r.variacaoComplemento) {
       // O PDF usa a fonte padrão (WinAnsi): o sinal de menos tipográfico vira hífen
       const destaque = (r.variacaoDestaque ?? '').replace(/−/g, '-');
@@ -392,6 +494,17 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
     didParseCell: (dados) => {
       if (r.total && dados.section === 'body' && dados.row.index === corpo.length - 1) {
         dados.cell.styles.fontStyle = 'bold';
+      }
+      const estilo = dados.section === 'body' ? r.estiloLinha?.[dados.row.index] : undefined;
+      if (estilo === 'subtotal') dados.cell.styles.fontStyle = 'bold';
+      if (estilo === 'destaque') {
+        dados.cell.styles.fontStyle = 'bold';
+        dados.cell.styles.fillColor = [...COR.cabecalho];
+      }
+      if (estilo === 'secao') {
+        dados.cell.styles.fontStyle = 'bold';
+        dados.cell.styles.fillColor = [...COR.linha];
+        dados.cell.styles.textColor = [...COR.texto2];
       }
       // Dinheiro negativo em vermelho (mesma cor do Excel)
       if (dados.section === 'body' && r.colunas[dados.column.index]?.tipo === 'moeda' && /^-/.test(String(dados.cell.raw))) {
