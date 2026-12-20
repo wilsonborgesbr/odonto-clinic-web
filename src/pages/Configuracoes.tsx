@@ -12,6 +12,7 @@ import { bokkaToast } from '../components/ui/Toast';
 import { AsaasFinanceiroCard } from '../components/integracoes/AsaasFinanceiroCard';
 import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
+import { TabelaParticularCard } from '../components/configuracoes/TabelaParticularCard';
 import { useAuth } from '../context/AuthContext';
 import { googleCalendarKeys } from '../services/googleCalendarService';
 import { mensagemRetornoGoogle } from '../lib/googleCalendar';
@@ -66,7 +67,7 @@ export const Configuracoes = () => {
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Gerencie notificações e integrações da clínica.
+          Gerencie notificações, preços e integrações da clínica.
         </p>
       </div>
 
@@ -117,6 +118,9 @@ export const Configuracoes = () => {
         </ul>
       </Card>
       )}
+
+      {/* ============ Tabela de preços particular: o backend só aceita proprietário ou sócio ============ */}
+      {ehDono && hasPermissao('PROCEDIMENTOS') && <TabelaParticularCard />}
 
       {/* ============ Google Calendar (integração real) ============ */}
       <GoogleCalendarCard />

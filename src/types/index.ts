@@ -577,6 +577,14 @@ export interface ValorSugeridoDTO {
   valorCentavos: number | null;
   codigoTuss: string | null;
   tabelaVigenteDesde: string | null;
+  /** De onde veio o valor: tabela do convênio, tabela particular da clínica ou nenhuma (null). */
+  origem?: 'CONVENIO' | 'PARTICULAR' | null;
+}
+
+/** GET e PUT /api/clinica/tabela-valores-particular (seção 8). */
+export interface TabelaParticularDTO {
+  tabelaVigenteDesde: string | null;
+  itens: ItemTabelaConvenio[];
 }
 
 export interface Dentista {

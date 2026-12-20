@@ -833,7 +833,7 @@ export const ProcedimentoFormInline = ({
               label="Valor"
               value={values.valor}
               onChange={(v) => set('valor', v ?? 0)}
-              hint={peloConvenio ? (convenio.aviso ?? undefined) : undefined}
+              hint={convenio.aviso ?? undefined}
               error={errors.valor}
             />
             {!peloConvenio && (

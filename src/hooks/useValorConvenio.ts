@@ -13,28 +13,31 @@ interface Args {
   nomeProcedimento: NomeProcedimentoEnum;
   valor: number | undefined;
   setValor: (v: number) => void;
+  /** Lança sempre como particular (paciente misto no lançamento rápido); paciente CONVENIO continua pelo convênio. */
+  somenteParticular?: boolean;
 }
 
 /**
  * Convênio do procedimento (contrato-tabela-convenio, seção 4). Paciente CONVENIO: sempre pelo convênio (o servidor
  * aplica o do paciente). MISTO com convênio: escolha entre Particular e Convênio, Convênio por padrão no cadastro.
- * Com Convênio, o valor vem da tabela ao escolher o procedimento, sem sobrescrever um valor digitado.
+ * O valor vem da tabela do convênio ou da tabela particular da clínica (seção 8) ao escolher o procedimento, sem
+ * sobrescrever um valor digitado.
  */
-export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimento, valor, setValor }: Args) => {
+export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimento, valor, setValor, somenteParticular = false }: Args) => {
   const tipo = paciente?.tipoPaciente;
   const convenioDoPaciente = paciente?.convenioId || null;
   const temConvenio = tipo === 'CONVENIO' || (tipo === 'MISTO' && !!convenioDoPaciente) || !!initial?.convenioId;
-  const podeEscolher = temConvenio && tipo !== 'CONVENIO';
+  const podeEscolher = temConvenio && tipo !== 'CONVENIO' && !somenteParticular;
 
   const formaInicial: FormaCobranca | null = initial?.id ? (initial.convenioId ? 'CONVENIO' : 'PARTICULAR') : null;
   const [escolha, setEscolha] = useState<FormaCobranca | null>(formaInicial);
   const forma: FormaCobranca =
-    tipo === 'CONVENIO' ? 'CONVENIO' : !temConvenio ? 'PARTICULAR' : (escolha ?? 'CONVENIO');
+    tipo === 'CONVENIO' ? 'CONVENIO' : !temConvenio || somenteParticular ? 'PARTICULAR' : (escolha ?? 'CONVENIO');
   const convenioId = forma === 'CONVENIO' ? (initial?.convenioId || convenioDoPaciente) : null;
 
   // Na edição, só sugere quando o procedimento ou a forma mudam: o valor gravado é o retrato do preço.
   const deveSugerir =
-    !!paciente && forma === 'CONVENIO' && !!convenioId &&
+    !!paciente && (forma === 'PARTICULAR' || !!convenioId) &&
     (!initial?.id || nomeProcedimento !== initial.nomeProcedimento || (formaInicial ?? forma) !== forma);
 
   const buscar = useBuscarValorSugerido();
@@ -48,12 +51,14 @@ export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimen
   });
 
   useEffect(() => {
-    if (!deveSugerir || !convenioId) {
+    if (!deveSugerir) {
       setSugestao(null);
       return;
     }
     let ativo = true;
-    void buscar({ pacienteId, nomeProcedimento, convenioId }).then((dto) => {
+    // Particular: a tabela da clínica; misto em Particular avisa o servidor para ignorar o convênio do paciente
+    const pedido = convenioId ? { convenioId } : temConvenio ? { particular: true } : {};
+    void buscar({ pacienteId, nomeProcedimento, ...pedido }).then((dto) => {
       if (!ativo) return;
       setSugestao(dto);
       const atual = valorAtual.current ?? 0;
@@ -65,17 +70,20 @@ export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimen
     return () => {
       ativo = false;
     };
-  }, [deveSugerir, convenioId, pacienteId, nomeProcedimento, buscar]);
+  }, [deveSugerir, convenioId, temConvenio, pacienteId, nomeProcedimento, buscar]);
 
-  const nomeConvenio = sugestao?.convenioNome ? `do convênio ${sugestao.convenioNome}` : 'do convênio';
+  const tabela =
+    sugestao?.origem === 'PARTICULAR' || forma === 'PARTICULAR'
+      ? 'particular'
+      : sugestao?.convenioNome ? `do convênio ${sugestao.convenioNome}` : 'do convênio';
   const sugerido = sugestao?.valorCentavos != null ? deCentavos(sugestao.valorCentavos) : null;
-  const aviso = !sugestao || forma !== 'CONVENIO'
+  const aviso = !sugestao
     ? null
     : sugerido == null
-      ? `Procedimento fora da tabela ${nomeConvenio}. Informe o valor.`
+      ? forma === 'CONVENIO' ? `Procedimento fora da tabela ${tabela}. Informe o valor.` : null
       : sugerido === (valor ?? 0)
-        ? `Valor da tabela ${nomeConvenio}.`
-        : `Valor da tabela ${nomeConvenio}: ${formatCurrency(sugerido)}.`;
+        ? `Valor da tabela ${tabela}.`
+        : `Valor da tabela ${tabela}: ${formatCurrency(sugerido)}.`;
 
   // Misto: ao passar de Convênio para Particular, o valor da tabela não editado é limpo
   const setForma = (nova: FormaCobranca) => {

@@ -43,10 +43,11 @@ export const ProcedimentoQuickLaunch = ({
 
   const pacienteQ = usePaciente(pacienteId);
   // Mesma regra do formulário completo: conveniado paga pelo convênio, com o valor da tabela e sem pagamento aqui.
-  // Paciente misto lança como particular; a escolha do convênio fica no formulário completo.
+  // Paciente misto lança como particular (tabela particular); a escolha do convênio fica no formulário completo.
   const isConveniado = pacienteQ.data?.tipoPaciente === 'CONVENIO';
   const convenio = useValorConvenio({
-    paciente: isConveniado ? pacienteQ.data : undefined,
+    paciente: pacienteQ.data,
+    somenteParticular: true,
     initial: null,
     pacienteId,
     nomeProcedimento,
@@ -66,7 +67,8 @@ export const ProcedimentoQuickLaunch = ({
     ...(isConveniado
       ? { valor, tipoPagamento: undefined, dataPrimeiroPagamento: undefined }
       : {
-          valor: valor ?? 0,
+          // Sem valor, o servidor aplica o da tabela particular; 0 digitado vale
+          valor,
           tipoPagamento: 'A_VISTA',
           dataPrimeiroPagamento: dataPrimeiroPagamento || undefined,
         }),
@@ -128,7 +130,7 @@ export const ProcedimentoQuickLaunch = ({
         </>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <CurrencyInput label="Valor à vista" value={valor} onChange={setValor} />
+          <CurrencyInput label="Valor à vista" value={valor} onChange={setValor} hint={convenio.aviso ?? undefined} />
           <Input
             label="Data de pagamento"
             type="date"

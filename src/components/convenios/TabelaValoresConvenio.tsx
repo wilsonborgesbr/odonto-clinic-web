@@ -26,6 +26,12 @@ interface TabelaValoresConvenioProps {
   /** Outros convênios ativos com tabela, para copiar. */
   origens: Convenio[];
   desabilitado: boolean;
+  /** Título do bloco; padrão "Tabela de valores". */
+  titulo?: string;
+  /** Explicação no topo do bloco aberto. */
+  ajuda?: string;
+  /** Começa aberto (ex.: tela própria da tabela). */
+  abertoInicial?: boolean;
 }
 
 const MODOS: { valor: ModoCopiaTabela; rotulo: string }[] = [
@@ -42,8 +48,11 @@ export const TabelaValoresConvenio = ({
   erros,
   origens,
   desabilitado,
+  titulo = 'Tabela de valores',
+  ajuda = 'Informe apenas os procedimentos com valor acordado. Os demais terão o valor informado na ficha do paciente.',
+  abertoInicial = false,
 }: TabelaValoresConvenioProps) => {
-  const [aberto, setAberto] = useState(() => Object.keys(erros).length > 0 || preenchidos(campos) > 0);
+  const [aberto, setAberto] = useState(() => abertoInicial || Object.keys(erros).length > 0 || preenchidos(campos) > 0);
   // Erro novo (do cliente ou do servidor) reabre o bloco
   const temErro = Object.keys(erros).length > 0;
   const [tinhaErro, setTinhaErro] = useState(temErro);
@@ -75,7 +84,7 @@ export const TabelaValoresConvenio = ({
         className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-bokka-ink hover:bg-bokka-hover focus-visible:outline-2 focus-visible:outline-bokka-focus"
       >
         <span>
-          Tabela de valores
+          {titulo}
           <span className="ml-1.5 font-normal text-bokka-ink-3">
             {total === 0 ? '(opcional)' : `(${total} de ${TOTAL_PROCEDIMENTOS} procedimentos)`}
           </span>
@@ -85,9 +94,7 @@ export const TabelaValoresConvenio = ({
 
       {aberto && (
         <div className="space-y-4 border-t border-bokka-border px-3.5 pb-4 pt-3">
-          <p className="text-xs text-bokka-ink-3">
-            Informe apenas os procedimentos com valor acordado. Os demais terão o valor informado na ficha do paciente.
-          </p>
+          <p className="text-xs text-bokka-ink-3">{ajuda}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Vigente desde"

@@ -16,7 +16,7 @@ import type {
 
 export const procedimentoService = {
   /** Valor da tabela do convênio (convenioId ausente: o do paciente). Campos de valor nulos fora da tabela. */
-  valorSugerido: async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId?: string }) =>
+  valorSugerido: async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId?: string; particular?: boolean }) =>
     (await api.get<ValorSugeridoDTO>('/api/procedimentos/valor-sugerido', { params: p })).data,
   vincularOdontograma: async (id: string, req: VincularOdontogramaRequest) =>
     (await api.post<VincularOdontogramaResponse>(`/api/procedimentos/${id}/vincular-odontograma`, req)).data,
@@ -48,7 +48,7 @@ export const procedimentoKeys = {
 export const useBuscarValorSugerido = () => {
   const qc = useQueryClient();
   return useCallback(
-    async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId: string }) => {
+    async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId?: string; particular?: boolean }) => {
       try {
         return await qc.fetchQuery({
           queryKey: [...procedimentoKeys.all, 'valor-sugerido', p] as const,
