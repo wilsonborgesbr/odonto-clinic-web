@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../lib/api';
 import { apuracaoMudou, ehConflito } from '../lib/relatorioComissoes';
 import type {
+  AjusteComissaoProcedimentoRequest,
   BaseComissao,
   ComissaoProcedimentoDTO,
   ConfiguracaoComissaoDTO,
@@ -79,8 +80,8 @@ export const comissaoService = {
     (await api.put<DentistaComissaoDTO>(`${BASE}/comissoes/dentistas/${dentistaId}`, { percentualComissaoPadrao })).data,
   procedimento: async (id: string) =>
     (await api.get<ComissaoProcedimentoDTO>(`${BASE}/comissoes/procedimentos/${id}`)).data,
-  salvarPercentualProcedimento: async (id: string, percentualComissaoAplicado: number | null) =>
-    (await api.put<ComissaoProcedimentoDTO>(`${BASE}/comissoes/procedimentos/${id}`, { percentualComissaoAplicado }))
+  salvarAjusteProcedimento: async (id: string, corpo: AjusteComissaoProcedimentoRequest) =>
+    (await api.put<ComissaoProcedimentoDTO>(`${BASE}/comissoes/procedimentos/${id}`, corpo))
       .data,
   salvarRemuneracao: async (dentistaId: string, corpo: SalvarRemuneracaoRequest) =>
     (await api.put<DentistaComissaoDTO>(`${BASE}/comissoes/dentistas/${dentistaId}/remuneracao`, corpo)).data,
@@ -270,11 +271,11 @@ export const useSalvarPercentualDentista = () => {
 };
 
 /** O percentual do procedimento vai também para as contas a receber dele. */
-export const useSalvarPercentualProcedimento = () => {
+export const useSalvarAjusteProcedimento = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, percentual }: { id: string; percentual: number | null }) =>
-      comissaoService.salvarPercentualProcedimento(id, percentual),
+    mutationFn: ({ id, corpo }: { id: string; corpo: AjusteComissaoProcedimentoRequest }) =>
+      comissaoService.salvarAjusteProcedimento(id, corpo),
     onSuccess: (r) => {
       qc.setQueryData(comissaoKeys.procedimento(r.procedimentoId), r);
       return Promise.all([

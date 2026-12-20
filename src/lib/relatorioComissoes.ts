@@ -6,6 +6,8 @@ import { nomeProcLabel } from './procedimentoLabels';
 import { NAO_SE_APLICA, inteiro, moeda, rotuloPeriodo } from './relatorios';
 import type {
   AjusteComissao,
+  AjusteComissaoProcedimentoRequest,
+  ComissaoProcedimentoDTO,
   BaseComissao,
   EscopoRegraComissao,
   EspecialidadeEnum,
@@ -22,6 +24,7 @@ import type {
   RelatorioFaturamentoDentistasDTO,
   SituacaoDiaria,
   StatusFechamentoComissao,
+  TipoCalculoComissao,
   TipoDiaria,
   TipoItemComissao,
 } from '../types';
@@ -32,7 +35,7 @@ import type {
 
 export const TITULO_COMISSOES = 'Comissões de dentistas';
 export const DESCRICAO_COMISSOES =
-  'Comissões de cada dentista parceiro no período, pelo percentual sobre os procedimentos e pelas diárias de atendimento: o que já foi fechado, o que falta fechar e os ajustes de estornos e contestações.';
+  'Apuração de comissões e diárias por dentista parceiro: valores fechados, a fechar e ajustes.';
 
 export const NOME_BASE: Record<BaseComissao, string> = {
   RECEBIDO_LIQUIDO: 'Recebido líquido',
@@ -42,9 +45,9 @@ export const NOME_BASE: Record<BaseComissao, string> = {
 
 export const EXPLICACAO_BASE: Record<BaseComissao, string> = {
   RECEBIDO_LIQUIDO:
-    'Sobre o valor que o paciente pagou, já sem a taxa do Asaas, no dia do recebimento. Não paga comissão de conta em aberto.',
-  RECEBIDO_BRUTO: 'Sobre o valor que o paciente pagou, antes da taxa do Asaas, no dia do recebimento.',
-  PRODUZIDO: 'Sobre o valor do procedimento concluído, na data de realização, tenha o paciente pagado ou não.',
+    'Valor recebido, descontada a taxa do Asaas, na data do recebimento.',
+  RECEBIDO_BRUTO: 'Valor recebido, sem desconto da taxa do Asaas, na data do recebimento.',
+  PRODUZIDO: 'Valor do procedimento concluído, na data de realização, independentemente do recebimento.',
 };
 
 export const ORDEM_BASES: BaseComissao[] = ['RECEBIDO_LIQUIDO', 'RECEBIDO_BRUTO', 'PRODUZIDO'];
@@ -53,7 +56,7 @@ export const NOME_MOTIVO_AJUSTE: Record<MotivoAjusteComissao, string> = {
   ESTORNO: 'Ajuste por estorno ou contestação de período anterior',
   VALOR_ALTERADO: 'Ajuste por valor alterado depois do fechamento',
   EXCLUIDO: 'Ajuste por lançamento excluído depois do fechamento',
-  PROCEDIMENTO_ALTERADO: 'Ajuste por procedimento que deixou de estar concluído',
+  PROCEDIMENTO_ALTERADO: 'Ajuste por procedimento reaberto',
 };
 
 /** Ajuste de uma diária: o backend manda só o diariaId (o tipo pode não vir). */
@@ -94,35 +97,38 @@ export const PACIENTE_NAO_INFORMADO = 'Paciente não informado';
 
 export const origemDoItem = (i: ItemComissao): string =>
   i.disputaGanha
-    ? 'Disputa de contestação ganha'
+    ? 'Contestação revertida a favor da clínica'
     : i.tipo === 'DIARIA' && i.tipoDiaria
       ? `${NOME_TIPO_ITEM.DIARIA} (${NOME_TIPO_DIARIA[i.tipoDiaria].toLowerCase()})`
       : NOME_TIPO_ITEM[i.tipo];
 
 // ============ MODELO DE REPASSE E DIÁRIAS (etapa 1 da remuneração, seções 25 a 28) ============
 
-/** Modelos oferecidos na tela, nesta ordem. VALOR_FIXO fica para a etapa 3 (aparece como "Em breve"). */
-export const ORDEM_MODELOS: ModeloRemuneracao[] = ['NENHUM', 'PERCENTUAL', 'DIARIA', 'MISTO'];
+/** Modelos oferecidos na tela, nesta ordem (VALOR_FIXO desde a etapa 3, seção 34). */
+export const ORDEM_MODELOS: ModeloRemuneracao[] = ['NENHUM', 'PERCENTUAL', 'VALOR_FIXO', 'DIARIA', 'MISTO'];
 
 export const NOME_MODELO: Record<ModeloRemuneracao, string> = {
   NENHUM: 'Sem comissão',
   PERCENTUAL: 'Percentual',
+  VALOR_FIXO: 'Valor fixo',
   DIARIA: 'Diária',
-  MISTO: 'Diária mais percentual',
+  MISTO: 'Diária mais percentual ou valor fixo',
 };
 
 export const EXPLICACAO_MODELO: Record<ModeloRemuneracao, string> = {
-  NENHUM: 'O dentista não recebe comissão nem diária pelo Bokka.',
-  PERCENTUAL: 'Recebe um percentual sobre os procedimentos, pela base de cálculo da clínica.',
-  DIARIA: 'Recebe um valor fixo por dia de atendimento, inteiro ou meia diária. Os procedimentos não geram percentual.',
-  MISTO: 'Recebe a diária pelos dias de atendimento e, se informado, também um percentual sobre os procedimentos.',
+  NENHUM: 'Sem comissão e sem diária.',
+  PERCENTUAL: 'Percentual sobre os procedimentos, conforme a base de cálculo da clínica.',
+  DIARIA: 'Valor fixo por dia de atendimento (diária inteira ou meia diária), sem comissão sobre procedimentos.',
+  MISTO:
+    'Diária por dia de atendimento e, opcionalmente, percentual ou valor fixo por procedimento.',
+  VALOR_FIXO: 'Valor fixo em reais por procedimento, conforme a base de cálculo da clínica.',
 };
 
-export const NOME_TIPO_DIARIA: Record<TipoDiaria, string> = { INTEIRA: 'Inteira', MEIA: 'Meia diária' };
+export const NOME_TIPO_DIARIA: Record<TipoDiaria, string> = { INTEIRA: 'Diária inteira', MEIA: 'Meia diária' };
 
 export const NOME_SITUACAO_DIARIA: Record<SituacaoDiaria, string> = {
-  ABERTA: 'A fechar',
-  FECHADA: 'Em fechamento',
+  ABERTA: 'Pendente',
+  FECHADA: 'Fechada',
   PAGA: 'Paga',
 };
 
@@ -150,22 +156,119 @@ export const NOME_ORIGEM_PERCENTUAL: Record<OrigemPercentual, string> = {
   PADRAO: 'Padrão do dentista',
 };
 
-/** As regras só geram comissão nos modelos com percentual (seção 31). */
-export const usaPercentual = (m: ModeloRemuneracao): boolean => m === 'PERCENTUAL' || m === 'MISTO';
+/** As regras só geram comissão nos modelos com comissão por procedimento (seções 31 e 35). */
+export const regrasValem = (m: ModeloRemuneracao): boolean => m === 'PERCENTUAL' || m === 'MISTO' || m === 'VALOR_FIXO';
 
 export const PRIORIDADE_REGRAS =
-  'Vale primeiro o ajuste feito à mão na ficha do procedimento, depois a regra do procedimento, depois a da especialidade e, por fim, o percentual padrão.';
+  'Ordem de aplicação: ajuste manual no procedimento, regra do procedimento, regra da especialidade e padrão do dentista.';
+
+// ---------------------------------------------------------------- valor fixo (etapa 3, seções 34 a 37)
+
+export const MENSAGEM_VALOR_FIXO = 'Informe um valor fixo maior que zero e de até R$ 100.000,00.';
+
+/** Mesmos limites do servidor: maior que zero, até R$ 100.000,00 e 2 casas (iguais aos da diária). */
+export const valorFixoValido = (v: number | undefined | null): v is number => valorDiariaValido(v);
+
+/** "R$ 150,00 (valor fixo)". */
+export const valorFixoTexto = (centavos: number, mascarado = false): string =>
+  `${moeda(deCentavos(centavos), mascarado)} (valor fixo)`;
+
+/** Seletor do tipo de cálculo nas regras e no ajuste manual. */
+export const OPCOES_TIPO_CALCULO: { value: TipoCalculoComissao; label: string }[] = [
+  { value: 'PERCENTUAL', label: '%' },
+  { value: 'VALOR_FIXO', label: 'R$' },
+];
+
+/** Comissão de um procedimento: percentual ou valor fixo em centavos. */
+export type ValorComissao =
+  | { tipo: 'PERCENTUAL'; percentual: number | null }
+  | { tipo: 'VALOR_FIXO'; centavos: number };
+
+export const textoValorComissao = (v: ValorComissao, mascarado = false): string =>
+  v.tipo === 'VALOR_FIXO' ? valorFixoTexto(v.centavos, mascarado) : percentualComissao(v.percentual);
+
+export const mesmaComissao = (a: ValorComissao | null, b: ValorComissao | null): boolean =>
+  a === null || b === null
+    ? a === b
+    : a.tipo === 'VALOR_FIXO'
+      ? b.tipo === 'VALOR_FIXO' && a.centavos === b.centavos
+      : b.tipo === 'PERCENTUAL' && a.percentual === b.percentual;
+
+/** Percentual ou valor fixo de um item ou ajuste da apuração (seção 37). */
+export const comissaoDoItem = (
+  i: { percentual: number | null; tipoCalculo?: TipoCalculoComissao | null; valorFixoCentavos?: number | null },
+  mascarado = false,
+): string => (i.valorFixoCentavos != null ? valorFixoTexto(i.valorFixoCentavos, mascarado) : percentualComissao(i.percentual));
+
+/** Padrão do dentista: o valor fixo quando existe, senão o percentual (seção 35). */
+const padraoDoDentista = (d: ComissaoProcedimentoDTO): ValorComissao =>
+  d.valorFixoPadraoDoDentistaCentavos != null
+    ? { tipo: 'VALOR_FIXO', centavos: d.valorFixoPadraoDoDentistaCentavos }
+    : { tipo: 'PERCENTUAL', percentual: d.percentualPadraoDoDentista };
+
+/** O retrato gravado no procedimento (manual ou da regra), ou null. */
+const retrato = (d: ComissaoProcedimentoDTO): ValorComissao | null =>
+  d.valorFixoComissaoCentavos != null
+    ? { tipo: 'VALOR_FIXO', centavos: d.valorFixoComissaoCentavos }
+    : d.percentualComissaoAplicado != null
+      ? { tipo: 'PERCENTUAL', percentual: d.percentualComissaoAplicado }
+      : null;
 
 /**
- * Percentual ajustado à mão no procedimento, ou null. Com as regras (seção 32), o servidor também retrata a regra em
- * percentualComissaoAplicado; só a origem MANUAL é ajuste. Retrato antigo (origem desconhecida) conta como ajuste,
- * como antes.
+ * Ajuste manual do procedimento, ou null. O servidor também retrata a regra nos mesmos campos (seção 32); só a origem
+ * MANUAL é ajuste. Retrato antigo (origem desconhecida) conta como ajuste, como antes.
  */
-export const percentualManual = (d: {
-  percentualComissaoAplicado: number | null;
-  origemPercentual?: OrigemPercentual | null;
-}): number | null =>
-  d.origemPercentual == null || d.origemPercentual === 'MANUAL' ? d.percentualComissaoAplicado : null;
+export const ajusteManual = (d: ComissaoProcedimentoDTO): ValorComissao | null =>
+  d.origemPercentual == null || d.origemPercentual === 'MANUAL' ? retrato(d) : null;
+
+/** O que será pago: o ajuste manual, senão o retrato congelado, senão o padrão atual do dentista. */
+export const comissaoVigente = (d: ComissaoProcedimentoDTO): ValorComissao => retrato(d) ?? padraoDoDentista(d);
+
+/** O que as regras e o padrão dariam hoje; sem os campos (servidor anterior à etapa 2) vale o padrão do dentista. */
+export const comissaoPelaRegra = (d: ComissaoProcedimentoDTO): ValorComissao =>
+  d.valorFixoPelaRegraCentavos != null
+    ? { tipo: 'VALOR_FIXO', centavos: d.valorFixoPelaRegraCentavos }
+    : d.percentualPelaRegra !== undefined
+      ? { tipo: 'PERCENTUAL', percentual: d.percentualPelaRegra }
+      : padraoDoDentista(d);
+
+/** Campo de ajuste manual na ficha: percentual em texto ou valor fixo em reais. */
+export interface AjusteDigitado {
+  tipo: TipoCalculoComissao;
+  texto: string;
+  valorFixo: number | undefined;
+}
+
+export const ajusteParaCampo = (v: ValorComissao | null, tipoSemAjuste: TipoCalculoComissao): AjusteDigitado =>
+  v === null
+    ? { tipo: tipoSemAjuste, texto: '', valorFixo: undefined }
+    : v.tipo === 'VALOR_FIXO'
+      ? { tipo: 'VALOR_FIXO', texto: '', valorFixo: deCentavos(v.centavos) }
+      : { tipo: 'PERCENTUAL', texto: percentualParaCampo(v.percentual), valorFixo: undefined };
+
+/** Lê o campo de ajuste: vazio remove o ajuste (os dois nulos). Mesmas mensagens do servidor. */
+export const lerAjusteDigitado = (
+  a: AjusteDigitado,
+): { corpo: AjusteComissaoProcedimentoRequest; ajuste: ValorComissao | null; erro: string | null } => {
+  const vazio = { percentualComissaoAplicado: null, valorFixoComissaoCentavos: null };
+  if (a.tipo === 'VALOR_FIXO') {
+    if (a.valorFixo == null) return { corpo: vazio, ajuste: null, erro: null };
+    if (!valorFixoValido(a.valorFixo)) return { corpo: vazio, ajuste: null, erro: MENSAGEM_VALOR_FIXO };
+    const centavos = paraCentavos(a.valorFixo);
+    return {
+      corpo: { percentualComissaoAplicado: null, valorFixoComissaoCentavos: centavos },
+      ajuste: { tipo: 'VALOR_FIXO', centavos },
+      erro: null,
+    };
+  }
+  const lido = lerPercentual(a.texto);
+  if (lido.erro || lido.valor == null) return { corpo: vazio, ajuste: null, erro: lido.erro };
+  return {
+    corpo: { percentualComissaoAplicado: lido.valor, valorFixoComissaoCentavos: null },
+    ajuste: { tipo: 'PERCENTUAL', percentual: lido.valor },
+    erro: null,
+  };
+};
 
 /** Nome do alvo da regra: "Endodontia" ou "Extração de siso". */
 export const alvoDaRegra = (r: RegraComissao): string =>
@@ -177,36 +280,56 @@ export const alvoDaRegra = (r: RegraComissao): string =>
       ? nomeProcLabel[r.nomeProcedimento]
       : 'Procedimento';
 
-/** Resumo de uma linha: "Diária de R$ 300,00", "30% padrão", "Diária de R$ 250,00 mais 30%, Endodontia 30%, mais 2 regras". */
+/** "30%" ou "R$ 150,00", conforme o tipo de cálculo da regra. */
+export const valorDaRegra = (r: RegraComissao, mascarado = false): string =>
+  r.tipoCalculo === 'VALOR_FIXO' && r.valorFixoCentavos != null
+    ? moeda(deCentavos(r.valorFixoCentavos), mascarado)
+    : percentualComissao(r.percentual);
+
+/**
+ * Resumo de uma linha: "Diária de R$ 300,00", "30% padrão", "R$ 150,00 por procedimento",
+ * "Diária de R$ 250,00 mais 30%, Endodontia 30%, mais 2 regras".
+ */
 export const resumoRemuneracao = (
   modelo: ModeloRemuneracao,
   percentual: number | null,
   valorDiaria: number | null,
   mascarado: boolean,
   regras: readonly RegraComissao[] = [],
+  valorFixoPadraoCentavos: number | null = null,
 ): string => {
-  const diaria = valorDiaria == null ? 'valor a definir' : moeda(valorDiaria, mascarado);
+  const diaria = valorDiaria == null ? 'valor não definido' : moeda(valorDiaria, mascarado);
+  const fixo = valorFixoPadraoCentavos == null ? null : `${moeda(deCentavos(valorFixoPadraoCentavos), mascarado)} por procedimento`;
   let base: string;
   switch (modelo) {
     case 'NENHUM':
       base = 'Sem comissão';
       break;
     case 'PERCENTUAL':
-      base = percentual == null ? 'Percentual sem valor padrão' : `${percentualComissao(percentual)} padrão`;
+      base = percentual == null ? 'Percentual não definido' : `${percentualComissao(percentual)} padrão`;
       break;
     case 'DIARIA':
       base = `Diária de ${diaria}`;
       break;
+    case 'VALOR_FIXO':
+      base = fixo ?? 'Valor fixo não definido';
+      break;
     case 'MISTO':
       base =
-        percentual == null ? `Diária de ${diaria}` : `Diária de ${diaria} mais ${percentualComissao(percentual)}`;
+        percentual != null
+          ? `Diária de ${diaria} mais ${percentualComissao(percentual)}`
+          : fixo
+            ? `Diária de ${diaria} mais ${fixo}`
+            : `Diária de ${diaria}`;
       break;
   }
-  if (!regras.length) return modelo === 'MISTO' && percentual == null ? `${base}, sem percentual` : base;
-  if (!usaPercentual(modelo)) return `${base} (${regras.length === 1 ? '1 regra guardada' : `${inteiro(regras.length)} regras guardadas`}, sem efeito)`;
+  if (!regras.length) {
+    return modelo === 'MISTO' && percentual == null && !fixo ? `${base}, sem comissão por procedimento` : base;
+  }
+  if (!regrasValem(modelo)) return `${base} (${regras.length === 1 ? '1 regra mantida' : `${inteiro(regras.length)} regras mantidas`}, sem efeito)`;
   const [primeira, ...resto] = regras;
   const outras = resto.length ? `, mais ${resto.length === 1 ? '1 regra' : `${inteiro(resto.length)} regras`}` : '';
-  return `${base}, ${alvoDaRegra(primeira)} ${percentualComissao(primeira.percentual)}${outras}`;
+  return `${base}, ${alvoDaRegra(primeira)} ${valorDaRegra(primeira, mascarado)}${outras}`;
 };
 
 /** Valor padrão da diária pelo tipo: a meia é a metade, com o centavo arredondado para cima (seção 26). */
@@ -258,7 +381,10 @@ export interface LinhaRegra {
   chave: number;
   escopo: EscopoRegraComissao;
   alvo: string;
+  tipo: TipoCalculoComissao;
   percentual: string;
+  /** Em reais, no tipo VALOR_FIXO. */
+  valorFixo: number | undefined;
 }
 
 export const regrasParaLinhas = (regras: readonly RegraComissao[] = []): LinhaRegra[] =>
@@ -266,7 +392,9 @@ export const regrasParaLinhas = (regras: readonly RegraComissao[] = []): LinhaRe
     chave: i,
     escopo: r.escopo,
     alvo: (r.escopo === 'ESPECIALIDADE' ? r.especialidade : r.nomeProcedimento) ?? '',
+    tipo: r.tipoCalculo ?? 'PERCENTUAL',
     percentual: percentualParaCampo(r.percentual),
+    valorFixo: r.valorFixoCentavos == null ? undefined : deCentavos(r.valorFixoCentavos),
   }));
 
 /** Valida no navegador com as mesmas mensagens do servidor; erros por posição (regras[i].campo). */
@@ -279,7 +407,7 @@ export const linhasParaRegras = (
     const campoAlvo = l.escopo === 'ESPECIALIDADE' ? 'especialidade' : 'nomeProcedimento';
     if (!l.alvo) {
       erros[`regras[${i}].${campoAlvo}`] =
-        l.escopo === 'ESPECIALIDADE' ? 'Escolha a especialidade da regra.' : 'Escolha o procedimento da regra.';
+        l.escopo === 'ESPECIALIDADE' ? 'Selecione a especialidade da regra.' : 'Selecione o procedimento da regra.';
     } else if (vistos.has(`${l.escopo}:${l.alvo}`)) {
       erros[`regras[${i}].${campoAlvo}`] =
         l.escopo === 'ESPECIALIDADE'
@@ -287,15 +415,18 @@ export const linhasParaRegras = (
           : 'Já existe uma regra para este procedimento.';
     }
     vistos.add(`${l.escopo}:${l.alvo}`);
-    const lido = lerPercentual(l.percentual);
-    if (lido.erro || lido.valor == null) erros[`regras[${i}].percentual`] = MENSAGEM_PERCENTUAL;
-    return {
+    const alvo = {
       escopo: l.escopo,
       especialidade: l.escopo === 'ESPECIALIDADE' ? ((l.alvo || null) as EspecialidadeEnum | null) : null,
       nomeProcedimento: l.escopo === 'PROCEDIMENTO' ? ((l.alvo || null) as NomeProcedimentoEnum | null) : null,
-      tipoCalculo: 'PERCENTUAL' as const,
-      percentual: lido.valor ?? 0,
     };
+    if (l.tipo === 'VALOR_FIXO') {
+      if (!valorFixoValido(l.valorFixo)) erros[`regras[${i}].valorFixoCentavos`] = MENSAGEM_VALOR_FIXO;
+      return { ...alvo, tipoCalculo: l.tipo, percentual: null, valorFixoCentavos: paraCentavos(l.valorFixo) };
+    }
+    const lido = lerPercentual(l.percentual);
+    if (lido.erro || lido.valor == null) erros[`regras[${i}].percentual`] = MENSAGEM_PERCENTUAL;
+    return { ...alvo, tipoCalculo: l.tipo, percentual: lido.valor ?? 0, valorFixoCentavos: null };
   });
   return { regras, erros };
 };
@@ -308,7 +439,9 @@ export const mesmasRegras = (a: readonly RegraComissao[], b: readonly RegraComis
       r.escopo === b[i].escopo &&
       (r.especialidade ?? null) === (b[i].especialidade ?? null) &&
       (r.nomeProcedimento ?? null) === (b[i].nomeProcedimento ?? null) &&
-      r.percentual === b[i].percentual,
+      (r.tipoCalculo ?? 'PERCENTUAL') === (b[i].tipoCalculo ?? 'PERCENTUAL') &&
+      (r.percentual ?? null) === (b[i].percentual ?? null) &&
+      (r.valorFixoCentavos ?? null) === (b[i].valorFixoCentavos ?? null),
   );
 
 // ============ APURAÇÃO ============
@@ -340,13 +473,13 @@ export const motivoSemFechamento = (itensAFechar: number, quantidadeAjustes: num
 
 export const textoSemDentista = (itens: number): string =>
   itens === 1
-    ? '1 lançamento do período não tem dentista vinculado e fica fora das comissões.'
-    : `${inteiro(itens)} lançamentos do período não têm dentista vinculado e ficam fora das comissões.`;
+    ? '1 lançamento do período sem dentista vinculado, fora das comissões.'
+    : `${inteiro(itens)} lançamentos do período sem dentista vinculado, fora das comissões.`;
 
 // ============ ERROS DAS AÇÕES ============
 
 /** Mensagem da falha de uma ação (fechar, pagar, cancelar, salvar): o texto do backend, inclusive os de campo. */
-export const textoDoErro = (erro: unknown, padrao = 'Não foi possível concluir. Tente novamente.'): string => {
+export const textoDoErro = (erro: unknown, padrao = 'Não foi possível concluir a operação. Tente novamente.'): string => {
   if (!(erro instanceof ApiError)) return padrao;
   const campos = Object.values(erro.fieldErrors());
   return campos.length ? campos.join(' ') : erro.friendlyMessage();
@@ -377,7 +510,7 @@ export const montarRelatorioComissoes = (
   const colunas: ColunaRelatorio[] = [
     { titulo: 'Dentista', tipo: 'texto' },
     { titulo: 'Modelo de comissão', tipo: 'texto' },
-    { titulo: 'Percentual padrão (%)', tipo: 'percentualPreciso' },
+    { titulo: 'Padrão do dentista (% ou valor fixo)', tipo: 'percentualPreciso' },
     { titulo: 'Valor base (R$)', tipo: 'moeda' },
     { titulo: 'Comissão gerada (R$)', tipo: 'moeda' },
     { titulo: 'Diárias (R$)', tipo: 'moeda' },
@@ -389,8 +522,8 @@ export const montarRelatorioComissoes = (
   ];
   const linhas: CelulaRelatorio[][] = d.dentistas.map((x) => [
     x.ativo ? x.nome : `${x.nome} (inativo)`,
-    resumoRemuneracao(x.modeloRemuneracao, x.percentualPadrao, x.valorDiaria, false),
-    x.percentualPadrao ?? 'Sem percentual',
+    resumoRemuneracao(x.modeloRemuneracao, x.percentualPadrao, x.valorDiaria, false, [], x.valorFixoPadraoCentavos ?? null),
+    x.valorFixoPadraoCentavos != null ? valorFixoTexto(x.valorFixoPadraoCentavos) : (x.percentualPadrao ?? 'Sem percentual'),
     x.valorBase,
     x.comissaoGerada,
     x.diarias,
@@ -455,7 +588,7 @@ const linhaItem = (i: ItemComissao): CelulaRelatorio[] =>
         i.pacienteNome ?? PACIENTE_NAO_INFORMADO,
         origemDoItem(i),
         i.valorBase ?? NA,
-        i.percentual ?? 'Sem percentual',
+        i.valorFixoCentavos != null ? valorFixoTexto(i.valorFixoCentavos) : (i.percentual ?? 'Sem percentual'),
         i.origemPercentual ? NOME_ORIGEM_PERCENTUAL[i.origemPercentual] : '',
         i.valorComissao,
       ];
@@ -478,7 +611,7 @@ const linhaAjuste = (a: AjusteComissao): CelulaRelatorio[] =>
         a.pacienteNome ?? PACIENTE_NAO_INFORMADO,
         `${MOTIVO_CURTO[a.motivo]} (base de ${dinheiroTexto(a.valorBaseAnterior)} para ${dinheiroTexto(a.valorBaseAtual)})`,
         null,
-        a.percentual ?? 'Sem percentual',
+        a.valorFixoCentavos != null ? valorFixoTexto(a.valorFixoCentavos) : (a.percentual ?? 'Sem percentual'),
         '',
         a.valor,
       ];
@@ -492,8 +625,8 @@ const COLUNAS_ITENS: ColunaRelatorio[] = [
   { titulo: 'Paciente', tipo: 'texto' },
   { titulo: 'Origem', tipo: 'texto' },
   { titulo: 'Valor base (R$)', tipo: 'moeda' },
-  { titulo: 'Percentual (%)', tipo: 'percentualPreciso' },
-  { titulo: 'Origem do percentual', tipo: 'texto' },
+  { titulo: 'Percentual (%) ou valor fixo', tipo: 'percentualPreciso' },
+  { titulo: 'Origem do cálculo', tipo: 'texto' },
   { titulo: 'Comissão (R$)', tipo: 'moeda' },
 ];
 
@@ -583,9 +716,9 @@ export const montarRelatorioFaturamentoDentistas = (
     titulo: 'Faturamento por dentista',
     contexto: [
       periodo,
-      'receita pelo dinheiro recebido no período',
+      'receita pelo valor recebido no período',
       `comissão pela base ${NOME_BASE[d.base].toLowerCase()}`,
-      'margem descontando comissões e diárias',
+      'margem após comissões e diárias',
     ].join(' · '),
     periodo,
     nomeClinica,

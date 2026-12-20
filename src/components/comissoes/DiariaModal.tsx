@@ -112,7 +112,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
     if (enviando.current) return;
     const novos: Partial<Record<Campo, string>> = {};
     if (!dentistaId) novos.dentistaId = 'Informe o dentista.';
-    if (!escolhidas.length) novos.datas = 'Escolha ao menos um dia.';
+    if (!escolhidas.length) novos.datas = 'Selecione ao menos uma data.';
     if (observacao.trim().length > LIMITE_OBSERVACAO)
       novos.observacao = 'A observação deve ter no máximo 200 caracteres.';
     setErros(novos);
@@ -136,7 +136,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
       bokkaToast.success(
         `${inteiro(criadas)} ${criadas === 1 ? 'diária lançada' : 'diárias lançadas'} para ${dentista?.nome ?? 'o dentista'}.` +
           (ignoradas
-            ? ` ${inteiro(ignoradas)} ${ignoradas === 1 ? 'dia já tinha diária' : 'dias já tinham diária'}.`
+            ? ` ${inteiro(ignoradas)} ${ignoradas === 1 ? 'data ignorada por já possuir diária' : 'datas ignoradas por já possuírem diária'}.`
             : ''),
       );
       onClose();
@@ -156,7 +156,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
     if (!editando) {
       if (!dentistaId) novos.dentistaId = 'Informe o dentista.';
       if (!data) novos.data = 'Informe a data.';
-      else if (data > hoje) novos.data = 'A data da diária não pode ser depois de hoje.';
+      else if (data > hoje) novos.data = 'A data da diária não pode ser posterior à data atual.';
     }
     if (outroValor && !valorTravado && !valorDiariaValido(valor)) novos.valor = MENSAGEM_VALOR_DIARIA;
     if (observacao.trim().length > LIMITE_OBSERVACAO)
@@ -204,7 +204,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
       subtitle={
         editando
           ? `${editando.dentistaNome} · ${dataBr(editando.data)}`
-          : 'Para os dias em que o dentista atendeu na clínica.'
+          : 'Dias de atendimento do dentista na clínica.'
       }
       footer={
         <>
@@ -237,10 +237,10 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
         {erroGeral && <AlertaAcao>{erroGeral}</AlertaAcao>}
         {!editando && (
           <GrupoOpcoes
-            legenda="Dias"
+            legenda="Lançamento"
             opcoes={[
-              { valor: 'UM' as const, rotulo: 'Um dia' },
-              { valor: 'VARIOS' as const, rotulo: 'Vários dias' },
+              { valor: 'UM' as const, rotulo: 'Data única' },
+              { valor: 'VARIOS' as const, rotulo: 'Várias datas' },
             ]}
             valor={quantidade}
             onValor={(q) => {
@@ -292,7 +292,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
               ocupadas={ocupadas}
               desabilitado={!dentistaId || carregandoOcupadas || pendente}
             />
-            {!dentistaId && <p className="text-xs text-bokka-ink-3">Escolha o dentista para marcar os dias.</p>}
+            {!dentistaId && <p className="text-xs text-bokka-ink-3">Selecione o dentista para marcar as datas.</p>}
             {erros.datas && <p className="text-xs text-bokka-danger-ink">{erros.datas}</p>}
           </div>
         )}
@@ -312,30 +312,30 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
           <p className="text-sm text-bokka-ink-2">
             {padrao == null
               ? dentista
-                ? 'Este dentista ainda não tem valor de diária. Defina em Configuração.'
-                : 'Escolha o dentista para ver o valor padrão.'
-              : `Valor padrão: ${moeda(padrao, mascarado)}${tipo === 'MEIA' ? ' (metade da diária, com o centavo arredondado para cima)' : ''}.`}
+                ? 'Dentista sem valor de diária cadastrado. Defina o valor em Configuração.'
+                : 'Selecione o dentista para exibir o valor padrão.'
+              : `Valor padrão: ${moeda(padrao, mascarado)}${tipo === 'MEIA' ? ' (50% da diária, com arredondamento para cima no centavo)' : ''}.`}
           </p>
         </div>
 
         {varios ? (
           <NotaRelatorio>
             {escolhidas.length === 0 ? (
-              'Marque os dias no calendário. No lançamento de vários dias vale o valor padrão do dentista.'
+              'Selecione as datas no calendário. O lançamento em lote usa o valor padrão do dentista.'
             ) : (
               <>
                 <strong className="font-semibold text-bokka-ink">
                   {resumoQuantidade(escolhidas.length, tipo)}
                   {totalVarios != null ? `, ${moeda(totalVarios, mascarado)}` : ''}
                 </strong>
-                : {escolhidas.map((d) => dataBr(d).slice(0, 5)).join(', ')}. Vale o valor padrão do dentista.
+                : {escolhidas.map((d) => dataBr(d).slice(0, 5)).join(', ')}. Valor padrão do dentista.
               </>
             )}
           </NotaRelatorio>
         ) : valorTravado ? (
           <NotaRelatorio>
-            Esta diária tem valor diferente do padrão ({moeda(editando?.valor ?? 0, mascarado)}). Somente o proprietário
-            ou um sócio pode alterá-la; você pode excluí-la, se necessário.
+            Diária com valor diferente do padrão ({moeda(editando?.valor ?? 0, mascarado)}). Alteração restrita ao
+            proprietário ou sócio; a exclusão continua disponível.
           </NotaRelatorio>
         ) : podeMudarValor ? (
           <div className="space-y-3">
@@ -350,11 +350,11 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
                   limpar('valor');
                 }}
               />
-              Usar outro valor nesta diária
+              Informar valor diferente do padrão
             </label>
             {outroValor && (
               <CurrencyInput
-                label="Valor desta diária"
+                label="Valor da diária"
                 required
                 value={valor}
                 onChange={(v) => {
@@ -367,7 +367,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
           </div>
         ) : (
           <p className="text-xs text-bokka-ink-3">
-            Valor diferente do padrão: somente o proprietário ou um sócio pode lançar.
+            Valor diferente do padrão: lançamento restrito ao proprietário ou sócio.
           </p>
         )}
 
@@ -375,7 +375,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
           label="Observação"
           value={observacao}
           maxLength={LIMITE_OBSERVACAO}
-          placeholder="Opcional. Ex.: plantão de sábado"
+          placeholder="Opcional. Ex.: atendimento de sábado"
           onChange={(e) => {
             setObservacao(e.target.value);
             limpar('observacao');

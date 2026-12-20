@@ -3,17 +3,18 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import {
   NOME_ESPECIALIDADE,
+  OPCOES_TIPO_CALCULO,
   PRIORIDADE_REGRAS,
   lerPercentual,
-  usaPercentual,
+  regrasValem,
   type LinhaRegra,
 } from '../../lib/relatorioComissoes';
 import { cn } from '../../lib/utils';
 import { useCatalogoProcedimentos } from '../../services/comissaoService';
-import type { EscopoRegraComissao, ModeloRemuneracao } from '../../types';
+import type { EscopoRegraComissao, ModeloRemuneracao, TipoCalculoComissao } from '../../types';
 import { NotaRelatorio } from '../relatorios/NotaRelatorio';
 import { Button } from '../ui/Button';
-import { Input, Select } from '../ui/Field';
+import { CurrencyInput, Input, Select } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
 import { AlertaAcao } from './PartesComissao';
 
@@ -33,7 +34,7 @@ const ESCOPOS: { value: EscopoRegraComissao; label: string }[] = [
   { value: 'PROCEDIMENTO', label: 'Procedimento' },
 ];
 
-/** Regras por especialidade ou procedimento, em percentual (seção 31). Recolhido por padrão. */
+/** Regras por especialidade ou procedimento, em percentual ou valor fixo (seções 31 e 35). Recolhido por padrão. */
 export const BlocoRegrasComissao = ({
   aberto,
   onAberto,
@@ -45,13 +46,13 @@ export const BlocoRegrasComissao = ({
 }: BlocoRegrasComissaoProps) => {
   const catalogo = useCatalogoProcedimentos(aberto);
   const proxima = useRef(linhas.reduce((m, l) => Math.max(m, l.chave), -1) + 1);
-  const ativo = usaPercentual(modelo);
-  // Erros que não cabem num campo de linha (tipoCalculo, a lista inteira, posição que não existe mais)
+  const ativo = regrasValem(modelo);
+  // Erros que não cabem num campo de linha (a lista inteira, posição que não existe mais)
   const errosForaDasLinhas = [
     ...new Set(
       Object.entries(erros)
         .filter(([campo]) => {
-          const m = /^regras\[(\d+)\]\.(escopo|especialidade|nomeProcedimento|percentual)$/.exec(campo);
+          const m = /^regras\[(\d+)\]\.(escopo|especialidade|nomeProcedimento|tipoCalculo|percentual|valorFixoCentavos)$/.exec(campo);
           return !m || Number(m[1]) >= linhas.length;
         })
         .map(([, msg]) => msg),
@@ -85,7 +86,7 @@ export const BlocoRegrasComissao = ({
         className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium text-bokka-ink hover:bg-bokka-hover focus-visible:outline-2 focus-visible:outline-bokka-focus"
       >
         <span>
-          Regras por especialidade ou procedimento
+          Regras de comissão por especialidade ou procedimento
           <span className="ml-1.5 font-normal text-bokka-ink-3">
             {linhas.length === 0 ? '(opcional)' : `(${linhas.length})`}
           </span>
@@ -97,8 +98,8 @@ export const BlocoRegrasComissao = ({
         <div className="space-y-3 border-t border-bokka-border px-3.5 pb-3.5 pt-3">
           {!ativo && (
             <NotaRelatorio>
-              Neste modelo as regras ficam guardadas, mas não geram comissão. Elas voltam a valer em Percentual ou Diária
-              mais percentual.
+              As regras não se aplicam a este modelo. Ficam mantidas e voltam a valer nos modelos com comissão por
+              procedimento.
             </NotaRelatorio>
           )}
           <p className="text-xs text-bokka-ink-3">{PRIORIDADE_REGRAS}</p>
@@ -128,11 +129,11 @@ export const BlocoRegrasComissao = ({
                 return (
                   <li
                     key={l.chave}
-                    className="grid grid-cols-[1fr_auto] items-start gap-2 sm:grid-cols-[10.5rem_1fr_7.5rem_auto]"
+                    className="grid grid-cols-[5rem_1fr_auto] items-start gap-2 sm:grid-cols-[9.5rem_1fr_5rem_8rem_auto]"
                   >
                     <Select
                       label="Aplicar a"
-                      containerClassName="col-span-2 sm:col-span-1"
+                      containerClassName="col-span-3 sm:col-span-1"
                       value={l.escopo}
                       onChange={(e) => mudar(l.chave, { escopo: e.target.value as EscopoRegraComissao, alvo: '' })}
                       options={ESCOPOS}
@@ -141,24 +142,42 @@ export const BlocoRegrasComissao = ({
                     />
                     <Select
                       label={l.escopo === 'ESPECIALIDADE' ? 'Especialidade' : 'Procedimento'}
-                      containerClassName="col-span-2 sm:col-span-1"
+                      containerClassName="col-span-3 sm:col-span-1"
                       value={l.alvo}
                       onChange={(e) => mudar(l.chave, { alvo: e.target.value })}
-                      placeholder={l.escopo === 'ESPECIALIDADE' ? 'Escolha a especialidade' : 'Escolha o procedimento'}
+                      placeholder={l.escopo === 'ESPECIALIDADE' ? 'Selecione a especialidade' : 'Selecione o procedimento'}
                       options={l.escopo === 'ESPECIALIDADE' ? especialidades : []}
                       grupos={l.escopo === 'PROCEDIMENTO' ? gruposProcedimentos : undefined}
                       error={erroAlvo}
                       disabled={desabilitado}
                     />
-                    <Input
-                      label="Percentual (%)"
-                      inputMode="decimal"
-                      value={l.percentual}
-                      onChange={(e) => mudar(l.chave, { percentual: e.target.value })}
-                      hint={modelo === 'MISTO' && lerPercentual(l.percentual).valor === 0 ? 'Coberto pela diária' : undefined}
-                      error={erros[`regras[${i}].percentual`]}
+                    <Select
+                      label="Cálculo"
+                      value={l.tipo}
+                      onChange={(e) => mudar(l.chave, { tipo: e.target.value as TipoCalculoComissao })}
+                      options={OPCOES_TIPO_CALCULO}
+                      error={erros[`regras[${i}].tipoCalculo`]}
                       disabled={desabilitado}
                     />
+                    {l.tipo === 'VALOR_FIXO' ? (
+                      <CurrencyInput
+                        label="Valor fixo"
+                        value={l.valorFixo}
+                        onChange={(v) => mudar(l.chave, { valorFixo: v })}
+                        error={erros[`regras[${i}].valorFixoCentavos`]}
+                        disabled={desabilitado}
+                      />
+                    ) : (
+                      <Input
+                        label="Percentual (%)"
+                        inputMode="decimal"
+                        value={l.percentual}
+                        onChange={(e) => mudar(l.chave, { percentual: e.target.value })}
+                        hint={modelo === 'MISTO' && lerPercentual(l.percentual).valor === 0 ? 'Coberto pela diária' : undefined}
+                        error={erros[`regras[${i}].percentual`]}
+                        disabled={desabilitado}
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => onLinhas(linhas.filter((x) => x.chave !== l.chave))}
@@ -174,7 +193,7 @@ export const BlocoRegrasComissao = ({
             </ul>
           )}
           {modelo === 'MISTO' && (
-            <p className="text-xs text-bokka-ink-3">Use 0% para o procedimento já coberto pela diária.</p>
+            <p className="text-xs text-bokka-ink-3">Informe 0% para procedimentos cobertos pela diária.</p>
           )}
           <Button
             type="button"
@@ -183,7 +202,17 @@ export const BlocoRegrasComissao = ({
             icon={<Plus className="h-4 w-4" strokeWidth={2} />}
             disabled={desabilitado || !catalogo.data}
             onClick={() =>
-              onLinhas([...linhas, { chave: proxima.current++, escopo: 'ESPECIALIDADE', alvo: '', percentual: '' }])
+              onLinhas([
+                ...linhas,
+                {
+                  chave: proxima.current++,
+                  escopo: 'ESPECIALIDADE',
+                  alvo: '',
+                  tipo: modelo === 'VALOR_FIXO' ? 'VALOR_FIXO' : 'PERCENTUAL',
+                  percentual: '',
+                  valorFixo: undefined,
+                },
+              ])
             }
           >
             Adicionar regra

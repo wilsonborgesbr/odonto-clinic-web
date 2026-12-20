@@ -427,6 +427,10 @@ export interface ContaReceber {
   percentualComissaoAplicado?: number | null;
   /** Só leitura (seção 32): de onde veio o percentual retratado; null nos retratos anteriores à etapa 2. */
   origemPercentualComissao?: OrigemPercentual | null;
+  /** Só leitura (seção 36): valor fixo do atendimento inteiro, quando a comissão é por valor fixo. */
+  valorFixoComissaoCentavos?: number | null;
+  /** Só leitura (seção 36): a parte do valor fixo que cabe a esta parcela. */
+  valorFixoDaParcelaCentavos?: number | null;
   /** Histórico de cada valor recebido (só leitura: o PUT ignora). null nas contas de antes do histórico. */
   recebimentos?: RecebimentoContaReceber[] | null;
   createdAt?: string;
@@ -1767,7 +1771,10 @@ export interface RelatorioEstoqueDTO {
 export type BaseComissao = 'RECEBIDO_LIQUIDO' | 'RECEBIDO_BRUTO' | 'PRODUZIDO';
 
 /** Modelo de repasse do dentista (seção 25). VALOR_FIXO fica para a etapa 3 e a API ainda recusa. */
-export type ModeloRemuneracao = 'NENHUM' | 'PERCENTUAL' | 'DIARIA' | 'MISTO';
+export type ModeloRemuneracao = 'NENHUM' | 'PERCENTUAL' | 'DIARIA' | 'MISTO' | 'VALOR_FIXO';
+
+/** Como a comissão de um procedimento é calculada (etapa 3, seções 34 a 37). */
+export type TipoCalculoComissao = 'PERCENTUAL' | 'VALOR_FIXO';
 
 export type TipoDiaria = 'INTEIRA' | 'MEIA';
 export type OrigemDiaria = 'AGENDA' | 'MANUAL';
@@ -1863,6 +1870,8 @@ export interface ApuracaoDentistaComissao {
   /** Modelo efetivo (dentista sem modelo gravado: PERCENTUAL com percentual, senão NENHUM). */
   modeloRemuneracao: ModeloRemuneracao;
   valorDiaria: number | null;
+  /** Valor fixo padrão por procedimento (seção 34); null quando não há. */
+  valorFixoPadraoCentavos?: number | null;
   /** Diárias com data no período, fechadas ou não. */
   diarias: number;
   diariasJaFechadas: number;
@@ -1898,6 +1907,10 @@ export interface ItemComissao {
   tipoDiaria?: TipoDiaria | null;
   /** De onde veio o percentual (seção 32); nulo nas diárias e nos retratos anteriores à etapa 2. */
   origemPercentual?: OrigemPercentual | null;
+  /** Seção 37: nulo nas diárias e nos itens sem comissão. No valor fixo, percentual vem nulo. */
+  tipoCalculo?: TipoCalculoComissao | null;
+  /** A parte do valor fixo deste item; nulo no percentual. */
+  valorFixoCentavos?: number | null;
 }
 
 export type MotivoAjusteComissao = 'ESTORNO' | 'VALOR_ALTERADO' | 'EXCLUIDO' | 'PROCEDIMENTO_ALTERADO';
@@ -1919,6 +1932,8 @@ export interface AjusteComissao {
   valorBaseAnterior: number;
   valorBaseAtual: number;
   percentual: number | null;
+  /** Ajuste de item de valor fixo (seção 37). */
+  valorFixoCentavos?: number | null;
   /** Negativo desconta, positivo acrescenta. */
   valor: number;
   criadoEm: string;
@@ -2007,6 +2022,8 @@ export interface DentistaComissaoDTO {
   /** Modelo efetivo. */
   modeloRemuneracao: ModeloRemuneracao;
   valorDiaria: number | null;
+  /** Valor fixo padrão por procedimento (seção 34); null quando não há. */
+  valorFixoPadraoCentavos?: number | null;
   /** Regras por especialidade ou procedimento (seção 31). */
   regras?: RegraComissao[];
 }
@@ -2019,8 +2036,12 @@ export interface RegraComissao {
   escopo: EscopoRegraComissao;
   especialidade: EspecialidadeEnum | null;
   nomeProcedimento: NomeProcedimentoEnum | null;
-  tipoCalculo?: 'PERCENTUAL';
-  percentual: number;
+  /** PERCENTUAL quando ausente. */
+  tipoCalculo?: TipoCalculoComissao;
+  /** Nulo nas regras de valor fixo. */
+  percentual: number | null;
+  /** Só nas regras de valor fixo (seção 35). */
+  valorFixoCentavos?: number | null;
 }
 
 export interface RegrasDentistaDTO {
@@ -2028,6 +2049,7 @@ export interface RegrasDentistaDTO {
   nome: string;
   modeloRemuneracao: ModeloRemuneracao;
   percentualComissaoPadrao: number | null;
+  valorFixoPadraoCentavos?: number | null;
   regras: RegraComissao[];
 }
 
@@ -2040,6 +2062,8 @@ export interface SalvarRemuneracaoRequest {
   modeloRemuneracao: ModeloRemuneracao;
   percentualComissaoPadrao: number | null;
   valorDiaria: number | null;
+  /** VALOR_FIXO: obrigatório; MISTO: opcional e excludente com o percentual (seção 34). */
+  valorFixoPadraoCentavos: number | null;
 }
 
 export interface ConfiguracaoComissaoDTO {
@@ -2062,6 +2086,21 @@ export interface ComissaoProcedimentoDTO {
   origemPercentual?: OrigemPercentual | null;
   /** O que as regras e o padrão dariam hoje, sem o ajuste manual. */
   percentualPelaRegra?: number | null;
+  /** Seção 35: PERCENTUAL, VALOR_FIXO ou nulo sem comissão. */
+  tipoCalculo?: TipoCalculoComissao | null;
+  /** Retrato do valor fixo; só um entre este e percentualComissaoAplicado vem preenchido. */
+  valorFixoComissaoCentavos?: number | null;
+  valorFixoPadraoDoDentistaCentavos?: number | null;
+  /** O valor fixo que as regras dariam hoje (ao lado de percentualPelaRegra; só um dos dois vem). */
+  valorFixoPelaRegraCentavos?: number | null;
+  /** O valor fixo supera o valor do procedimento (permitido, só para avisar). */
+  valorFixoAcimaDoValor?: boolean | null;
+}
+
+/** Corpo do PUT /comissoes/procedimentos/{id}: só um dos dois; os dois nulos removem o ajuste manual. */
+export interface AjusteComissaoProcedimentoRequest {
+  percentualComissaoAplicado: number | null;
+  valorFixoComissaoCentavos: number | null;
 }
 
 export interface FaturamentoDentistaBase {

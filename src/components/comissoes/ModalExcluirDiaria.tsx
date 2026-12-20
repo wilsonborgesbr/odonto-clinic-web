@@ -65,9 +65,9 @@ export const ModalExcluirDiaria = ({ diaria, mascarado, onClose }: ModalExcluirD
         {erro && <AlertaAcao>{erro}</AlertaAcao>}
         {diaria && (
           <p className="text-sm text-bokka-ink-2">
-            Excluir a diária de <strong className="font-semibold text-bokka-ink">{diaria.dentistaNome}</strong> em{' '}
-            {dataBr(diaria.data)} ({NOME_TIPO_DIARIA[diaria.tipo].toLowerCase()}, {moeda(diaria.valor, mascarado)})? Se o
-            dia tiver atendimento realizado, ele volta para as sugestões.
+            Confirma a exclusão da diária de <strong className="font-semibold text-bokka-ink">{diaria.dentistaNome}</strong> em{' '}
+            {dataBr(diaria.data)} ({NOME_TIPO_DIARIA[diaria.tipo].toLowerCase()}, {moeda(diaria.valor, mascarado)})?
+            Havendo atendimento realizado na data, ela retorna às sugestões da agenda.
           </p>
         )}
       </div>

@@ -45,7 +45,7 @@ const Historico = ({ f }: { f: FechamentoComissaoDTO }) => {
     ...(f.pagoEm
       ? [
           `Pago em ${f.dataPagamento ? dataBr(f.dataPagamento) : quando(f.pagoEm)}${f.pagoPorNome ? `, registrado por ${f.pagoPorNome}` : ''}.${
-            f.contaPagarId ? ' A conta a pagar das comissões foi lançada no Financeiro.' : ' Nenhuma conta a pagar foi lançada.'
+            f.contaPagarId ? ' Conta a pagar lançada no Financeiro.' : ' Sem conta a pagar no Financeiro.'
           }`,
         ]
       : []),
@@ -90,7 +90,7 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
   const [gerarConta, setGerarConta] = useState(true);
   const ocupado = pagar.isPending || cancelar.isPending;
   const erroData =
-    !dataPagamento ? 'Informe a data do pagamento.' : dataPagamento > hoje ? 'A data do pagamento não pode ser depois de hoje.' : null;
+    !dataPagamento ? 'Informe a data do pagamento.' : dataPagamento > hoje ? 'A data do pagamento não pode ser posterior à data atual.' : null;
 
   const voltar = () => {
     setEtapa('ver');
@@ -140,7 +140,7 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
     setErro(null);
     try {
       await cancelar.mutateAsync(f.id);
-      bokkaToast.success('Fechamento cancelado. Os itens voltaram a ficar a fechar.');
+      bokkaToast.success('Fechamento cancelado. Os itens retornaram à apuração.');
       voltar();
     } catch (e) {
       tratarErro(e, 'Não foi possível cancelar o fechamento. Tente novamente.');
@@ -234,18 +234,18 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-bokka-primary"
             />
             <span>
-              <span className="font-medium text-bokka-ink">Lançar a conta a pagar das comissões</span>
+              <span className="font-medium text-bokka-ink">Lançar conta a pagar no Financeiro</span>
               <span className="mt-0.5 block text-bokka-ink-3">
                 {f.valorFinal > 0
-                  ? `Entra no Contas a Pagar já paga, na categoria Comissões e diárias de dentistas, com fornecedor ${f.dentistaNome} e a data acima. Assim as comissões aparecem no caixa e no DRE.`
-                  : 'Com o valor final zero, nenhuma conta a pagar é lançada.'}
+                  ? `Lançada como paga na categoria Comissões e diárias de dentistas, com fornecedor ${f.dentistaNome} e a data informada.`
+                  : 'Valor final zero: nenhuma conta a pagar será lançada.'}
               </span>
             </span>
           </label>
           {!gerarConta && f.valorFinal > 0 && (
             <NotaRelatorio>
-              Sem a conta a pagar, as comissões não aparecem no Financeiro nem no DRE. Use esta opção só se o pagamento já foi
-              lançado por outro caminho.
+              Sem a conta a pagar, as comissões não constarão no Financeiro nem no DRE. Desmarque apenas se o pagamento
+              já tiver sido lançado.
             </NotaRelatorio>
           )}
         </div>
@@ -253,14 +253,13 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
         <div className="space-y-4">
           {erro && <AlertaAcao>{erro}</AlertaAcao>}
           <p className="text-sm text-bokka-ink-2">
-            Tem certeza que deseja cancelar o fechamento de{' '}
+            Confirma o cancelamento do fechamento de{' '}
             <strong className="font-semibold text-bokka-ink">{f.dentistaNome}</strong> de{' '}
             {rotuloPeriodo({ de: f.periodoInicio, ate: f.periodoFim }).toLowerCase()}?
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-bokka-ink-2">
-            <li>Os itens voltam a ficar a fechar e os ajustes que ele incluía voltam a ficar pendentes.</li>
-            <li>O registro continua na lista, como cancelado.</li>
-            <li>Só o fechamento mais recente do dentista pode ser cancelado. Fechamento pago não se cancela.</li>
+            <li>Itens e ajustes deste fechamento retornam à apuração.</li>
+            <li>O registro permanece na lista com a situação Cancelado.</li>
           </ul>
         </div>
       ) : (
@@ -331,7 +330,7 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
           <section aria-label="Itens do fechamento">
             <h3 className="mb-2 text-sm font-semibold text-bokka-ink">Itens do fechamento</h3>
             {(f.itens?.length ?? 0) === 0 ? (
-              <p className="py-4 text-sm text-bokka-ink-3">Este fechamento só tem ajustes.</p>
+              <p className="py-4 text-sm text-bokka-ink-3">Fechamento composto apenas por ajustes.</p>
             ) : (
               <TabelaItensComissao itens={f.itens ?? []} mascarado={mascarado} legenda="Itens do fechamento" />
             )}

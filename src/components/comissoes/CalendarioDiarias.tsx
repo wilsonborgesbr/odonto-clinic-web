@@ -100,7 +100,7 @@ export const CalendarioDiarias = ({
           const ocupada = ocupadas.has(data);
           const marcada = selecionadas.has(data);
           const semana = NOMES_DIAS_SEMANA[(primeiroDiaSemana + i) % 7];
-          const motivo = futuro ? ', depois de hoje' : ocupada ? ', já tem diária' : '';
+          const motivo = futuro ? ', data futura' : ocupada ? ', diária já lançada' : '';
           return (
             <button
               key={data}
@@ -108,7 +108,7 @@ export const CalendarioDiarias = ({
               disabled={desabilitado || futuro || ocupada}
               aria-pressed={marcada}
               aria-label={`${dia} de ${MESES[m - 1]}, ${semana}${motivo}`}
-              title={ocupada ? 'Já tem diária' : futuro ? 'Depois de hoje' : undefined}
+              title={ocupada ? 'Diária já lançada' : futuro ? 'Data futura' : undefined}
               onClick={() => onAlternar(data)}
               className={cn(
                 'h-9 rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bokka-focus',
@@ -126,7 +126,7 @@ export const CalendarioDiarias = ({
         })}
       </div>
       <p className="mt-2 text-xs text-bokka-ink-3">
-        Dias riscados já têm diária. Dias depois de hoje não podem ser escolhidos.
+        Datas riscadas já possuem diária lançada. Datas futuras não podem ser selecionadas.
       </p>
     </div>
   );

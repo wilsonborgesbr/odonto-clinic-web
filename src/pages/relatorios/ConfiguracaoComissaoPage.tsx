@@ -48,7 +48,7 @@ const CardBase = ({ config }: { config: ConfiguracaoComissaoDTO }) => {
     <Card className="min-w-0 rounded-2xl p-5 lg:p-6" padded={false}>
       <h2 className="text-base font-semibold text-bokka-ink">Base de cálculo da clínica</h2>
       <p className="mt-0.5 text-sm text-bokka-ink-3">
-        Sobre o que o percentual de cada dentista incide. Vale para os itens ainda não fechados.
+        Define quando e sobre qual valor a comissão é gerada, por percentual ou por valor fixo. Aplica-se aos lançamentos ainda não fechados.
       </p>
       <div className="mt-4 space-y-3">
         {erro && <AlertaAcao>{erro}</AlertaAcao>}
@@ -66,8 +66,7 @@ const CardBase = ({ config }: { config: ConfiguracaoComissaoDTO }) => {
         <p className="text-sm text-bokka-ink-2">{EXPLICACAO_BASE[escolhida]}</p>
         {mudou && (
           <NotaRelatorio>
-            A troca vale para o que ainda não foi fechado. O que já entrou em fechamento não é pago de novo: na base de
-            recebido ficam de fora os recebimentos de procedimentos já fechados pela base produzido, e o contrário também.
+            A troca de base não gera novo pagamento de lançamentos já fechados.
           </NotaRelatorio>
         )}
         {config.podeEditar && (
@@ -106,7 +105,14 @@ const LinhaDentista = ({
         {!d.ativo && <Badge tone="neutral">Inativo</Badge>}
       </p>
       <p className="mt-0.5 text-sm tabular-nums text-bokka-ink-2">
-        {resumoRemuneracao(d.modeloRemuneracao, d.percentualComissaoPadrao, d.valorDiaria, mascarado, d.regras)}
+        {resumoRemuneracao(
+          d.modeloRemuneracao,
+          d.percentualComissaoPadrao,
+          d.valorDiaria,
+          mascarado,
+          d.regras,
+          d.valorFixoPadraoCentavos ?? null,
+        )}
       </p>
     </div>
     {podeEditar && (
@@ -172,7 +178,7 @@ export const ConfiguracaoComissaoPage = () => {
                 <Lock className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                 {SO_DONO}
               </span>{' '}
-              Você pode consultar a base e o modelo de comissão de cada dentista.
+              Somente leitura. Alterações restritas ao proprietário ou sócio.
             </NotaRelatorio>
           )}
 
@@ -181,9 +187,8 @@ export const ConfiguracaoComissaoPage = () => {
           <Card className="min-w-0 rounded-2xl p-5 lg:p-6" padded={false}>
             <h2 className="text-base font-semibold text-bokka-ink">Comissão por dentista</h2>
             <p className="mt-0.5 text-sm text-bokka-ink-3">
-              Sem comissão, percentual sobre os procedimentos, diária de atendimento ou diária mais percentual. Vale para o
-              que ainda não foi fechado; o que já foi lançado mantém o percentual da época, e para mudar um procedimento
-              use a ficha do paciente.
+              Modelo de comissão de cada dentista, aplicado aos lançamentos ainda não fechados. Procedimentos já lançados
+              são ajustados na ficha do paciente.
             </p>
             <div className="mt-4">
               {config.dentistas.length === 0 ? (

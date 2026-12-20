@@ -94,7 +94,7 @@ export const DiariasComissaoPage = () => {
         </span>
       ),
     },
-    { id: 'origem', titulo: 'Origem', render: (d) => (d.origem === 'AGENDA' ? 'Sugestão da agenda' : 'Lançada à mão') },
+    { id: 'origem', titulo: 'Origem', render: (d) => (d.origem === 'AGENDA' ? 'Sugestão da agenda' : 'Lançamento manual') },
     {
       id: 'situacao',
       titulo: 'Situação',
@@ -131,7 +131,7 @@ export const DiariasComissaoPage = () => {
             </Button>
           </span>
         ) : (
-          <span className="text-xs text-bokka-ink-3">No fechamento</span>
+          <span className="text-xs text-bokka-ink-3">Incluída em fechamento</span>
         ),
     },
   ];
@@ -170,10 +170,9 @@ export const DiariasComissaoPage = () => {
           />
 
           <NotaRelatorio>
-            <strong className="font-semibold text-bokka-ink">Diária de atendimento</strong> é o valor combinado por dia em
-            que o dentista parceiro atendeu na clínica, inteira ou meia. O Bokka sugere os dias com atendimento realizado
-            na agenda; confirme as sugestões ou lance à mão. A diária entra no próximo fechamento de comissões e, depois de
-            fechada, não muda mais. O modelo e o valor de cada dentista ficam em{' '}
+            <strong className="font-semibold text-bokka-ink">Diária de atendimento</strong>: valor por dia de atendimento do
+            dentista parceiro, inteira ou meia, incluído no próximo fechamento de comissões. Modelo e valor por dentista
+            em{' '}
             <Link to="/relatorios/comissoes/configuracao" className="font-medium text-bokka-link underline-offset-2 hover:underline">
               Configuração
             </Link>
@@ -182,8 +181,8 @@ export const DiariasComissaoPage = () => {
 
           {config && dentistasDiaria.length === 0 ? (
             <NotaRelatorio>
-              Nenhum dentista recebe por diária. Escolha o modelo Diária ou Diária mais percentual em Configuração para
-              lançar diárias.
+              Nenhum dentista com modelo de diária. Para lançar diárias, defina o modelo Diária ou Diária mais percentual
+              ou valor fixo em Configuração.
             </NotaRelatorio>
           ) : (
             <div className="max-w-xs">
@@ -231,7 +230,7 @@ export const DiariasComissaoPage = () => {
               ) : !lista ? (
                 <Skeleton className="h-40 w-full" rounded="xl" />
               ) : lista.diarias.length === 0 ? (
-                <p className="py-6 text-center text-sm text-bokka-ink-3">Nenhuma diária lançada neste período.</p>
+                <p className="py-6 text-center text-sm text-bokka-ink-3">Nenhuma diária lançada no período.</p>
               ) : (
                 <TabelaRelatorio<DiariaDentista>
                   legenda="Diárias de atendimento lançadas no período"

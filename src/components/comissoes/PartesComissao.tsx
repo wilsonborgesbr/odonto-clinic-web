@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { deCentavos } from '../../lib/dinheiro';
 import { dataBr } from '../../lib/produtividade';
 import {
   PACIENTE_NAO_INFORMADO,
@@ -9,7 +10,7 @@ import {
   ehAjusteDiaria,
   nomeMotivoAjuste,
   origemDoItem,
-  percentualComissao,
+  comissaoDoItem,
 } from '../../lib/relatorioComissoes';
 import { NAO_SE_APLICA, moeda } from '../../lib/relatorios';
 import { cn } from '../../lib/utils';
@@ -94,8 +95,8 @@ export const ListaAjustes = ({
       <div className="min-w-0">
         <h3 className="text-sm font-semibold text-bokka-ink">{titulo}</h3>
         <p className="mt-0.5 text-xs text-bokka-ink-2">
-          Lançamentos que já tinham entrado em um fechamento e mudaram depois. O fechamento passado não é alterado: a
-          diferença entra nestas comissões.
+          Lançamentos alterados após o fechamento. O fechamento anterior não é modificado; a diferença entra neste
+          período.
         </p>
       </div>
     </div>
@@ -113,12 +114,14 @@ export const ListaAjustes = ({
             <p className="mt-0.5 text-xs text-bokka-ink-3">
               {ehAjusteDiaria(a) ? (
                 <>
-                  Diária de {moeda(a.valorBaseAnterior, mascarado)} para {moeda(a.valorBaseAtual, mascarado)}.
+                  Diária alterada de {moeda(a.valorBaseAnterior, mascarado)} para {moeda(a.valorBaseAtual, mascarado)}.
                 </>
               ) : (
                 <>
-                  Base de {moeda(a.valorBaseAnterior, mascarado)} para {moeda(a.valorBaseAtual, mascarado)}, a{' '}
-                  {percentualComissao(a.percentual)}.
+                  Base alterada de {moeda(a.valorBaseAnterior, mascarado)} para {moeda(a.valorBaseAtual, mascarado)},
+                  {a.valorFixoCentavos != null
+                    ? ` valor fixo de ${moeda(deCentavos(a.valorFixoCentavos), mascarado)}.`
+                    : ` percentual de ${comissaoDoItem(a, mascarado)}.`}
                 </>
               )}
             </p>
@@ -169,14 +172,14 @@ export const TabelaItensComissao = ({
     },
     {
       id: 'percentual',
-      titulo: 'Percentual',
+      titulo: 'Percentual ou valor fixo',
       numerica: true,
       render: (i) =>
         i.tipo === 'DIARIA' ? (
           NAO_SE_APLICA
         ) : (
           <span className="inline-flex flex-col items-end leading-tight">
-            {percentualComissao(i.percentual)}
+            {comissaoDoItem(i, mascarado)}
             {i.origemPercentual && (
               <span className="text-xs font-normal text-bokka-ink-3">{NOME_ORIGEM_PERCENTUAL[i.origemPercentual]}</span>
             )}
@@ -196,10 +199,10 @@ export const TabelaItensComissao = ({
       {itens.length > limite && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-bokka-ink-3">
           <span>
-            Mostrando {limite} de {itens.length} itens.
+            Exibindo {limite} de {itens.length} itens.
           </span>
           <Button type="button" size="sm" variant="secondary" onClick={() => setLimite((l) => l + PASSO * 4)}>
-            Mostrar mais itens
+            Exibir mais itens
           </Button>
         </div>
       )}

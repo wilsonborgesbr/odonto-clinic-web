@@ -140,7 +140,7 @@ export const DetalheDentistaModal = ({ dentista, periodo, mascarado, onClose, on
     >
       {!pf ? (
         <NotaRelatorio>
-          O período escolhido começa depois de hoje. Escolha um período que já tenha começado para fechar as comissões.
+          O período selecionado começa em data futura. Selecione um período já iniciado para fechar as comissões.
         </NotaRelatorio>
       ) : consulta.isError ? (
         <div className="space-y-3">
@@ -193,8 +193,8 @@ export const DetalheDentistaModal = ({ dentista, periodo, mascarado, onClose, on
           </dl>
           <p className="text-sm text-bokka-ink-3">
             {soDiarias
-              ? 'O fechamento congela estas diárias e ajustes pelo valor lançado, e as comissões passam a valer como fechadas. O pagamento é registrado depois, na aba Fechamentos.'
-              : 'O fechamento congela estes itens, diárias e ajustes com o percentual de hoje. Se um recebimento for estornado ou contestado depois, a diferença entra como ajuste no próximo fechamento do dentista. O pagamento é registrado depois, na aba Fechamentos.'}
+              ? 'Após o fechamento, diárias e ajustes não podem ser alterados. O pagamento é registrado na aba Fechamentos.'
+              : 'Itens, diárias e ajustes ficam congelados com a comissão vigente; estornos e contestações posteriores entram como ajuste no próximo fechamento. O pagamento é registrado na aba Fechamentos.'}
           </p>
         </div>
       ) : (
@@ -203,8 +203,7 @@ export const DetalheDentistaModal = ({ dentista, periodo, mascarado, onClose, on
           {erro && erro !== motivo && <AlertaAcao>{erro}</AlertaAcao>}
           {cortado && (
             <NotaRelatorio>
-              O fechamento vai até hoje: a data final não pode ser depois de hoje. O que tiver data depois disso fica
-              para o próximo fechamento.
+              Fechamento limitado à data atual. Lançamentos com data futura entram no próximo fechamento.
             </NotaRelatorio>
           )}
           <div className={cn('grid gap-3 sm:grid-cols-3', comDiarias && !soDiarias && 'sm:grid-cols-2 lg:grid-cols-4')}>
@@ -235,8 +234,7 @@ export const DetalheDentistaModal = ({ dentista, periodo, mascarado, onClose, on
 
           {comDiarias && (
             <NotaRelatorio>
-              As diárias de atendimento entram pelo valor lançado. Para confirmar as sugestões da agenda ou lançar uma
-              diária, use a aba{' '}
+              Diárias entram pelo valor lançado. Sugestões e lançamentos de diárias ficam na aba{' '}
               <Link to="/relatorios/comissoes/diarias" className="font-medium text-bokka-link underline-offset-2 hover:underline">
                 Diárias
               </Link>
@@ -261,7 +259,7 @@ export const DetalheDentistaModal = ({ dentista, periodo, mascarado, onClose, on
           )}
 
           {ajustes.length > 0 && (
-            <ListaAjustes ajustes={ajustes} mascarado={mascarado} titulo="Ajustes pendentes para revisar" />
+            <ListaAjustes ajustes={ajustes} mascarado={mascarado} titulo="Ajustes pendentes" />
           )}
 
           <section aria-label="Itens a fechar">

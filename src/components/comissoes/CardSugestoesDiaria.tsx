@@ -63,7 +63,7 @@ export const CardSugestoesDiaria = ({ consulta, mascarado }: CardSugestoesDiaria
       }
       bokkaToast.success(
         `${plural(criadas, 'diária confirmada', 'diárias confirmadas')} para ${grupo.nome}.` +
-          (ignoradas ? ` ${plural(ignoradas, 'dia já tinha diária', 'dias já tinham diária')}.` : ''),
+          (ignoradas ? ` ${plural(ignoradas, 'data ignorada por já possuir diária', 'datas ignoradas por já possuírem diária')}.` : ''),
       );
     } catch (e) {
       bokkaToast.error(textoDoErro(e, 'Não foi possível confirmar as diárias.'));
@@ -80,7 +80,7 @@ export const CardSugestoesDiaria = ({ consulta, mascarado }: CardSugestoesDiaria
         Sugestões da agenda
       </h2>
       <p className="mt-0.5 text-sm text-bokka-ink-3">
-        Dias até hoje com ao menos um atendimento realizado que ainda não têm diária, no valor da diária inteira.
+        Dias com atendimento realizado e sem diária lançada, pelo valor da diária inteira.
       </p>
       <div className="mt-4">
         {consulta.isError ? (
@@ -88,7 +88,7 @@ export const CardSugestoesDiaria = ({ consulta, mascarado }: CardSugestoesDiaria
         ) : !consulta.data ? (
           <Skeleton className="h-24 w-full" rounded="xl" />
         ) : grupos.length === 0 ? (
-          <p className="py-4 text-center text-sm text-bokka-ink-3">Nenhuma sugestão neste período.</p>
+          <p className="py-4 text-center text-sm text-bokka-ink-3">Nenhuma sugestão no período.</p>
         ) : (
           <ul className={cn('space-y-4', consulta.isFetching && 'opacity-60')}>
             {grupos.map((g) => (

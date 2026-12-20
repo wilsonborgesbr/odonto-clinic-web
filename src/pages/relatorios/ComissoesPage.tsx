@@ -59,9 +59,8 @@ const AvisoSemDentista = ({ dados, mascarado }: { dados: RelatorioComissoesDTO; 
     <div className="min-w-0 text-pretty">
       <p className="font-semibold text-bokka-ink">{SEM_DENTISTA}</p>
       <p className="mt-0.5">
-        {textoSemDentista(dados.semDentista.itens)} Valor base: {moeda(dados.semDentista.valorBase, mascarado)}. Os
-        registros antigos não recebem dentista automaticamente. Se algum deles for de um dentista parceiro, informe o
-        dentista na conta a receber ou no procedimento.
+        {textoSemDentista(dados.semDentista.itens)} Valor base: {moeda(dados.semDentista.valorBase, mascarado)}. Para
+        incluí-los nas comissões, informe o dentista na conta a receber ou no procedimento.
       </p>
     </div>
   </div>
@@ -101,7 +100,7 @@ export const ComissoesPage = () => {
     : consulta.isError
       ? 'Não foi possível carregar o relatório.'
       : vazio
-        ? 'Sem dados neste período para exportar.'
+        ? 'Não há dados no período para exportar.'
         : undefined;
 
   const acoes = liberado ? (
@@ -146,7 +145,7 @@ export const ComissoesPage = () => {
     {
       id: 'modelo',
       titulo: 'Modelo de comissão',
-      render: (l) => (l.total ? '' : resumoRemuneracao(l.modeloRemuneracao, l.percentualPadrao, l.valorDiaria, mascarado)),
+      render: (l) => (l.total ? '' : resumoRemuneracao(l.modeloRemuneracao, l.percentualPadrao, l.valorDiaria, mascarado, [], l.valorFixoPadraoCentavos ?? null)),
     },
     { id: 'gerada', titulo: 'Comissão gerada', numerica: true, render: (l) => moeda(l.comissaoGerada, mascarado) },
     { id: 'diarias', titulo: 'Diárias', numerica: true, render: (l) => moeda(l.diarias, mascarado) },
@@ -218,10 +217,9 @@ export const ComissoesPage = () => {
             <strong className="font-semibold text-bokka-ink">
               {dados ? `Base de cálculo: ${NOME_BASE[dados.base].toLowerCase()}.` : 'Comissão calculada item a item.'}
             </strong>{' '}
-            Cada recebimento (ou procedimento concluído, na base produzido) gera a comissão pelo percentual do dentista, e
-            cada diária de atendimento lançada entra pelo próprio valor. Fechar congela os itens; um estorno ou contestação depois do fechamento vira ajuste no próximo fechamento,
-            sem alterar o fechamento passado. Os ajustes pendentes valem para qualquer período. A base, o modelo de comissão
-            e os valores de cada dentista ficam em{' '}
+            Comissão por recebimento (ou por procedimento concluído, na base Produzido), pelo percentual ou pelo valor fixo
+            do dentista, acrescida das diárias lançadas. Estornos e contestações após o fechamento entram como ajuste no
+            fechamento seguinte. Base, modelo e valores por dentista em{' '}
             <Link to="/relatorios/comissoes/configuracao" className="font-medium text-bokka-link underline-offset-2 hover:underline">
               Configuração
             </Link>
@@ -233,7 +231,7 @@ export const ComissoesPage = () => {
             filtrosInvalidos={!filtros.valido}
             vazio={vazio}
             tituloVazio="Nenhuma comissão neste período"
-            textoVazio="Os recebimentos de contas com dentista vinculado e as diárias de atendimento aparecem aqui. Escolha outro período ou vincule o dentista nas contas e nos procedimentos."
+            textoVazio="Selecione outro período ou vincule o dentista nas contas a receber e nos procedimentos."
           >
             {dados && (
               <>
@@ -246,19 +244,19 @@ export const ComissoesPage = () => {
                   <IndicadorRelatorio
                     rotulo="Já fechado"
                     valor={moeda(somarReais([dados.totais.jaFechada, dados.totais.diariasJaFechadas]), mascarado)}
-                    apoio="Em fechamentos fechados ou pagos."
+                    apoio="Fechamentos com situação Fechado ou Pago."
                   />
                   <IndicadorRelatorio
                     rotulo="Ajustes pendentes"
                     valor={moeda(dados.totais.ajustesPendentes, mascarado)}
                     negativo={dados.totais.ajustesPendentes < 0}
-                    apoio="Estornos e mudanças depois de fechar."
+                    apoio="Estornos e alterações após o fechamento."
                   />
                   <IndicadorRelatorio
                     rotulo="Total a fechar"
                     valor={moeda(dados.totais.totalAFechar, mascarado)}
                     negativo={dados.totais.totalAFechar < 0}
-                    apoio={`${moeda(somarReais([dados.totais.aFechar, dados.totais.diariasAFechar]), mascarado)} do período mais os ajustes.`}
+                    apoio={`${moeda(somarReais([dados.totais.aFechar, dados.totais.diariasAFechar]), mascarado)} do período, mais ajustes.`}
                   />
                 </div>
 

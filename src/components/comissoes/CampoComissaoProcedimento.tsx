@@ -1,69 +1,83 @@
-import { Input } from '../ui/Field';
+import { CurrencyInput, Input, Select } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
 import {
   NOME_ESPECIALIDADE,
   NOME_ORIGEM_PERCENTUAL,
-  percentualComissao,
-  percentualManual,
-  percentualParaCampo,
+  OPCOES_TIPO_CALCULO,
+  ajusteManual,
+  ajusteParaCampo,
+  comissaoPelaRegra,
+  comissaoVigente,
+  mesmaComissao,
+  textoValorComissao,
+  type AjusteDigitado,
 } from '../../lib/relatorioComissoes';
-import type { ComissaoProcedimentoDTO } from '../../types';
+import type { ComissaoProcedimentoDTO, TipoCalculoComissao } from '../../types';
 
 interface CampoComissaoProcedimentoProps {
   dados: ComissaoProcedimentoDTO | undefined;
   carregando: boolean;
   podeEditar: boolean;
   /** null enquanto o usuário não mexeu no campo (vale o valor do servidor). */
-  texto: string | null;
-  onTexto: (t: string) => void;
+  valor: AjusteDigitado | null;
+  onValor: (a: AjusteDigitado) => void;
   error?: string;
 }
 
+const DICA_AJUSTE =
+  'Em branco, aplica as regras atuais do dentista. A alteração vale também para as contas a receber deste procedimento ainda não fechadas.';
+
 /**
- * Percentual de comissão de um procedimento já lançado, só para o financeiro (quem tem só Procedimentos não vê). Vazio
- * volta a usar as regras ou o padrão do dentista. O proprietário e o sócio editam; os demais só consultam. Mostra a
- * especialidade e o que as regras dariam (seção 33), para deixar claro quando o valor foi ajustado à mão.
+ * Comissão de um procedimento já lançado, só para o financeiro (quem tem só Procedimentos não vê): percentual ou valor
+ * fixo (seção 35). Vazio volta a usar as regras ou o padrão do dentista. O proprietário e o sócio editam; os demais só
+ * consultam. Mostra a especialidade e o que as regras dariam (seção 33), para deixar claro quando houve ajuste manual.
  */
 export const CampoComissaoProcedimento = ({
   dados,
   carregando,
   podeEditar,
-  texto,
-  onTexto,
+  valor,
+  onValor,
   error,
 }: CampoComissaoProcedimentoProps) => {
   if (carregando) return <Skeleton className="h-16 w-full" rounded="lg" />;
   if (!dados) return null;
-  // DIARIA e NENHUM não usam percentual: o campo continua, mas o valor não entra na comissão
-  const semPercentual = dados.modeloRemuneracao === 'DIARIA' || dados.modeloRemuneracao === 'NENHUM';
-  const ajuste = percentualManual(dados);
+  // DIARIA e NENHUM não geram comissão por procedimento: o campo continua, mas o valor não entra na comissão
+  const semComissao = dados.modeloRemuneracao === 'DIARIA' || dados.modeloRemuneracao === 'NENHUM';
+  const ajuste = ajusteManual(dados);
   const manual = ajuste != null;
   // O que será pago (seção 32): o ajuste manual, senão o retrato congelado, senão o padrão atual do dentista
-  const aplicado = manual ? ajuste : (dados.percentualComissaoAplicado ?? dados.percentualPadraoDoDentista);
+  const aplicado = comissaoVigente(dados);
+  const pelaRegra = comissaoPelaRegra(dados);
   const origemAplicado = manual
-    ? 'ajustado à mão'
+    ? 'ajuste manual'
     : NOME_ORIGEM_PERCENTUAL[dados.origemPercentual ?? 'PADRAO'].toLowerCase();
-  // O que as regras dariam hoje; sem o campo (servidor anterior à etapa 2) vale o padrão do dentista
-  const pelaRegra =
-    dados.percentualPelaRegra !== undefined ? dados.percentualPelaRegra : dados.percentualPadraoDoDentista;
-  const vigente = `${percentualComissao(aplicado)}, ${origemAplicado}`;
+  const vigente = `${textoValorComissao(aplicado)}, ${origemAplicado}`;
+  const tipoSemAjuste: TipoCalculoComissao =
+    dados.valorFixoPadraoDoDentistaCentavos != null || dados.modeloRemuneracao === 'VALOR_FIXO'
+      ? 'VALOR_FIXO'
+      : 'PERCENTUAL';
+  const campo = valor ?? ajusteParaCampo(ajuste, tipoSemAjuste);
 
   const detalhes = (
     <div className="mt-1.5 space-y-0.5 text-xs text-bokka-ink-3">
       {dados.especialidade && <p>Especialidade: {NOME_ESPECIALIDADE[dados.especialidade]}.</p>}
-      {podeEditar && <p>Percentual vigente: {vigente}.</p>}
+      {podeEditar && <p>Comissão vigente: {vigente}.</p>}
       {manual ? (
-        <p>Pelas regras atuais do dentista seria {percentualComissao(pelaRegra)}.</p>
+        <p>Comissão pelas regras atuais do dentista: {textoValorComissao(pelaRegra)}.</p>
       ) : (
-        aplicado !== pelaRegra && (
+        !mesmaComissao(aplicado, pelaRegra) && (
           <p>
-            Pelas regras atuais seria {percentualComissao(pelaRegra)}; este procedimento mantém o percentual da época do
+            Comissão pelas regras atuais: {textoValorComissao(pelaRegra)}. Este procedimento mantém a comissão vigente no
             lançamento.
           </p>
         )
       )}
-      {semPercentual && (
-        <p>Este dentista não recebe percentual sobre procedimentos. O valor informado aqui não gera comissão.</p>
+      {dados.valorFixoAcimaDoValor && (
+        <p className="text-bokka-warning-ink">O valor fixo da comissão é maior que o valor do procedimento.</p>
+      )}
+      {semComissao && (
+        <p>Dentista sem comissão por procedimento: o valor informado não gera comissão.</p>
       )}
     </div>
   );
@@ -79,15 +93,34 @@ export const CampoComissaoProcedimento = ({
   }
   return (
     <div>
-      <Input
-        label="Comissão do dentista (%)"
-        inputMode="decimal"
-        value={texto ?? percentualParaCampo(ajuste)}
-        onChange={(e) => onTexto(e.target.value)}
-        placeholder="Sem ajuste manual"
-        hint="Vazio remove o ajuste manual e aplica as regras atuais do dentista. Vale também para as contas a receber deste procedimento; o que já foi fechado não muda."
-        error={error}
-      />
+      <div className="grid grid-cols-[5rem_1fr] items-start gap-2">
+        <Select
+          label="Cálculo"
+          value={campo.tipo}
+          onChange={(e) => onValor({ ...campo, tipo: e.target.value as TipoCalculoComissao })}
+          options={OPCOES_TIPO_CALCULO}
+        />
+        {campo.tipo === 'VALOR_FIXO' ? (
+          <CurrencyInput
+            label="Comissão do dentista"
+            value={campo.valorFixo}
+            onChange={(v) => onValor({ ...campo, valorFixo: v })}
+            placeholder="Sem ajuste manual"
+            hint={DICA_AJUSTE}
+            error={error}
+          />
+        ) : (
+          <Input
+            label="Comissão do dentista (%)"
+            inputMode="decimal"
+            value={campo.texto}
+            onChange={(e) => onValor({ ...campo, texto: e.target.value })}
+            placeholder="Sem ajuste manual"
+            hint={DICA_AJUSTE}
+            error={error}
+          />
+        )}
+      </div>
       {detalhes}
     </div>
   );

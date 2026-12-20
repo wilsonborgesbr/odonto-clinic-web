@@ -38,9 +38,9 @@ import { useMarcarDenteAposSalvar } from '../../hooks/useMarcarDenteAposSalvar';
 import { useOpcoesDentista } from '../../hooks/useOpcoesDentista';
 import { CampoDentista } from '../../components/CampoDentista';
 import { CampoComissaoProcedimento } from '../../components/comissoes/CampoComissaoProcedimento';
-import { lerPercentual, percentualManual, textoDoErro } from '../../lib/relatorioComissoes';
+import { ajusteManual, lerAjusteDigitado, mesmaComissao, textoDoErro, type AjusteDigitado } from '../../lib/relatorioComissoes';
 import { usePlanoRelatorios } from '../../services/assinaturaService';
-import { useComissaoProcedimento, useSalvarPercentualProcedimento } from '../../services/comissaoService';
+import { useComissaoProcedimento, useSalvarAjusteProcedimento } from '../../services/comissaoService';
 import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
 import { usePodeEmitirNotaFiscal } from '../../hooks/usePodeEmitirNotaFiscal';
 import { contaElegivelNota } from '../../lib/notaFiscalAsaas';
@@ -208,7 +208,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
       bokkaToast.success('Procedimento excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o procedimento. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o procedimento. Tente novamente.',
       );
     } finally {
       setConfirmar(null);
@@ -490,9 +490,9 @@ export const ProcedimentoFormInline = ({
   const comComissao =
     hasPermissao('AUDITORIA_FINANCEIRA') && plano.conhecido && !plano.foraDoPlano && !!initial?.id && !!dentistaInicial;
   const comissaoQ = useComissaoProcedimento(initial?.id, comComissao);
-  const salvarComissao = useSalvarPercentualProcedimento();
+  const salvarComissao = useSalvarAjusteProcedimento();
   const podeEditarComissao = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
-  const [textoComissao, setTextoComissao] = useState<string | null>(null);
+  const [ajusteComissao, setAjusteComissao] = useState<AjusteDigitado | null>(null);
   // Vincular ao odontograma exige esta permissão além da de procedimentos; sem ela o dente e as faces
   // continuam valendo no procedimento, mas nada é marcado no odontograma.
   const canOdontograma = hasPermissao('ODONTOGRAMA');
@@ -549,8 +549,8 @@ export const ProcedimentoFormInline = ({
       setErrors({ dente: 'Informe o número de um dente válido (ex.: 36).' });
       return;
     }
-    // Percentual digitado no campo de comissão (só quando o dentista não mudou: trocar o dentista refaz o retrato)
-    const comissaoLida = textoComissao == null ? null : lerPercentual(textoComissao);
+    // Percentual ou valor fixo digitado na comissão (só quando o dentista não mudou: trocar o dentista refaz o retrato)
+    const comissaoLida = ajusteComissao == null ? null : lerAjusteDigitado(ajusteComissao);
     if (comissaoLida?.erro) {
       setErrors({ percentualComissaoAplicado: comissaoLida.erro });
       return;
@@ -560,13 +560,13 @@ export const ProcedimentoFormInline = ({
       !trocouDentista &&
       !!comissaoLida &&
       !!comissaoQ.data &&
-      comissaoLida.valor !== percentualManual(comissaoQ.data);
+      !mesmaComissao(comissaoLida.ajuste, ajusteManual(comissaoQ.data));
     setSubmitting(true);
     setErrors({});
     setGlobalError(null);
     if (mudarComissao && initial?.id && comissaoLida) {
       try {
-        await salvarComissao.mutateAsync({ id: initial.id, percentual: comissaoLida.valor });
+        await salvarComissao.mutateAsync({ id: initial.id, corpo: comissaoLida.corpo });
       } catch (err) {
         setErrors({ percentualComissaoAplicado: textoDoErro(err, 'Não foi possível salvar a comissão.') });
         setSubmitting(false);
@@ -639,8 +639,8 @@ export const ProcedimentoFormInline = ({
             label="Dente"
             value={values.dente ?? ''}
             onChange={(e) => set('dente', e.target.value)}
-            placeholder="ex: 36"
-            hint="Número do dente (ex.: 36) ou clique nele no desenho abaixo."
+            placeholder="Ex.: 36"
+            hint="Informe o número do dente (FDI) ou selecione no diagrama abaixo."
             error={errors.dente}
           />
           <Select
@@ -671,8 +671,8 @@ export const ProcedimentoFormInline = ({
               dados={comissaoQ.data}
               carregando={comissaoQ.isLoading}
               podeEditar={podeEditarComissao}
-              texto={textoComissao}
-              onTexto={setTextoComissao}
+              valor={ajusteComissao}
+              onValor={setAjusteComissao}
               error={errors.percentualComissaoAplicado}
             />
           )}
