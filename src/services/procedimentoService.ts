@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { odontogramaKeys } from './odontogramaService';
@@ -6,12 +7,17 @@ import { invalidarRelatorios, invalidarRelatoriosFinanceiros } from './relatorio
 import { asaasFinanceiroKeys } from './asaasFinanceiroService';
 import type {
   ContaReceber,
+  NomeProcedimentoEnum,
   Procedimento,
+  ValorSugeridoDTO,
   VincularOdontogramaRequest,
   VincularOdontogramaResponse,
 } from '../types';
 
 export const procedimentoService = {
+  /** Valor da tabela do convênio (convenioId ausente: o do paciente). Campos de valor nulos fora da tabela. */
+  valorSugerido: async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId?: string }) =>
+    (await api.get<ValorSugeridoDTO>('/api/procedimentos/valor-sugerido', { params: p })).data,
   vincularOdontograma: async (id: string, req: VincularOdontogramaRequest) =>
     (await api.post<VincularOdontogramaResponse>(`/api/procedimentos/${id}/vincular-odontograma`, req)).data,
   listarPorPaciente: async (pacienteId: string) =>
@@ -33,6 +39,28 @@ export const procedimentoKeys = {
   all: ['procedimentos'] as const,
   byPaciente: (pid: string) => [...procedimentoKeys.all, 'byPaciente', pid] as const,
   detail: (id: string) => [...procedimentoKeys.all, 'detail', id] as const,
+};
+
+/**
+ * Busca o valor sugerido ao escolher o procedimento ou o convênio: pela cache do React Query, sem efeito na tela.
+ * Devolve null se a busca falhar (o campo de valor continua livre).
+ */
+export const useBuscarValorSugerido = () => {
+  const qc = useQueryClient();
+  return useCallback(
+    async (p: { pacienteId: string; nomeProcedimento: NomeProcedimentoEnum; convenioId: string }) => {
+      try {
+        return await qc.fetchQuery({
+          queryKey: [...procedimentoKeys.all, 'valor-sugerido', p] as const,
+          queryFn: () => procedimentoService.valorSugerido(p),
+          staleTime: 60_000,
+        });
+      } catch {
+        return null;
+      }
+    },
+    [qc],
+  );
 };
 
 export const useProcedimentosPorPaciente = (pacienteId: string | undefined) =>

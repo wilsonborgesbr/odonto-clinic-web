@@ -38,6 +38,8 @@ import { useMarcarDenteAposSalvar } from '../../hooks/useMarcarDenteAposSalvar';
 import { useOpcoesDentista } from '../../hooks/useOpcoesDentista';
 import { CampoDentista } from '../../components/CampoDentista';
 import { CampoComissaoProcedimento } from '../../components/comissoes/CampoComissaoProcedimento';
+import { GrupoOpcoes } from '../../components/relatorios/FiltrosRelatorio';
+import { useValorConvenio, type FormaCobranca } from '../../hooks/useValorConvenio';
 import { ajusteManual, lerAjusteDigitado, mesmaComissao, textoDoErro, type AjusteDigitado } from '../../lib/relatorioComissoes';
 import { usePlanoRelatorios } from '../../services/assinaturaService';
 import { useComissaoProcedimento, useSalvarAjusteProcedimento } from '../../services/comissaoService';
@@ -163,7 +165,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
     const paciente = pacienteQ.data;
     const contas = contasQ.data;
     if (!comFinanceiro || !item.id || !paciente || !contas) return null;
-    if (paciente.tipoPaciente === 'CONVENIO' || item.status === 'CANCELADO' || !(item.valor && item.valor > 0)) return null;
+    if (paciente.tipoPaciente === 'CONVENIO' || item.convenioId || item.status === 'CANCELADO' || !(item.valor && item.valor > 0)) return null;
     const doProcedimento = contas.filter((c) => c.procedimentoId === item.id);
     if (doProcedimento.length === 0) return 'gerar';
     const temAberta = doProcedimento.some(
@@ -337,6 +339,11 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-bokka-ink">
                       {formatCurrency(item.valor)}
+                      {item.convenioId && (
+                        <div className="text-[11px] font-normal text-bokka-ink-3" title="Pago pelo convênio, sem cobrança ao paciente.">
+                          {item.status === 'CONCLUIDO' ? 'Conta do convênio' : 'Pelo convênio'}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-center tabular-nums text-bokka-ink-2">
                       {item.numeroDeSessoes
@@ -508,13 +515,19 @@ export const ProcedimentoFormInline = ({
     const unico = dentesDoTexto(initial?.dente);
     return unico.length === 1 && initial?.faces ? { [unico[0]]: initial.faces } : {};
   });
-  // Regra: paciente conveniado paga via convênio — não expomos valor
-  // nem opção de parcelamento na ficha do procedimento.
-  const isConveniado = pacienteQ.data?.tipoPaciente === 'CONVENIO';
-  const showPagamento = !isConveniado;
-
   const set = <K extends keyof Procedimento>(k: K, v: Procedimento[K]) =>
     setValues((prev) => ({ ...prev, [k]: v }));
+
+  // Procedimento de convênio: o valor vem da tabela do convênio (editável) e não gera conta a receber do paciente.
+  const convenio = useValorConvenio({
+    paciente: pacienteQ.data,
+    initial,
+    pacienteId,
+    nomeProcedimento: values.nomeProcedimento ?? 'PROFILAXIA',
+    valor: values.valor,
+    setValor: (v) => set('valor', v),
+  });
+  const peloConvenio = convenio.forma === 'CONVENIO';
 
   // Seleção do mini-arco: o texto do campo "Dente" é a fonte da verdade (continua editável à mão).
   const selecao: SelecaoDentes = useMemo(() => {
@@ -574,7 +587,7 @@ export const ProcedimentoFormInline = ({
       }
     }
     try {
-      // Se o paciente é conveniado, não persistimos valor/pagamento
+      // Pelo convênio: guarda o valor, sem dados de pagamento do paciente. Convênio: na edição, texto vazio remove.
       // Dentista: na edição sempre vai (vazio desvincula); na criação só escolhido; sem a lista, o vínculo não muda
       const { dentistaId, ...semDentista } = values;
       const dentista = !dentistas.disponivel
@@ -590,16 +603,19 @@ export const ProcedimentoFormInline = ({
         dente: unicoDente ?? '',
         faces: facesDoDente,
         pacienteId,
-        ...(isConveniado
+        ...(peloConvenio
           ? {
-              valor: 0,
+              convenioId: convenio.convenioId ?? undefined,
+              // 0 digitado (cortesia) vai como 0; sem valor, o servidor aplica o da tabela
+              valor: values.valor,
               tipoPagamento: undefined,
               numeroParcelas: undefined,
               dataPrimeiroPagamento: undefined,
             }
-          : values.tipoPagamento === 'PARCELADO'
-            ? { numeroParcelas: values.numeroParcelas ?? 2 }
-            : { numeroParcelas: undefined }),
+          : {
+              ...(convenio.temConvenio ? { convenioId: initial?.id ? '' : undefined } : {}),
+              numeroParcelas: values.tipoPagamento === 'PARCELADO' ? (values.numeroParcelas ?? 2) : undefined,
+            }),
       };
       await onSubmit(payload, marcouNoSeletor && unicoDente ? { dente: unicoDente, faces: facesDoDente, condicao: selecao.condicao } : undefined);
     } catch (err) {
@@ -795,57 +811,76 @@ export const ProcedimentoFormInline = ({
         </div>
       </section>
 
-      {showPagamento && (
+      {!pacienteQ.isLoading && (
         <section>
           <h3 className="text-sm font-semibold text-bokka-ink mb-3">Pagamento</h3>
+          {convenio.podeEscolher && (
+            <div className="mb-4">
+              <GrupoOpcoes<FormaCobranca>
+                legenda="Forma de pagamento"
+                opcoes={[
+                  { valor: 'CONVENIO', rotulo: 'Convênio' },
+                  { valor: 'PARTICULAR', rotulo: 'Particular' },
+                ]}
+                valor={convenio.forma}
+                onValor={convenio.setForma}
+                desabilitado={submitting}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CurrencyInput
               label="Valor"
               value={values.valor}
               onChange={(v) => set('valor', v ?? 0)}
+              hint={peloConvenio ? (convenio.aviso ?? undefined) : undefined}
               error={errors.valor}
             />
-            <Select
-              label="Tipo de pagamento"
-              value={values.tipoPagamento ?? 'A_VISTA'}
-              onChange={(e) =>
-                set('tipoPagamento', e.target.value as TipoPagamentoProcedimentoEnum)
-              }
-              options={tipoPagamentoOptions}
-              error={errors.tipoPagamento}
-            />
-            <Input
-              label="Data do primeiro pagamento"
-              type="date"
-              value={values.dataPrimeiroPagamento ?? ''}
-              onChange={(e) => set('dataPrimeiroPagamento', e.target.value)}
-              hint={
-                values.tipoPagamento === 'PARCELADO'
-                  ? 'As próximas parcelas vencem uma por mês.'
-                  : 'Data em que o pagamento vence.'
-              }
-              error={errors.dataPrimeiroPagamento}
-              containerClassName={
-                values.tipoPagamento === 'PARCELADO' ? '' : 'sm:col-span-2'
-              }
-            />
-            {values.tipoPagamento === 'PARCELADO' && (
-              <Select
-                label="Número de parcelas"
-                required
-                value={String(values.numeroParcelas ?? 2)}
-                onChange={(e) => set('numeroParcelas', parseInt(e.target.value, 10))}
-                options={parcelaOptions}
-                hint={
-                  values.valor && values.numeroParcelas
-                    ? resumoParcelas(values.valor, values.numeroParcelas)
-                    : 'Até 24 parcelas'
-                }
-                error={errors.numeroParcelas}
-              />
+            {!peloConvenio && (
+              <>
+                <Select
+                  label="Tipo de pagamento"
+                  value={values.tipoPagamento ?? 'A_VISTA'}
+                  onChange={(e) =>
+                    set('tipoPagamento', e.target.value as TipoPagamentoProcedimentoEnum)
+                  }
+                  options={tipoPagamentoOptions}
+                  error={errors.tipoPagamento}
+                />
+                <Input
+                  label="Data do primeiro pagamento"
+                  type="date"
+                  value={values.dataPrimeiroPagamento ?? ''}
+                  onChange={(e) => set('dataPrimeiroPagamento', e.target.value)}
+                  hint={
+                    values.tipoPagamento === 'PARCELADO'
+                      ? 'As próximas parcelas vencem uma por mês.'
+                      : 'Data em que o pagamento vence.'
+                  }
+                  error={errors.dataPrimeiroPagamento}
+                  containerClassName={
+                    values.tipoPagamento === 'PARCELADO' ? '' : 'sm:col-span-2'
+                  }
+                />
+                {values.tipoPagamento === 'PARCELADO' && (
+                  <Select
+                    label="Número de parcelas"
+                    required
+                    value={String(values.numeroParcelas ?? 2)}
+                    onChange={(e) => set('numeroParcelas', parseInt(e.target.value, 10))}
+                    options={parcelaOptions}
+                    hint={
+                      values.valor && values.numeroParcelas
+                        ? resumoParcelas(values.valor, values.numeroParcelas)
+                        : 'Até 24 parcelas'
+                    }
+                    error={errors.numeroParcelas}
+                  />
+                )}
+              </>
             )}
           </div>
-          {values.valor && values.valor > 0 && values.dataPrimeiroPagamento && (
+          {!peloConvenio && values.valor && values.valor > 0 && values.dataPrimeiroPagamento && (
             <p className="text-xs text-bokka-primary-text bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2 mt-3">
               Ao salvar, {values.tipoPagamento === 'PARCELADO' && (values.numeroParcelas ?? 0) > 1
                 ? `${values.numeroParcelas} cobranças serão criadas`
@@ -857,9 +892,9 @@ export const ProcedimentoFormInline = ({
         </section>
       )}
 
-      {isConveniado && !pacienteQ.isLoading && (
+      {peloConvenio && !pacienteQ.isLoading && (
         <div className="text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
-          Paciente de convênio: a cobrança é feita pelo convênio.
+          Procedimento de convênio: o pagamento é feito pelo convênio, sem conta a receber para o paciente.
         </div>
       )}
 

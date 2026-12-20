@@ -433,6 +433,10 @@ export interface ContaReceber {
   valorFixoDaParcelaCentavos?: number | null;
   /** Histórico de cada valor recebido (só leitura: o PUT ignora). null nas contas de antes do histórico. */
   recebimentos?: RecebimentoContaReceber[] | null;
+  /** Conta paga pela operadora (contrato-tabela-convenio, 7.2). No PUT: ausente mantém, texto vazio remove. */
+  convenioId?: string | null;
+  /** Só leitura: o que a operadora deixou de pagar, baixado como glosa. */
+  valorGlosado?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -455,6 +459,8 @@ export interface RecebimentoContaReceber {
   formaConfere: boolean | null;
   /** 'AAAA-MM-DD': dia em que o paciente pagou. */
   data: string;
+  /** Só leitura: lote da baixa por convênio; null nas baixas comuns. */
+  loteId?: string | null;
   /** 'AAAA-MM-DD': pago no Asaas, mas o dinheiro só cai neste dia (cartão). null quando já caiu. */
   creditoPrevistoEm?: string | null;
   origem: OrigemRecebimento;
@@ -494,6 +500,11 @@ export interface Convenio {
   nomeContato?: string;
   endereco?: Endereco;
   tabelaDePrecos?: string;
+  /** Só leitura (contrato-tabela-convenio, seção 1): muda só por PUT /tabela-valores. */
+  tabelaVigenteDesde?: string | null;
+  tabelaValores?: ItemTabelaConvenio[];
+  /** Dias entre o atendimento e o vencimento da conta do convênio (0 a 365). Nulo vale 30. */
+  prazoRecebimentoDias?: number | null;
   coberturas?: NomeProcedimentoEnum[];
   percentualCobertura?: number;
   carenciaDias?: number;
@@ -504,6 +515,68 @@ export interface Convenio {
   ativo?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** Valor de um procedimento na tabela do convênio, em centavos. */
+export interface ItemTabelaConvenio {
+  nomeProcedimento: NomeProcedimentoEnum;
+  valorCentavos: number;
+  codigoTuss: string | null;
+}
+
+/** GET /api/contas-receber/convenios/resumo (contrato-tabela-convenio, 7.4). Valores em reais. */
+export interface TotaisReceberConvenio {
+  emAberto: number;
+  vencido: number;
+  contasEmAberto: number;
+  recebidoNoPeriodo: number;
+  glosadoNoPeriodo: number;
+}
+
+export interface ReceberPorConvenio extends TotaisReceberConvenio {
+  convenioId: string;
+  convenioNome: string;
+  ativo: boolean;
+}
+
+export interface ResumoReceberConvenios {
+  de: string;
+  ate: string;
+  convenios: ReceberPorConvenio[];
+  totais: TotaisReceberConvenio;
+}
+
+/** POST /api/contas-receber/convenios/{convenioId}/baixa-lote (7.5). */
+export interface BaixaLoteConvenioRequest {
+  data: string;
+  formaPagamento: FormaPagamentoEnum;
+  valorTotal: number;
+  itens: { contaReceberId: string; valor: number; glosarDiferenca?: boolean }[];
+}
+
+export interface BaixaLoteConvenioResponse {
+  loteId: string;
+  convenioId: string;
+  data: string;
+  formaPagamento: FormaPagamentoEnum;
+  valorTotal: number;
+  valorGlosado: number;
+  contas: ContaReceber[];
+}
+
+export interface SalvarTabelaConvenioRequest {
+  tabelaVigenteDesde: string | null;
+  itens: ItemTabelaConvenio[];
+}
+
+/** GET /api/procedimentos/valor-sugerido: campos de valor nulos sem convênio ou fora da tabela. */
+export interface ValorSugeridoDTO {
+  convenioId: string | null;
+  convenioNome: string | null;
+  nomeProcedimento: NomeProcedimentoEnum;
+  valorCentavos: number | null;
+  codigoTuss: string | null;
+  tabelaVigenteDesde: string | null;
 }
 
 export interface Dentista {
@@ -643,6 +716,8 @@ export interface Procedimento {
   regiao?: RegiaoEnum;
   status?: StatusProcedimentoEnum;
   dataRealizacao?: string;
+  /** Convênio do procedimento (vazio é particular). Paciente CONVENIO recebe o do paciente. */
+  convenioId?: string | null;
   valor?: number;
   tipoPagamento?: TipoPagamentoProcedimentoEnum;
   numeroParcelas?: number;

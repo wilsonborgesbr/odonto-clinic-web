@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { CurrencyInput, Input, Select, Textarea } from '../../components/ui/Field';
+import { useValorConvenio } from '../../hooks/useValorConvenio';
 import { usePaciente } from '../../services/pacienteService';
 import { ApiError } from '../../lib/api';
 import { nomeProcOptions, statusOptions } from '../../lib/procedimentoLabels';
@@ -41,8 +42,17 @@ export const ProcedimentoQuickLaunch = ({
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const pacienteQ = usePaciente(pacienteId);
-  // Mesma regra do formulário completo: conveniado paga via convênio, sem valor/pagamento aqui.
+  // Mesma regra do formulário completo: conveniado paga pelo convênio, com o valor da tabela e sem pagamento aqui.
+  // Paciente misto lança como particular; a escolha do convênio fica no formulário completo.
   const isConveniado = pacienteQ.data?.tipoPaciente === 'CONVENIO';
+  const convenio = useValorConvenio({
+    paciente: isConveniado ? pacienteQ.data : undefined,
+    initial: null,
+    pacienteId,
+    nomeProcedimento,
+    valor,
+    setValor,
+  });
 
   const buildDraft = (): Procedimento => ({
     pacienteId,
@@ -54,7 +64,7 @@ export const ProcedimentoQuickLaunch = ({
     sessaoAtual: 1,
     observacoesTecnicas: observacoesTecnicas || undefined,
     ...(isConveniado
-      ? { valor: 0, tipoPagamento: undefined, dataPrimeiroPagamento: undefined }
+      ? { valor, tipoPagamento: undefined, dataPrimeiroPagamento: undefined }
       : {
           valor: valor ?? 0,
           tipoPagamento: 'A_VISTA',
@@ -110,9 +120,12 @@ export const ProcedimentoQuickLaunch = ({
       />
 
       {isConveniado ? (
-        <div className="text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
-          Paciente de convênio: a cobrança é feita pelo convênio.
-        </div>
+        <>
+          <CurrencyInput label="Valor" value={valor} onChange={setValor} hint={convenio.aviso ?? undefined} />
+          <div className="text-xs text-bokka-ink-3 bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
+            Procedimento de convênio: o pagamento é feito pelo convênio, sem conta a receber para o paciente.
+          </div>
+        </>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <CurrencyInput label="Valor à vista" value={valor} onChange={setValor} />

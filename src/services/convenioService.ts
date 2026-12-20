@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Convenio } from '../types';
+import type { Convenio, SalvarTabelaConvenioRequest } from '../types';
 import { cadastroKeys } from './cadastroService';
+import { procedimentoKeys } from './procedimentoService';
 
 export const convenioService = {
   listar: async () => (await api.get<Convenio[]>('/api/convenios')).data,
@@ -14,6 +15,9 @@ export const convenioService = {
   },
   reativar: async (id: string) =>
     (await api.patch<Convenio>(`/api/convenios/${id}/reativar`)).data,
+  /** Substitui a tabela inteira (lista vazia apaga). */
+  salvarTabela: async (id: string, req: SalvarTabelaConvenioRequest) =>
+    (await api.put<Convenio>(`/api/convenios/${id}/tabela-valores`, req)).data,
 };
 
 export const convenioKeys = {
@@ -22,8 +26,8 @@ export const convenioKeys = {
   detail: (id: string) => [...convenioKeys.all, 'detail', id] as const,
 };
 
-export const useConvenios = () =>
-  useQuery({ queryKey: convenioKeys.lists(), queryFn: convenioService.listar });
+export const useConvenios = (enabled = true) =>
+  useQuery({ queryKey: convenioKeys.lists(), queryFn: convenioService.listar, enabled });
 
 export const useConvenio = (id: string | undefined) =>
   useQuery({
@@ -51,6 +55,18 @@ export const useAtualizarConvenio = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: convenioKeys.all });
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
+    },
+  });
+};
+
+export const useSalvarTabelaConvenio = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, req }: { id: string; req: SalvarTabelaConvenioRequest }) => convenioService.salvarTabela(id, req),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: convenioKeys.all });
+      // Valor sugerido e procedimentos leem a tabela
+      qc.invalidateQueries({ queryKey: procedimentoKeys.all });
     },
   });
 };

@@ -35,7 +35,16 @@ import {
   useAtualizarConvenio,
   useInativarConvenio,
   useReativarConvenio,
+  useSalvarTabelaConvenio,
 } from '../../services/convenioService';
+import { TabelaValoresConvenio } from '../../components/convenios/TabelaValoresConvenio';
+import {
+  camposParaItens,
+  errosPorProcedimento,
+  mesmaTabela,
+  tabelaParaCampos,
+  type CamposTabela,
+} from '../../lib/tabelaConvenio';
 import { ApiError } from '../../lib/api';
 import { applyApiError } from '../../lib/formErrors';
 import {
@@ -135,7 +144,7 @@ const procedureGroups: ProcedureGroup[] = [
 const ITEMS_PER_PAGE = 10;
 
 // Campos do formulário que exibem erro do backend (as demais chaves vão para o aviso geral)
-const CAMPOS_API = ['nome', 'cnpj', 'registroANS', 'nomeContato', 'telefone', 'email', 'website', 'endereco.cep'] as const;
+const CAMPOS_API = ['nome', 'cnpj', 'registroANS', 'nomeContato', 'telefone', 'email', 'website', 'endereco.cep', 'prazoRecebimentoDias'] as const;
 
 const emptyConvenio: Convenio = {
   nome: '',
@@ -157,6 +166,7 @@ const emptyConvenio: Convenio = {
   tabelaDePrecos: '',
   percentualCobertura: 0,
   carenciaDias: 0,
+  prazoRecebimentoDias: 30,
   dataInicioContrato: '',
   dataFimContrato: '',
   limiteConsultasMes: 0,
@@ -269,14 +279,26 @@ const CoberturasPicker = ({
 
 const ConvenioForm = ({
   initial,
+  origensTabela,
   onSubmit,
+  onConcluido,
   onCancel,
 }: {
   initial: Convenio | null;
-  onSubmit: (values: Convenio) => Promise<void>;
+  /** Outros convênios ativos com tabela, para copiar valores. */
+  origensTabela: Convenio[];
+  /** Cria (sem id) ou atualiza o convênio e devolve o gravado. */
+  onSubmit: (values: Convenio, id: string | undefined) => Promise<Convenio>;
+  onConcluido: (criado: boolean) => void;
   onCancel: () => void;
 }) => {
   const [values, setValues] = useState<Convenio>(() => initial ?? emptyConvenio);
+  const [campos, setCampos] = useState<CamposTabela>(() => tabelaParaCampos(initial?.tabelaValores));
+  const [vigencia, setVigencia] = useState(initial?.tabelaVigenteDesde ?? '');
+  const [errosTabela, setErrosTabela] = useState<Record<string, string>>({});
+  // Convênio novo já gravado quando só a tabela falhou: o próximo envio atualiza em vez de criar de novo.
+  const [idGravado, setIdGravado] = useState(initial?.id);
+  const salvarTabelaM = useSalvarTabelaConvenio();
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -300,12 +322,45 @@ const ConvenioForm = ({
       email: validateEmail(values.email),
       'endereco.cep': validateCep(values.endereco?.cep),
     });
+    const prazo = values.prazoRecebimentoDias;
+    if (prazo != null && (!Number.isInteger(prazo) || prazo < 0 || prazo > 365)) {
+      errosCliente.prazoRecebimentoDias = 'O prazo de recebimento deve ser de 0 a 365 dias.';
+    }
+    const { itens, erros: errosItens } = camposParaItens(campos);
     setErrors(errosCliente);
+    setErrosTabela(errosItens);
     if (Object.keys(errosCliente).length) return;
+    if (Object.keys(errosItens).length) {
+      setGlobalError('Confira os valores destacados na tabela de valores.');
+      return;
+    }
 
     setSubmitting(true);
+    let gravado: Convenio | null = null;
     try {
-      await onSubmit(omitirVazios(values));
+      // A tabela muda só pela rota própria (contrato-tabela-convenio, seção 2)
+      const { tabelaValores: _t, tabelaVigenteDesde: _v, ...dados } = values;
+      gravado = await onSubmit(omitirVazios(dados), idGravado);
+      setIdGravado(gravado.id);
+      const vigenciaEnviada = vigencia || null;
+      const mudouTabela =
+        !mesmaTabela(itens, gravado.tabelaValores ?? []) || vigenciaEnviada !== (gravado.tabelaVigenteDesde ?? null);
+      if (mudouTabela && gravado.id) {
+        try {
+          await salvarTabelaM.mutateAsync({ id: gravado.id, req: { tabelaVigenteDesde: vigenciaEnviada, itens } });
+        } catch (err) {
+          const fe = err instanceof ApiError ? err.fieldErrors() : {};
+          const { porProcedimento, outros } = errosPorProcedimento(fe, itens);
+          setErrosTabela({ ...porProcedimento, ...(fe.tabelaVigenteDesde ? { tabelaVigenteDesde: fe.tabelaVigenteDesde } : {}) });
+          setGlobalError(
+            `Os dados do convênio foram salvos, mas a tabela de valores não. ${
+              outros[0] ?? (err instanceof ApiError && !Object.keys(fe).length ? err.friendlyMessage() : 'Confira os valores destacados.')
+            }`,
+          );
+          return;
+        }
+      }
+      onConcluido(!initial?.id);
     } catch (err) {
       applyApiError(err, {
         campos: CAMPOS_API,
@@ -485,8 +540,28 @@ const ConvenioForm = ({
             }
             error={errors.limiteConsultasMes}
           />
+          <Input
+            label="Prazo de recebimento (dias)"
+            type="number"
+            min={0}
+            max={365}
+            value={values.prazoRecebimentoDias ?? ''}
+            onChange={(e) => set('prazoRecebimentoDias', e.target.value === '' ? null : Number(e.target.value))}
+            hint="Dias entre o atendimento e o vencimento da conta do convênio."
+            error={errors.prazoRecebimentoDias}
+          />
         </div>
       </section>
+
+      <TabelaValoresConvenio
+        campos={campos}
+        onCampos={setCampos}
+        vigencia={vigencia}
+        onVigencia={setVigencia}
+        erros={errosTabela}
+        origens={origensTabela.filter((o) => o.id !== idGravado)}
+        desabilitado={submitting}
+      />
 
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">
@@ -546,7 +621,7 @@ export const ConveniosPage = () => {
   const inativarM = useInativarConvenio();
   const reativarM = useReativarConvenio();
 
-  const todos = conveniosQ.data ?? [];
+  const todos = useMemo(() => conveniosQ.data ?? [], [conveniosQ.data]);
 
   const filtrados = useMemo(() => {
     let list = [...todos];
@@ -576,24 +651,19 @@ export const ConveniosPage = () => {
     return { total: todos.length, ativos, inativos: todos.length - ativos };
   }, [todos]);
 
-  const handleSubmit = async (values: Convenio) => {
-    try {
-      if (formInitial?.id) {
-        await atualizarM.mutateAsync({
-          id: formInitial.id,
-          convenio: values,
-        });
-        bokkaToast.success('Convênio atualizado.');
-      } else {
-        await criarM.mutateAsync(values);
-        bokkaToast.success('Convênio cadastrado.');
-      }
-      setFormOpen(false);
-      setFormInitial(null);
-    } catch (err) {
-      throw err;
-    }
+  const handleSubmit = (values: Convenio, id: string | undefined) =>
+    id ? atualizarM.mutateAsync({ id, convenio: values }) : criarM.mutateAsync(values);
+
+  const aoConcluir = (criado: boolean) => {
+    bokkaToast.success(criado ? 'Convênio cadastrado.' : 'Convênio atualizado.');
+    setFormOpen(false);
+    setFormInitial(null);
   };
+
+  const origensTabela = useMemo(
+    () => todos.filter((c) => c.ativo && (c.tabelaValores ?? []).length > 0).sort((a, b) => compararNomes(a.nome, b.nome)),
+    [todos],
+  );
 
   const handleInativar = async () => {
     if (!confirmar) return;
@@ -662,6 +732,9 @@ export const ConveniosPage = () => {
       limiteConsultasMes: c.limiteConsultasMes ?? 0,
       coberturas: c.coberturas ?? [],
       observacoes: c.observacoes ?? '',
+      tabelaValores: c.tabelaValores ?? [],
+      tabelaVigenteDesde: c.tabelaVigenteDesde ?? null,
+      prazoRecebimentoDias: c.prazoRecebimentoDias ?? 30,
     });
     setFormOpen(true);
   };
@@ -910,7 +983,9 @@ export const ConveniosPage = () => {
             setFormOpen(false);
             setFormInitial(null);
           }}
+          origensTabela={origensTabela}
           onSubmit={handleSubmit}
+          onConcluido={aoConcluir}
         />
       </Modal>
 
