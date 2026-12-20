@@ -4,6 +4,7 @@ import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
 import type { Dentista, DentistaListagemDTO, PageResponse, SituacaoCadastro } from '../types';
 import { cadastroKeys } from './cadastroService';
+import { invalidarRelatorios } from './relatorioService';
 
 export interface ListarDentistasParams {
   pagina?: number;
@@ -75,12 +76,22 @@ export const useDentista = (id: string | undefined, options?: Pick<OpcoesConsult
     ...semDerrubar(options?.auxiliar),
   });
 
+const FONTES_DENTISTA = [
+  'produtividade-dentistas',
+  'comissoes',
+  'comissoes-configuracao',
+  'comissoes-diarias',
+  'dentistas-faturamento',
+] as const;
+
 export const useCriarDentista = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: dentistaService.criar,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: dentistaKeys.all });
+      // Nome e situação do dentista aparecem nos relatórios por dentista
+      void invalidarRelatorios(qc, FONTES_DENTISTA);
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
     },
   });
@@ -94,6 +105,8 @@ export const useAtualizarDentista = () => {
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
       qc.invalidateQueries({ queryKey: dentistaKeys.all });
+      // Nome e situação do dentista aparecem nos relatórios por dentista
+      void invalidarRelatorios(qc, FONTES_DENTISTA);
       qc.invalidateQueries({ queryKey: dentistaKeys.detail(vars.id) });
     },
   });
@@ -105,6 +118,8 @@ export const useInativarDentista = () => {
     mutationFn: dentistaService.inativar,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: dentistaKeys.all });
+      // Nome e situação do dentista aparecem nos relatórios por dentista
+      void invalidarRelatorios(qc, FONTES_DENTISTA);
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
     },
   });
@@ -116,6 +131,8 @@ export const useReativarDentista = () => {
     mutationFn: dentistaService.reativar,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: dentistaKeys.all });
+      // Nome e situação do dentista aparecem nos relatórios por dentista
+      void invalidarRelatorios(qc, FONTES_DENTISTA);
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
     },
   });

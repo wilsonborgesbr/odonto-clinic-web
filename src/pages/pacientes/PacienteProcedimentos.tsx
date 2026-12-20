@@ -35,6 +35,12 @@ import type { SelecaoDentes } from '../../components/odontograma/SeletorDenteFac
 import { MarcarNoOdontogramaConteudo } from '../../components/odontograma/MarcarNoOdontogramaModal';
 import { denteValido, dentesDoTexto, mapaDentes, separarDentes } from '../../lib/dentes';
 import { useMarcarDenteAposSalvar } from '../../hooks/useMarcarDenteAposSalvar';
+import { useOpcoesDentista } from '../../hooks/useOpcoesDentista';
+import { CampoDentista } from '../../components/CampoDentista';
+import { CampoComissaoProcedimento } from '../../components/comissoes/CampoComissaoProcedimento';
+import { lerPercentual, percentualManual, textoDoErro } from '../../lib/relatorioComissoes';
+import { usePlanoRelatorios } from '../../services/assinaturaService';
+import { useComissaoProcedimento, useSalvarPercentualProcedimento } from '../../services/comissaoService';
 import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
 import { usePodeEmitirNotaFiscal } from '../../hooks/usePodeEmitirNotaFiscal';
 import { contaElegivelNota } from '../../lib/notaFiscalAsaas';
@@ -264,7 +270,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                   <tr key={item.id} className="hover:bg-bokka-surface-3/50 transition-colors">
                     <td className="px-5 py-2.5">
                       <span className="font-semibold text-bokka-ink text-sm">
-                        {item.nomeProcedimento ? nomeProcLabel[item.nomeProcedimento] : '—'}
+                        {item.nomeProcedimento ? nomeProcLabel[item.nomeProcedimento] : 'Procedimento não informado'}
                       </span>
                       {(item.regiao || item.dente) && (
                         <p className="text-[11px] text-bokka-ink-3 mt-0.5">
@@ -335,7 +341,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                     <td className="px-3 py-2.5 text-center tabular-nums text-bokka-ink-2">
                       {item.numeroDeSessoes
                         ? `${item.sessaoAtual ?? 1}/${item.numeroDeSessoes}`
-                        : '—'}
+                        : 'Não informado'}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <div className="inline-flex items-center gap-0.5">
@@ -475,7 +481,18 @@ export const ProcedimentoFormInline = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
 
-  const { hasPermissao } = useAuth();
+  const { hasPermissao, user } = useAuth();
+  const dentistas = useOpcoesDentista(initial?.dentistaId);
+  const dentistaInicial = initial?.dentistaId ?? '';
+  const trocouDentista = (values.dentistaId ?? '') !== dentistaInicial;
+  // Comissão do procedimento: só o financeiro do plano com relatórios avançados vê; proprietário e sócio editam
+  const plano = usePlanoRelatorios();
+  const comComissao =
+    hasPermissao('AUDITORIA_FINANCEIRA') && plano.conhecido && !plano.foraDoPlano && !!initial?.id && !!dentistaInicial;
+  const comissaoQ = useComissaoProcedimento(initial?.id, comComissao);
+  const salvarComissao = useSalvarPercentualProcedimento();
+  const podeEditarComissao = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
+  const [textoComissao, setTextoComissao] = useState<string | null>(null);
   // Vincular ao odontograma exige esta permissão além da de procedimentos; sem ela o dente e as faces
   // continuam valendo no procedimento, mas nada é marcado no odontograma.
   const canOdontograma = hasPermissao('ODONTOGRAMA');
@@ -532,13 +549,44 @@ export const ProcedimentoFormInline = ({
       setErrors({ dente: 'Informe o número de um dente válido (ex.: 36).' });
       return;
     }
+    // Percentual digitado no campo de comissão (só quando o dentista não mudou: trocar o dentista refaz o retrato)
+    const comissaoLida = textoComissao == null ? null : lerPercentual(textoComissao);
+    if (comissaoLida?.erro) {
+      setErrors({ percentualComissaoAplicado: comissaoLida.erro });
+      return;
+    }
+    const mudarComissao =
+      !!initial?.id &&
+      !trocouDentista &&
+      !!comissaoLida &&
+      !!comissaoQ.data &&
+      comissaoLida.valor !== percentualManual(comissaoQ.data);
     setSubmitting(true);
     setErrors({});
     setGlobalError(null);
+    if (mudarComissao && initial?.id && comissaoLida) {
+      try {
+        await salvarComissao.mutateAsync({ id: initial.id, percentual: comissaoLida.valor });
+      } catch (err) {
+        setErrors({ percentualComissaoAplicado: textoDoErro(err, 'Não foi possível salvar a comissão.') });
+        setSubmitting(false);
+        return;
+      }
+    }
     try {
       // Se o paciente é conveniado, não persistimos valor/pagamento
+      // Dentista: na edição sempre vai (vazio desvincula); na criação só escolhido; sem a lista, o vínculo não muda
+      const { dentistaId, ...semDentista } = values;
+      const dentista = !dentistas.disponivel
+        ? {}
+        : initial?.id
+          ? { dentistaId: dentistaId ?? '' }
+          : dentistaId
+            ? { dentistaId }
+            : {};
       const payload: Procedimento = {
-        ...values,
+        ...semDentista,
+        ...dentista,
         dente: unicoDente ?? '',
         faces: facesDoDente,
         pacienteId,
@@ -602,6 +650,32 @@ export const ProcedimentoFormInline = ({
             options={regiaoOptions}
             error={errors.regiao}
           />
+          {dentistas.disponivel && (
+            <CampoDentista
+              valor={values.dentistaId}
+              onChange={(id) => set('dentistaId', id)}
+              dentistas={dentistas}
+              hint={
+                trocouDentista && initial?.id && comComissao
+                  ? 'Ao salvar, a comissão passa a usar as regras do novo dentista.'
+                  : hasPermissao('AUDITORIA_FINANCEIRA')
+                    ? 'Usado nas comissões e no faturamento por dentista.'
+                    : 'Dentista responsável pelo procedimento.'
+              }
+              error={errors.dentistaId}
+              containerClassName={comComissao && !trocouDentista ? '' : 'sm:col-span-2'}
+            />
+          )}
+          {comComissao && !trocouDentista && (
+            <CampoComissaoProcedimento
+              dados={comissaoQ.data}
+              carregando={comissaoQ.isLoading}
+              podeEditar={podeEditarComissao}
+              texto={textoComissao}
+              onTexto={setTextoComissao}
+              error={errors.percentualComissaoAplicado}
+            />
+          )}
         </div>
       </section>
 

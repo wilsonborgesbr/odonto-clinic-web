@@ -1,0 +1,191 @@
+import { useRef, useState } from 'react';
+import { ApiError } from '../../lib/api';
+import {
+  EXPLICACAO_MODELO,
+  MENSAGEM_PERCENTUAL,
+  MENSAGEM_VALOR_DIARIA,
+  NOME_MODELO,
+  ORDEM_MODELOS,
+  lerPercentual,
+  percentualParaCampo,
+  resumoRemuneracao,
+  textoDoErro,
+  valorDiariaValido,
+} from '../../lib/relatorioComissoes';
+import { useSalvarRemuneracao } from '../../services/comissaoService';
+import type { DentistaComissaoDTO, ModeloRemuneracao } from '../../types';
+import { GrupoOpcoes } from '../relatorios/FiltrosRelatorio';
+import { NotaRelatorio } from '../relatorios/NotaRelatorio';
+import { Button } from '../ui/Button';
+import { CurrencyInput, Input } from '../ui/Field';
+import { Modal } from '../ui/Modal';
+import { bokkaToast } from '../ui/Toast';
+import { BlocoRegrasComissao } from './BlocoRegrasComissao';
+import { AlertaAcao } from './PartesComissao';
+import { useRegrasEditaveis } from './useRegrasEditaveis';
+
+interface RemuneracaoModalProps {
+  /** null fecha o modal. */
+  dentista: DentistaComissaoDTO | null;
+  onClose: () => void;
+}
+
+type Erros = Partial<Record<'modeloRemuneracao' | 'percentualComissaoPadrao' | 'valorDiaria', string>>;
+
+/** Escolha do modelo de repasse de um dentista, com só os campos do modelo escolhido (seção 25). */
+export const RemuneracaoModal = ({ dentista, onClose }: RemuneracaoModalProps) => {
+  const [modelo, setModelo] = useState<ModeloRemuneracao>(dentista?.modeloRemuneracao ?? 'NENHUM');
+  const [percentual, setPercentual] = useState(() => percentualParaCampo(dentista?.percentualComissaoPadrao));
+  const [diaria, setDiaria] = useState<number | undefined>(dentista?.valorDiaria ?? undefined);
+  const [erros, setErros] = useState<Erros>({});
+  const [erroGeral, setErroGeral] = useState<string | null>(null);
+  const salvar = useSalvarRemuneracao();
+  const regras = useRegrasEditaveis(dentista?.regras);
+  const enviando = useRef(false);
+  const pendente = salvar.isPending || regras.pendente;
+
+  const usaPercentual = modelo === 'PERCENTUAL' || modelo === 'MISTO';
+  const usaDiaria = modelo === 'DIARIA' || modelo === 'MISTO';
+
+  const confirmar = async () => {
+    if (!dentista || enviando.current) return;
+    const lido = lerPercentual(percentual);
+    const novos: Erros = {};
+    if (usaPercentual && lido.erro) novos.percentualComissaoPadrao = lido.erro;
+    if (modelo === 'PERCENTUAL' && !lido.erro && lido.valor == null) novos.percentualComissaoPadrao = MENSAGEM_PERCENTUAL;
+    if (usaDiaria && !valorDiariaValido(diaria)) novos.valorDiaria = MENSAGEM_VALOR_DIARIA;
+    const novasRegras = regras.validar();
+    setErros(novos);
+    setErroGeral(null);
+    if (Object.keys(novos).length || !novasRegras) return;
+
+    enviando.current = true;
+    try {
+      const r = await salvar.mutateAsync({
+        dentistaId: dentista.dentistaId,
+        corpo: {
+          modeloRemuneracao: modelo,
+          percentualComissaoPadrao: usaPercentual ? lido.valor : null,
+          valorDiaria: usaDiaria ? (diaria ?? null) : null,
+        },
+      });
+      // As regras vão num PUT próprio (seção 31), só quando mudaram
+      const gravadas = await regras.gravar(dentista.dentistaId, novasRegras);
+      if ('falha' in gravadas) {
+        setErroGeral(gravadas.falha);
+        return;
+      }
+      bokkaToast.success(
+        `Comissões de ${r.nome}: ${resumoRemuneracao(r.modeloRemuneracao, r.percentualComissaoPadrao, r.valorDiaria, false, gravadas.regras)}.`,
+      );
+      onClose();
+    } catch (e) {
+      const campos = e instanceof ApiError ? e.fieldErrors() : {};
+      if (Object.keys(campos).length) setErros(campos);
+      else setErroGeral(textoDoErro(e, 'Não foi possível salvar as comissões do dentista.'));
+    } finally {
+      enviando.current = false;
+    }
+  };
+
+  return (
+    <Modal
+      open={!!dentista}
+      onClose={() => {
+        if (!pendente) onClose();
+      }}
+      size="lg"
+      title={dentista ? `Comissões de ${dentista.nome}` : 'Comissões'}
+      subtitle="Vale para o que ainda não foi fechado."
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={pendente}>
+            Cancelar
+          </Button>
+          <Button type="submit" form="form-remuneracao" loading={pendente}>
+            Salvar
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="form-remuneracao"
+        className="space-y-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void confirmar();
+        }}
+      >
+        {erroGeral && <AlertaAcao>{erroGeral}</AlertaAcao>}
+        {erros.modeloRemuneracao && <AlertaAcao>{erros.modeloRemuneracao}</AlertaAcao>}
+        <div className="space-y-2">
+          <GrupoOpcoes
+            legenda="Modelo de comissão"
+            opcoes={ORDEM_MODELOS.map((m) => ({ valor: m, rotulo: NOME_MODELO[m] }))}
+            valor={modelo}
+            onValor={(m) => {
+              setModelo(m);
+              setErros({});
+            }}
+            desabilitado={pendente}
+          />
+          <p className="text-xs text-bokka-ink-3">Valor fixo em reais por procedimento: em breve.</p>
+        </div>
+        <p className="text-sm text-bokka-ink-2">{EXPLICACAO_MODELO[modelo]}</p>
+
+        {(usaDiaria || usaPercentual) && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {usaDiaria && (
+              <CurrencyInput
+                label="Valor da diária"
+                required
+                value={diaria}
+                onChange={(v) => {
+                  setDiaria(v);
+                  setErros((x) => ({ ...x, valorDiaria: undefined }));
+                }}
+                hint="A meia diária é a metade deste valor."
+                error={erros.valorDiaria}
+              />
+            )}
+            {usaPercentual && (
+              <Input
+                label={modelo === 'MISTO' ? 'Percentual sobre os procedimentos (%)' : 'Percentual padrão (%)'}
+                required={modelo === 'PERCENTUAL'}
+                inputMode="decimal"
+                placeholder={modelo === 'MISTO' ? 'Sem percentual' : undefined}
+                value={percentual}
+                onChange={(e) => {
+                  setPercentual(e.target.value);
+                  setErros((x) => ({ ...x, percentualComissaoPadrao: undefined }));
+                }}
+                hint={modelo === 'MISTO' ? 'Deixe vazio se a diária já cobre os procedimentos.' : undefined}
+                error={erros.percentualComissaoPadrao}
+              />
+            )}
+          </div>
+        )}
+
+        {(usaPercentual || regras.linhas.length > 0) && (
+          <BlocoRegrasComissao
+            aberto={regras.aberto}
+            onAberto={regras.setAberto}
+            linhas={regras.linhas}
+            onLinhas={regras.setLinhas}
+            modelo={modelo}
+            erros={regras.erros}
+            desabilitado={pendente}
+          />
+        )}
+
+        {modelo === 'NENHUM' && dentista?.modeloRemuneracao !== 'NENHUM' && (
+          <NotaRelatorio>
+            O percentual e o valor da diária deste dentista serão apagados.
+            {regras.linhas.length > 0 ? ' As regras ficam guardadas, sem gerar comissão.' : ''}
+          </NotaRelatorio>
+        )}
+      </form>
+    </Modal>
+  );
+};

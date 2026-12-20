@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { odontogramaKeys } from './odontogramaService';
 import { contaReceberKeys } from './financeiroService';
+import { invalidarRelatorios, invalidarRelatoriosFinanceiros } from './relatorioService';
 import { asaasFinanceiroKeys } from './asaasFinanceiroService';
 import type {
   ContaReceber,
@@ -41,6 +42,14 @@ export const useProcedimentosPorPaciente = (pacienteId: string | undefined) =>
     enabled: !!pacienteId,
   });
 
+/** Relatórios que dependem do procedimento (o tipo, o status, o valor e o dentista). */
+const FONTES_PROCEDIMENTO = [
+  'procedimentos',
+  'comissoes',
+  'comissoes-procedimento',
+  'dentistas-faturamento',
+] as const;
+
 export const useCriarProcedimento = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -52,6 +61,7 @@ export const useCriarProcedimento = () => {
       // Com valor e data, o backend já gera as contas a receber: a ficha troca "Lançar no Financeiro" por "Cobrar"
       void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
+      void invalidarRelatoriosFinanceiros(qc);
     },
   });
 };
@@ -61,7 +71,13 @@ export const useAtualizarProcedimento = () => {
   return useMutation({
     mutationFn: ({ id, procedimento }: { id: string; procedimento: Procedimento }) =>
       procedimentoService.atualizar(id, procedimento),
-    onSuccess: () => qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+    // Trocar o dentista leva a troca para as contas a receber do procedimento (e para a comissão)
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+        qc.invalidateQueries({ queryKey: contaReceberKeys.all }),
+        invalidarRelatorios(qc, FONTES_PROCEDIMENTO),
+      ]),
   });
 };
 
@@ -73,6 +89,7 @@ export const useVincularOdontograma = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: procedimentoKeys.all });
       qc.invalidateQueries({ queryKey: odontogramaKeys.all });
+      void invalidarRelatorios(qc, ['procedimentos']);
     },
   });
 };
@@ -81,7 +98,12 @@ export const useExcluirProcedimento = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: procedimentoService.excluir,
-    onSuccess: () => qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+    // Excluir procedimento já fechado em comissão gera ajuste
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+        invalidarRelatorios(qc, FONTES_PROCEDIMENTO),
+      ]),
   });
 };
 
@@ -93,6 +115,7 @@ export const useGerarContasReceberDoProcedimento = () => {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: contaReceberKeys.all });
       void qc.invalidateQueries({ queryKey: asaasFinanceiroKeys.pacientes() });
+      void invalidarRelatoriosFinanceiros(qc);
       // Sem data no procedimento, ela passa a ser a informada
       void qc.invalidateQueries({ queryKey: procedimentoKeys.all });
     },
