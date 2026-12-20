@@ -44,8 +44,8 @@ export const SeletorClinicaModal = ({
     <Modal
       open={open}
       onClose={ocupado ? () => undefined : onClose}
-      title="Escolha a clínica"
-      subtitle="Seu e-mail está ligado a mais de uma clínica. Selecione onde quer entrar."
+      title="Selecionar clínica"
+      subtitle="Este e-mail está vinculado a mais de uma clínica. Selecione a unidade desejada."
       size="sm"
       footer={
         <Button type="button" variant="ghost" onClick={onClose} disabled={ocupado}>

@@ -16,7 +16,6 @@ import { useFinancialVisibility } from '../../context/FinancialVisibilityContext
 import { useFiltrosRelatorio } from '../../hooks/useFiltrosRelatorio';
 import { NOMES_FORMATO } from '../../lib/exportacao';
 import {
-  NOME_BASE,
   SEM_DENTISTA,
   faturamentoDentistasVazio,
   faturamentoSemDentistaVazio,
@@ -185,19 +184,18 @@ export const FaturamentoDentistasPage = () => {
           />
 
           <NotaRelatorio>
-            <strong className="font-semibold text-bokka-ink">A receita é o dinheiro recebido no período</strong>, pelo
-            dentista vinculado à conta a receber, e o total bate com o faturamento da clínica. Os procedimentos
-            concluídos contam pela data de realização, pelo dentista do procedimento. A comissão segue a base da clínica
-            {dados ? ` (${NOME_BASE[dados.base].toLowerCase()})` : ''}; as diárias de atendimento contam pela data da diária. A
-            margem é a receita líquida menos a remuneração total (comissão mais diárias).
+            <strong className="font-semibold text-bokka-ink">Receita</strong>: valor recebido no período, pelo dentista da
+            conta a receber. <strong className="font-semibold text-bokka-ink">Produção</strong>: procedimentos concluídos,
+            pela data de realização. <strong className="font-semibold text-bokka-ink">Margem</strong>: receita líquida menos
+            comissões e diárias.
           </NotaRelatorio>
 
           <EstadoRelatorio
             consulta={consulta}
             filtrosInvalidos={!filtros.valido}
             vazio={vazio}
-            tituloVazio="Nenhum recebimento nem procedimento concluído neste período"
-            textoVazio="Os recebimentos e os procedimentos concluídos aparecem aqui, por dentista. Escolha outro período."
+            tituloVazio="Nenhum recebimento ou procedimento concluído no período"
+            textoVazio="Selecione outro período."
           >
             {dados && (
               <>
@@ -205,7 +203,7 @@ export const FaturamentoDentistasPage = () => {
                   <IndicadorRelatorio
                     rotulo="Receita líquida"
                     valor={moeda(dados.totais.receitaLiquida, mascarado)}
-                    apoio={`${inteiro(dados.totais.pacientesPagantes)} ${dados.totais.pacientesPagantes === 1 ? 'paciente pagou' : 'pacientes pagaram'}.`}
+                    apoio={`${inteiro(dados.totais.pacientesPagantes)} ${dados.totais.pacientesPagantes === 1 ? 'paciente pagante' : 'pacientes pagantes'}.`}
                   />
                   <IndicadorRelatorio
                     rotulo="Valor produzido"
@@ -229,8 +227,7 @@ export const FaturamentoDentistasPage = () => {
                   <NotaRelatorio>
                     {moeda(dados.semDentista.receitaLiquida, mascarado)} da receita
                     {dados.semDentista.participacao != null && !mascarado ? ` (${percentual(dados.semDentista.participacao)})` : ''} vem
-                    de contas sem dentista vinculado. Os registros antigos não recebem dentista automaticamente: informe o
-                    dentista na conta a receber ou no procedimento, se for o caso.
+                    de contas sem dentista vinculado. Para atribuir, informe o dentista na conta a receber ou no procedimento.
                   </NotaRelatorio>
                 )}
 

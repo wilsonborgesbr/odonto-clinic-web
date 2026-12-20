@@ -104,7 +104,7 @@ export const validarPeriodo = (
 ): string | null => {
   if (!de || !ate) return faltando;
   if (!dataIsoValida(de) || !dataIsoValida(ate)) return 'Data inválida. Use o formato AAAA-MM-DD.';
-  if (ate < de) return 'A data final não pode ser antes da inicial.';
+  if (ate < de) return 'A data final não pode ser anterior à inicial.';
   const p = { de, ate };
   if (granularidade === 'DIA' && diasNoPeriodo(p) > LIMITE_DIAS) {
     return 'O período diário vai até 731 dias. Use um período menor ou a visão mensal.';

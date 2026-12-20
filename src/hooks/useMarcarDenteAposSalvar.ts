@@ -32,7 +32,7 @@ export const useMarcarDenteAposSalvar = () => {
         });
         bokkaToast.success(r.odontogramaCriado ? 'Odontograma criado e dente marcado.' : 'Dente marcado no odontograma.');
       } catch {
-        bokkaToast.warning('Procedimento salvo, mas não deu para marcar no odontograma. Use "Marcar no odontograma" na lista.');
+        bokkaToast.warning('Procedimento salvo, mas não foi possível atualizar o odontograma. Utilize a opção Marcar no odontograma na listagem.');
       }
     },
     [mutateAsync],

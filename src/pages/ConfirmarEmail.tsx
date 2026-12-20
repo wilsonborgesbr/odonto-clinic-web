@@ -32,7 +32,7 @@ export const ConfirmarEmail = () => {
           icone={Loader2}
           chipClassName="[&>svg]:animate-spin motion-reduce:[&>svg]:animate-none"
         >
-          Só um instante...
+          Validando confirmação de e-mail...
         </PainelEstado>
       </AuthShell>
     );
@@ -42,7 +42,7 @@ export const ConfirmarEmail = () => {
     const jaConfirmado = confirmarQ.data.jaConfirmado === true;
     return (
       <AuthShell
-        title={jaConfirmado ? 'E-mail já confirmado' : 'E-mail confirmado!'}
+        title={jaConfirmado ? 'E-mail já confirmado' : 'E-mail confirmado'}
         focusKey={jaConfirmado ? 'ja-confirmado' : 'confirmado'}
       >
         <PainelEstado
@@ -53,8 +53,8 @@ export const ConfirmarEmail = () => {
           acoes={irParaPainel}
         >
           {jaConfirmado
-            ? 'Este e-mail já tinha sido confirmado. Está tudo certo.'
-            : 'Obrigado! Sua conta está verificada e a recuperação de senha por e-mail está ativa.'}
+            ? 'Este e-mail já foi confirmado anteriormente.'
+            : 'E-mail verificado. A recuperação de senha por e-mail está ativa.'}
         </PainelEstado>
       </AuthShell>
     );

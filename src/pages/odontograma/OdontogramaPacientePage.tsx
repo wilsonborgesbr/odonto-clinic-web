@@ -214,7 +214,7 @@ export const OdontogramaPacientePage = () => {
       } as Odontograma);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o odontograma. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o odontograma. Tente novamente.',
       );
       return undefined;
     }
@@ -224,7 +224,7 @@ export const OdontogramaPacientePage = () => {
     const salvo = await salvarAvaliacao();
     if (!salvo) return;
     bokkaToast.success(
-      canProcedimentos ? 'Odontograma salvo. Agora você pode lançar procedimentos.' : 'Odontograma salvo.',
+      canProcedimentos ? 'Odontograma registrado. Já é possível lançar procedimentos.' : 'Odontograma salvo.',
     );
     setEditing(false);
     setDentes(new Map());
@@ -250,7 +250,7 @@ export const OdontogramaPacientePage = () => {
     const condicaoAtual = dentes.get(selectedTooth)?.condicao;
     const salvo = await salvarAvaliacao();
     if (!salvo) return;
-    bokkaToast.success('Odontograma salvo. Agora você pode lançar o procedimento.');
+    bokkaToast.success('Odontograma registrado. Já é possível lançar o procedimento.');
     const dente = selectedTooth;
     setEditing(false);
     setDentes(new Map());
@@ -544,8 +544,8 @@ export const OdontogramaPacientePage = () => {
               <EmptyState
                 compact
                 icon={<Grid3X3 className="w-5 h-5" strokeWidth={1.75} />}
-                title="Nenhum odontograma"
-                description="Comece uma nova avaliação para registrar."
+                title="Nenhuma avaliação registrada"
+                description="Inicie uma nova avaliação para registrar o odontograma."
               />
             ) : (
               <ul className="divide-y divide-bokka-border">

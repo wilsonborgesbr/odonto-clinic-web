@@ -278,7 +278,7 @@ export const DentistasPage = () => {
             title={filter === 'inativos' && !search.trim() ? 'Nenhum dentista inativo' : 'Nenhum dentista encontrado'}
             description={
               search.trim()
-                ? 'Nenhum resultado para essa busca.'
+                ? 'Nenhum resultado para os critérios informados.'
                 : filter === 'inativos'
                   ? 'Dentistas inativados aparecem aqui e podem ser reativados quando necessário.'
                   : 'Cadastre o primeiro dentista da sua clínica.'
@@ -431,7 +431,7 @@ export const DentistasPage = () => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         title="Inativar dentista"
-        message={`Tem certeza que deseja inativar ${confirmar?.nome}? Se houver um usuário vinculado a este cadastro, a pessoa perde o acesso ao sistema e o Google Agenda dela é desconectado. Ao reativar, o acesso volta, mas o Google precisa ser conectado de novo.`}
+        message={`Tem certeza que deseja inativar ${confirmar?.nome}? Se houver um usuário vinculado a este cadastro, o usuário vinculado perde o acesso ao sistema e a integração com o Google Agenda é desconectada. Ao reativar, o acesso é restaurado e será necessário reconectar o Google Agenda.`}
         confirmLabel="Inativar"
         danger
         onConfirm={handleInativar}

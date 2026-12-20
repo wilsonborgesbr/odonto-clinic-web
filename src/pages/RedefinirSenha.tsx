@@ -132,8 +132,8 @@ export const RedefinirSenha = () => {
             </Button>
           }
         >
-          Pronto! Já pode entrar no Bokka com a nova senha. Enviamos um aviso de segurança para o seu
-          e-mail.
+          Senha redefinida. Acesse o sistema com a nova senha. Um aviso de segurança foi enviado ao e-mail
+          cadastrado.
         </PainelEstado>
       </AuthShell>
     );
@@ -265,18 +265,14 @@ export const RedefinirSenha = () => {
   return (
     <AuthShell
       title="Criar nova senha"
-      subtitle="Escolha uma senha que você não usa em outros lugares."
+      subtitle="Defina uma senha exclusiva para o Bokka."
       focusKey="formulario"
     >
-      {sessao && (
+      {sessao && (sessao.nomeUsuario || sessao.clinicaNome) && (
         <p className="text-center text-sm text-bokka-ink-2">
-          Olá, <span className="font-semibold text-bokka-ink">{sessao.nomeUsuario ?? 'tudo certo'}</span>
-          {sessao.clinicaNome && (
-            <>
-              {' · '}
-              {sessao.clinicaNome}
-            </>
-          )}
+          {sessao.nomeUsuario && <span className="font-semibold text-bokka-ink">{sessao.nomeUsuario}</span>}
+          {sessao.nomeUsuario && sessao.clinicaNome && ' · '}
+          {sessao.clinicaNome}
         </p>
       )}
 

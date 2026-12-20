@@ -266,7 +266,7 @@ export const Dashboard = () => {
           {canAgendamentos && (
             <KpiCard
               label="Consultas hoje"
-              value={loading ? '—' : agendamentosHoje.length}
+              value={agendamentosHoje.length}
               hint={agendamentosHoje.length ? 'Consultas do dia' : 'Nenhuma hoje'}
               icon={<CalendarDays className="w-5 h-5" strokeWidth={1.75} />}
               tone="primary"
@@ -276,7 +276,7 @@ export const Dashboard = () => {
           {canAgendamentos && (
             <HighlightKpi
               label="Confirmadas"
-              value={loading ? '—' : confirmadosHoje}
+              value={confirmadosHoje}
               hint={`de ${previstasHoje} ${previstasHoje === 1 ? 'agendada' : 'agendadas'}`}
               icon={<CalendarDays className="w-5 h-5" strokeWidth={2} />}
               loading={loading}
@@ -285,7 +285,7 @@ export const Dashboard = () => {
           {canFinanceiro && (
             <KpiCard
               label="Recebido no mês"
-              value={loading ? '—' : formatCurrency(receitaMes)}
+              value={formatCurrency(receitaMes)}
               icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
               tone="success"
               loading={loading}
@@ -295,7 +295,7 @@ export const Dashboard = () => {
           {canFinanceiro && (
             <KpiCard
               label="A receber"
-              value={loading ? '—' : formatCurrency(saldoPendente)}
+              value={formatCurrency(saldoPendente)}
               hint={saldoPendente > 0 ? 'Cobranças em aberto' : 'Sem pendências'}
               icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
               tone="warning"
@@ -347,7 +347,7 @@ export const Dashboard = () => {
                 Nenhum agendamento para hoje
               </h3>
               <p className="text-sm text-bokka-ink-3 mt-1.5 max-w-sm">
-                Sua agenda de hoje está livre. Escolha um dia no calendário para marcar uma consulta.
+                Nenhum agendamento registrado para hoje. Selecione uma data no calendário para agendar.
               </p>
               <Link
                 to="/agenda"
@@ -621,9 +621,9 @@ export const Dashboard = () => {
           <div className="w-16 h-16 rounded-2xl bg-bokka-surface-3 text-bokka-ink-3 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-7 h-7" strokeWidth={1.75} />
           </div>
-          <h2 className="text-lg font-bold text-bokka-ink">Nada para mostrar aqui</h2>
+          <h2 className="text-lg font-bold text-bokka-ink">Nenhum indicador disponível</h2>
           <p className="text-sm text-bokka-ink-3 mt-2 max-w-md mx-auto">
-            Use o menu para abrir as áreas do seu acesso.
+            Utilize o menu lateral para acessar os módulos habilitados para este perfil.
           </p>
         </div>
       )}
@@ -635,7 +635,7 @@ export const Dashboard = () => {
         title="Novo agendamento"
         subtitle={
           novoAgDate
-            ? `Reserve um horário para ${new Date(`${novoAgDate}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}`
+            ? `Novo agendamento para ${new Date(`${novoAgDate}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}.`
             : ''
         }
         size="lg"

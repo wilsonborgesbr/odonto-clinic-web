@@ -125,8 +125,8 @@ export const PendenciasPage = () => {
         <Card padded={false}>
           <EmptyState
             icon={<CheckCircle2 className="h-6 w-6" strokeWidth={1.75} />}
-            title="Tudo certo por aqui"
-            description="Nenhum cadastro com dados a corrigir."
+            title="Nenhuma pendência"
+            description="Todos os cadastros estão com os dados regulares."
           />
         </Card>
       )}

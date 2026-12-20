@@ -232,7 +232,7 @@ export const Usuarios = () => {
             Usuários e permissões
           </h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Crie o acesso da sua equipe e defina o que cada usuário pode fazer.
+            Gerencie os acessos e permissões da equipe.
           </p>
         </div>
         <Button
@@ -274,8 +274,8 @@ export const Usuarios = () => {
         ) : users.length === 0 ? (
           <EmptyState
             icon={<Shield className="w-6 h-6" strokeWidth={1.75} />}
-            title="Nenhum usuário cadastrado além de você"
-            description="Crie o acesso da sua equipe e defina o que cada um pode fazer."
+            title="Nenhum outro usuário cadastrado"
+            description="Cadastre usuários para conceder acesso aos módulos conforme o perfil."
           />
         ) : (
           <div className="divide-y divide-bokka-border">
@@ -458,8 +458,8 @@ export const Usuarios = () => {
         open={!!confirmarInativar}
         onClose={() => setConfirmarInativar(null)}
         onConfirm={handleInativar}
-        title="Inativar usuário?"
-        message={`${confirmarInativar?.name} não conseguirá mais entrar no sistema. Você pode reativar depois.`}
+        title="Inativar usuário"
+        message={`${confirmarInativar?.name} perderá o acesso ao sistema. O cadastro pode ser reativado posteriormente.`}
         confirmLabel="Inativar"
         danger
       />

@@ -111,7 +111,7 @@ export const EstoquePage = () => {
       bokkaToast.success('Item excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o item. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o item. Tente novamente.',
       );
     } finally {
       setConfirmar(null);

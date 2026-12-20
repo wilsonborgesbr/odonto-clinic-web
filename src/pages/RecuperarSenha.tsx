@@ -13,7 +13,7 @@ import { useRecuperarSenha } from '../services/authService';
 import type { ValidarCodigoRecuperacaoResponseDTO } from '../types';
 
 const ESPERA_REENVIO_S = 60;
-const MSG_LIMITE = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+const MSG_LIMITE = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
 const MSG_FALHA = 'Não foi possível enviar agora. Tente novamente em instantes.';
 
 const VoltarLogin = ({ codigo }: { codigo: string }) => (

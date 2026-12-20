@@ -362,7 +362,7 @@ export const NotificationsPanel = () => {
         <EmptyPanel
           icon={<BellOff className="w-6 h-6" strokeWidth={1.75} />}
           titulo="Notificações desativadas"
-          descricao="Você desligou todos os tipos de notificação em Configurações."
+          descricao="Todas as categorias de notificação estão desativadas em Configurações."
           actionLabel="Abrir configurações"
           onAction={() => {
             navigate('/configuracoes');
@@ -372,8 +372,8 @@ export const NotificationsPanel = () => {
       ) : notifs.length === 0 ? (
         <EmptyPanel
           icon={<Bell className="w-6 h-6" strokeWidth={1.75} />}
-          titulo="Nada por enquanto"
-          descricao="Assim que houver movimento, como pagamento, agendamento ou alerta de estoque, aparece aqui."
+          titulo="Nenhuma notificação"
+          descricao="Alertas de pagamentos, agendamentos e estoque serão exibidos neste painel."
         />
       ) : (
         <ul className="max-h-[420px] overflow-y-auto divide-y divide-bokka-border">

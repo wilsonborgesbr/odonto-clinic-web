@@ -131,7 +131,7 @@ export const PagamentoModal = ({ conta, onClose, onSubmit }: PagamentoModalProps
             onChange={(e) => setValor(e.target.value)}
             autoFocus
             error={erros.valor}
-            hint="Você pode receber o valor total ou parcelas. O status muda automaticamente."
+            hint="Informe o valor integral ou parcial; a situação é atualizada automaticamente."
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -143,7 +143,7 @@ export const PagamentoModal = ({ conta, onClose, onSubmit }: PagamentoModalProps
               options={OPCOES_FORMA_PAGAMENTO}
               placeholder="Selecione"
               error={erros.formaPagamento}
-              hint="Vem preenchida com a forma da conta. Altere se o pagamento foi feito de outra forma."
+              hint="Preenchida conforme o lançamento; altere se necessário."
             />
             <Input
               label="Data do recebimento"
@@ -153,7 +153,7 @@ export const PagamentoModal = ({ conta, onClose, onSubmit }: PagamentoModalProps
               value={data}
               onChange={(e) => setData(e.target.value)}
               error={erros.data}
-              hint="Dia em que o valor foi recebido. Não pode ser depois de hoje."
+              hint="Data do recebimento. Não pode ser posterior à data atual."
             />
           </div>
         </form>

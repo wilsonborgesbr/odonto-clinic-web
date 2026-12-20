@@ -75,7 +75,7 @@ export const EmailNaoConfirmadoBanner = () => {
             )}
             {reenviarM.isError && (
               <span className="font-semibold text-bokka-danger-ink">
-                Não foi possível reenviar agora. Tente de novo em instantes.{' '}
+                Não foi possível reenviar o link. Tente novamente em instantes.{' '}
               </span>
             )}
             <button

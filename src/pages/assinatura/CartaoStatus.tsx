@@ -13,7 +13,7 @@ const descrever = (a: AssinaturaResumoDTO): { titulo: string; texto: string } =>
   const plano = nomeDoPlano(a);
   switch (a.status) {
     case 'CORTESIA':
-      return { titulo: 'Acesso cortesia', texto: 'A clínica usa o Bokka sem cobrança.' };
+      return { titulo: 'Acesso cortesia', texto: 'Conta em regime de cortesia, sem cobrança.' };
     case 'TRIAL': {
       const d = a.diasRestantesTrial ?? 0;
       return {
@@ -22,7 +22,7 @@ const descrever = (a: AssinaturaResumoDTO): { titulo: string; texto: string } =>
       };
     }
     case 'TRIAL_EXPIRADO':
-      return { titulo: 'O teste grátis terminou', texto: 'Escolha um plano para voltar a usar o Bokka.' };
+      return { titulo: 'Período de teste encerrado', texto: 'Escolha um plano para voltar a usar o Bokka.' };
     case 'ATIVA':
       return {
         titulo: plano ?? 'Assinatura ativa',
@@ -36,7 +36,7 @@ const descrever = (a: AssinaturaResumoDTO): { titulo: string; texto: string } =>
       const prazo = c <= 0 ? 'O acesso continua somente até hoje' : `O acesso continua por mais ${dias(c)}`;
       return {
         titulo: 'Pagamento pendente',
-        texto: `${venceu}${prazo}; depois disso, fica suspenso até o pagamento.`,
+        texto: `${venceu}${prazo}; após este prazo, o acesso será suspenso até a regularização.`,
       };
     }
     case 'SUSPENSA':
@@ -88,7 +88,7 @@ export const CartaoStatus = ({ assinatura: a, atualizando, onAtualizar, onCancel
           <p className="text-sm text-bokka-ink-2 max-w-2xl text-pretty">{texto}</p>
           {a.bloqueada && !a.podeGerenciar && (
             <p className="text-sm font-semibold text-bokka-ink max-w-2xl text-pretty">
-              Para regularizar, fale com o proprietário ou sócio da clínica.
+              Para regularizar, contate o proprietário ou sócio da clínica.
             </p>
           )}
         </div>

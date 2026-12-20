@@ -44,7 +44,7 @@ const erroDaEmissao = (err: unknown): ErroEmissao => {
   if (!(err instanceof ApiError)) return { texto: 'Não foi possível emitir a nota. Tente novamente.', campo: null, cadastro: false };
   if (err.tempoEsgotado) {
     return {
-      texto: 'O Asaas está demorando para responder. A nota pode ter sido enviada: aguarde alguns instantes e confira a situação antes de emitir de novo.',
+      texto: 'Tempo de resposta excedido no Asaas. A nota pode ter sido enviada: atualize a situação em instantes antes de emitir novamente.',
       campo: null,
       cadastro: false,
     };
@@ -256,7 +256,7 @@ const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, o
           <div>
             <p className="text-pretty">
               {naoApta && ehDono
-                ? 'A configuração fiscal da clínica ainda não está concluída. Confira o que falta em Configurações, no card Notas fiscais.'
+                ? 'A configuração fiscal da clínica ainda não está concluída. Verifique as pendências em Configurações, na seção Notas fiscais.'
                 : d.avisoEmissao}
             </p>
             {naoApta && ehDono && (
@@ -316,7 +316,7 @@ const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, o
           disabled={bloqueada}
           error={
             acimaDoTeto
-              ? `O valor não pode passar do recebido (${formatCurrency(d.valorRecebido)}).`
+              ? `O valor não pode exceder o total recebido (${formatCurrency(d.valorRecebido)}).`
               : erro?.campo === 'valor'
                 ? erro.texto
                 : undefined

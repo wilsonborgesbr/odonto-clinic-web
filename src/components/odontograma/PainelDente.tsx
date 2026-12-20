@@ -152,8 +152,8 @@ export const PainelDente = ({
           ) : (
             <p className="text-xs text-bokka-ink-2 leading-relaxed">
               {condicao
-                ? `${condicaoLabel(condicao)} vale para o dente todo: faces não se aplicam e não são enviadas.`
-                : `Está como ${atual?.condicao ? condicaoLabel(atual.condicao) : 'dente inteiro'} (vale para o dente todo). Para marcar faces, escolha Cárie, Restauração, Fratura ou Selante.`}
+                ? `${condicaoLabel(condicao)} aplica-se ao dente inteiro; seleção de faces indisponível.`
+                : `Condição atual de dente inteiro (${atual?.condicao ? condicaoLabel(atual.condicao) : 'dente inteiro'}). Para marcar faces, selecione Cárie, Restauração, Fratura ou Selante.`}
             </p>
           )}
         </div>

@@ -129,7 +129,7 @@ export const FormularioCobranca = ({ plano, ciclo, cobranca, onGerada }: Formula
           Continuar para o pagamento
         </Button>
         <p className="text-xs text-bokka-ink-3 text-pretty">
-          No próximo passo você escolhe como pagar: Pix ou boleto aqui mesmo, ou cartão.
+          Na próxima etapa, selecione a forma de pagamento: Pix, boleto ou cartão.
         </p>
       </form>
     </section>

@@ -184,7 +184,7 @@ export const ContaPagarForm = ({ initial, onSubmit, onCancel }: ContaPagarFormPr
           type="date"
           value={values.dataPagamento ?? ''}
           onChange={(e) => set('dataPagamento', e.target.value)}
-          hint={values.status === 'PAGO' ? 'Preencha para registrar quando pagou.' : undefined}
+          hint={values.status === 'PAGO' ? 'Informe a data de pagamento.' : undefined}
         />
         <Textarea
           label="Observações"

@@ -43,21 +43,21 @@ export const SYNC_STATUS: Record<
     curto: 'Pausado',
     tom: 'warning',
     explicacao:
-      'O proprietário retirou a permissão desta integração. Nada é enviado nem recebido enquanto isso. Os eventos que já estão no Google continuam lá e não serão atualizados. Peça ao proprietário para liberar de novo e, depois, desconecte e conecte outra vez.',
+      'O proprietário retirou a permissão desta integração. Nada é enviado nem recebido enquanto isso. Os eventos que já estão no Google continuam lá e não serão atualizados. Solicite ao proprietário nova liberação e, em seguida, desconecte e reconecte.',
   },
   REVOGADO_PELO_GOOGLE: {
     rotulo: 'Acesso revogado no Google',
     curto: 'Revogado',
     tom: 'danger',
     explicacao:
-      'O acesso do Bokka foi removido na conta Google. Desconecte e conecte de novo para voltar a sincronizar. Como o Bokka perdeu o acesso, os eventos que ele já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
+      'O acesso do Bokka foi removido na conta Google. Desconecte e reconecte para retomar a sincronização. Como o Bokka perdeu o acesso, os eventos que ele já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
   },
   ERRO_AUTENTICACAO: {
     rotulo: 'Conexão recusada pelo Google',
     curto: 'Erro de acesso',
     tom: 'danger',
     explicacao:
-      'O Google recusou esta conexão. Desconecte e conecte de novo; se repetir, avise o suporte.',
+      'O Google recusou esta conexão. Desconecte e reconecte; se repetir, avise o suporte.',
   },
 };
 
@@ -70,7 +70,7 @@ export const explicacaoSync = (conexao: ConexaoGoogleCalendar, paraOutraPessoa =
   if (conexao.syncStatus !== 'ATIVO' || conexao.webhookAtivo) return st.explicacao;
   return paraOutraPessoa
     ? 'As consultas do Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam ao Bokka.'
-    : 'As consultas do Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam ao Bokka. Use "Sincronizar agora" para buscar as mudanças ou desconecte e conecte de novo.';
+    : 'As consultas do Bokka estão sendo enviadas ao Google. A atualização automática está desligada, então mudanças de horário feitas no Google ainda não chegam ao Bokka. Use "Sincronizar agora" para buscar as mudanças ou desconecte e reconecte.';
 };
 
 export const ATUALIZACAO_AUTOMATICA = {
@@ -118,7 +118,7 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
     case 'codigo_ausente':
       return {
         tom: 'warning',
-        texto: 'A autorização expirou ou não pôde ser confirmada. Clique em Conectar e tente de novo.',
+        texto: 'A autorização expirou ou não pôde ser confirmada. Clique em Conectar e tente novamente.',
       };
     case 'usuario_invalido':
     case 'sem_permissao':
@@ -136,12 +136,12 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
       return {
         tom: 'error',
         texto:
-          'O Google não liberou todas as permissões necessárias. Marque todas as opções na tela do Google; se não aparecer, remova o acesso do Bokka em myaccount.google.com/permissions e tente de novo.',
+          'O Google não liberou todas as permissões necessárias. Marque todas as opções na tela do Google; se não aparecer, remova o acesso do Bokka em myaccount.google.com/permissions e tente novamente.',
       };
     case 'falha_google':
       return { tom: 'error', texto: 'O Google não respondeu como esperado. Tente novamente em alguns minutos.' };
     case 'muitas_tentativas':
-      return { tom: 'warning', texto: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.' };
+      return { tom: 'warning', texto: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.' };
     case 'dados_invalidos':
     case 'erro_interno':
       return { tom: 'error', texto: 'Não foi possível concluir a conexão. Tente novamente; se repetir, avise o suporte.' };

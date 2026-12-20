@@ -18,7 +18,7 @@ const KYC: Record<string, { rotulo: string; tom: BadgeTone }> = {
 };
 
 const municipio = (integrado: boolean | null) => {
-  if (integrado === null) return 'Não deu para confirmar agora';
+  if (integrado === null) return 'Não foi possível confirmar no momento';
   return integrado ? 'Sim, o Asaas emite nota fiscal na cidade da conta' : 'Ainda não: o Asaas não emite nota fiscal na cidade da conta';
 };
 
@@ -94,7 +94,7 @@ export const AsaasConexaoAtual = ({ status, atualizando, onAtualizar }: AsaasCon
             disabled={atualizando}
             className="font-semibold text-bokka-link hover:text-bokka-link-hover underline underline-offset-2 disabled:opacity-60"
           >
-            {atualizando ? 'Consultando…' : 'Consultar de novo'}
+            {atualizando ? 'Consultando…' : 'Consultar novamente'}
           </button>
         </p>
       )}
@@ -105,8 +105,8 @@ export const AsaasConexaoAtual = ({ status, atualizando, onAtualizar }: AsaasCon
         open={confirmar}
         onClose={() => setConfirmar(false)}
         onConfirm={() => void desconectar()}
-        title="Desconectar a conta Asaas?"
-        message='O Bokka apaga a chave guardada e remove da sua conta Asaas o webhook "Bokka", que avisa os pagamentos. O que já está no Asaas não muda. Você pode conectar de novo quando quiser.'
+        title="Desconectar conta Asaas"
+        message="A chave de API armazenada será removida e o webhook será excluído da conta Asaas. Os lançamentos existentes no Asaas permanecem inalterados. É possível reconectar a qualquer momento."
         confirmLabel="Desconectar"
         danger
         loading={desconectarM.isPending}

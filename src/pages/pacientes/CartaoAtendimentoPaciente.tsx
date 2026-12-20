@@ -90,7 +90,7 @@ export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }:
               </div>
               <div className="flex justify-between items-end gap-4">
                 <Campo rotulo="Código" valor={codigo} />
-                <Campo rotulo="Status" valor={status} />
+                <Campo rotulo="Situação" valor={status} />
               </div>
             </div>
           </div>
@@ -103,7 +103,7 @@ export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }:
           </p>
           <div className="flex justify-between items-end mt-6">
             <Campo rotulo="Código" valor={codigo} />
-            <Campo rotulo="Status" valor={status} />
+            <Campo rotulo="Situação" valor={status} />
           </div>
         </>
       )}

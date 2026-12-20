@@ -37,10 +37,10 @@ export const RequirePermission = ({
         <div className="w-16 h-16 rounded-2xl bg-bokka-surface-3 text-bokka-ink-3 flex items-center justify-center mx-auto mb-4">
           <Lock className="w-7 h-7" strokeWidth={1.75} />
         </div>
-        <h2 className="text-xl font-bold text-bokka-ink">Sem acesso a esta área</h2>
+        <h2 className="text-xl font-bold text-bokka-ink">Acesso restrito</h2>
         <p className="text-sm text-bokka-ink-3 mt-2">
-          Seu perfil atual não tem permissão para acessar este módulo. Fale com o proprietário da
-          clínica para ajustar suas permissões em Usuários e permissões.
+          Este perfil não possui permissão para este módulo. Solicite a liberação ao proprietário ou
+          administrador em Usuários e permissões.
         </p>
       </div>
     </div>

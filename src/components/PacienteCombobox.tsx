@@ -135,7 +135,7 @@ export const PacienteCombobox = ({
           className="z-[60] w-(--input-width) max-h-64 overflow-auto rounded-md border border-bokka-border bg-bokka-surface shadow-md py-1 mt-1 text-sm focus:outline-none [--anchor-gap:4px]"
         >
           {listQ.isError ? (
-            <div className="px-3 py-2 text-bokka-danger-ink">Não foi possível buscar os pacientes. Tente de novo.</div>
+            <div className="px-3 py-2 text-bokka-danger-ink">Não foi possível buscar os pacientes. Tente novamente.</div>
           ) : items.length === 0 ? (
             <div className="px-3 py-2 text-bokka-ink-3">
               {searching ? 'Buscando…' : 'Nenhum paciente encontrado.'}

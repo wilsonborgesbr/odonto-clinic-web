@@ -65,7 +65,7 @@ export const InformacoesBasicasPaciente = ({ paciente, convenioNome }: Informaco
       />
       <Linha icon={icone(Briefcase)} label="Profissão" value={paciente.profissao || NAO_INFORMADO} />
       {paciente.comoConheceu && (
-        <Linha icon={icone(Megaphone)} label="Como conheceu" value={COMO_CONHECEU_LABEL[paciente.comoConheceu]} />
+        <Linha icon={icone(Megaphone)} label="Como conheceu a clínica" value={COMO_CONHECEU_LABEL[paciente.comoConheceu]} />
       )}
       <Linha
         icon={icone(MapPin)}

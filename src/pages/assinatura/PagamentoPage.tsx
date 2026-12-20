@@ -90,7 +90,7 @@ export const PagamentoPage = () => {
       );
     }
     if (!a.podeGerenciar) return <Aviso>Somente o proprietário ou sócio pode contratar ou mudar o plano.</Aviso>;
-    if (!escolhido) return <Aviso>Esse plano não está disponível. Escolha um dos planos na página de assinatura.</Aviso>;
+    if (!escolhido) return <Aviso>Este plano não está disponível. Selecione um dos planos na página de assinatura.</Aviso>;
 
     const jaEhOAtual = ehPlanoAtual(a, plano, ciclo);
     return (
@@ -109,7 +109,7 @@ export const PagamentoPage = () => {
             <PagamentoFatura fatura={fatura} nomePlano={escolhido.nome} confirmado={confirmado} onEncerrada={encerrar} />
           ) : jaEhOAtual ? (
             <Aviso>
-              Esse já é o plano e o ciclo da clínica. Para mudar, escolha outro plano ou ciclo no resumo do pedido. Para pagar
+              Este já é o plano e o ciclo contratados. Para mudar, selecione outro plano ou ciclo no resumo do pedido. Para pagar
               uma fatura em aberto, use a página de assinatura.
             </Aviso>
           ) : (

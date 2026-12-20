@@ -53,7 +53,7 @@ export const useExportacao = () => {
     } catch (e) {
       bokkaToast.error(
         e instanceof ErroCarregarGerador
-          ? 'Não foi possível carregar o gerador de arquivos. Verifique sua conexão e tente de novo.'
+          ? 'Não foi possível carregar o módulo de exportação. Verifique a conexão e tente novamente.'
           : `Não foi possível gerar o ${nome}. Tente novamente.`,
       );
     } finally {

@@ -55,7 +55,7 @@ export const GoogleCalendarCard = () => {
             </span>
           </div>
           <p className="text-xs text-bokka-ink-3 mt-1">
-            Veja as consultas do Bokka no seu Google Agenda. O que você marca, remarca ou cancela aqui aparece lá.
+            Sincronize os agendamentos com o Google Agenda.
           </p>
         </div>
       </div>
@@ -142,8 +142,8 @@ const ComoFunciona = () => {
     <Recolhivel titulo="Como funciona" abertoInicial={abertoInicial}>
       <div className="space-y-2 text-xs text-bokka-ink-2 leading-relaxed">
         <p>
-          <strong className="font-semibold text-bokka-ink">Da Bokka para o Google:</strong> cada consulta vira um
-          evento com o nome do paciente, o procedimento, o dentista e um link para o prontuário (o link exige login na
+          <strong className="font-semibold text-bokka-ink">Do Bokka para o Google:</strong> cada consulta vira um
+          evento com o nome do paciente, o procedimento, o dentista e um link para o prontuário (o link exige login no
           Bokka). As observações do agendamento nunca são enviadas.
         </p>
         <p>
@@ -224,7 +224,7 @@ const Conectar = () => {
 const ESPERA_MINIMA_MS = 8_000;
 const ESPERA_MAXIMA_MS = 90_000;
 const INTERVALO_MS = 1_500;
-const MSG_FALHA_SINCRONIZAR = 'Não foi possível sincronizar agora. Tente de novo em instantes.';
+const MSG_FALHA_SINCRONIZAR = 'Não foi possível sincronizar no momento. Tente novamente em instantes.';
 
 const pausa = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -263,7 +263,7 @@ const useSincronizarAgora = (conexao: ConexaoGoogleCalendar) => {
         return;
       }
     }
-    if (montado.current) bokkaToast.error('A sincronização está demorando mais que o normal. Confira de novo em instantes.');
+    if (montado.current) bokkaToast.error('A sincronização excedeu o tempo esperado. Verifique a situação em instantes.');
   };
 
   const sincronizar = async () => {
@@ -336,7 +336,7 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
       <p className="text-xs text-bokka-ink-2 leading-relaxed">{explicacaoSync(conexao)}</p>
       {ativo && conexao.ultimaSincronizacaoFalhou && !emAndamento && (
         <p role="status" className="text-xs text-bokka-warning-ink leading-relaxed">
-          A última sincronização não terminou bem. Use "Sincronizar agora" para tentar de novo.
+          Falha na última sincronização. Selecione Sincronizar agora para tentar novamente.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -367,7 +367,7 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
         onClose={() => setConfirmar(false)}
         onConfirm={() => void desconectar()}
         title="Desconectar o Google Agenda?"
-        message="O Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ele criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. Você pode conectar de novo quando quiser."
+        message="O Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ele criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. É possível reconectar a qualquer momento."
         confirmLabel="Desconectar e remover eventos"
         danger
         loading={desconectarM.isPending}

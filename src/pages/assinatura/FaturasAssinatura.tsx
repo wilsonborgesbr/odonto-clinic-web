@@ -67,8 +67,8 @@ export const FaturasAssinatura = () => {
         <EmptyState
           compact
           icon={<Receipt className="w-6 h-6" strokeWidth={1.75} />}
-          title="Nenhuma fatura ainda"
-          description="As faturas aparecem aqui depois que você escolher um plano."
+          title="Nenhuma fatura registrada"
+          description="As faturas serão listadas após a contratação de um plano."
         />
       ) : (
         <>

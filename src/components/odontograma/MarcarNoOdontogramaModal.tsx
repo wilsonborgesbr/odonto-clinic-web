@@ -96,7 +96,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
       onConcluido();
     } catch (err) {
       const msg = err instanceof ApiError ? err.friendlyMessage() : null;
-      setErro(msg ?? 'Não foi possível marcar no odontograma. Tente de novo.');
+      setErro(msg ?? 'Não foi possível atualizar o odontograma. Tente novamente.');
     }
   };
 
@@ -142,7 +142,7 @@ export const MarcarNoOdontogramaConteudo = ({ procedimento, onCancel, onConcluid
           <div className="rounded-xl border border-bokka-border bg-bokka-surface-2 p-4 flex items-start gap-3">
             <Plus className="w-4 h-4 mt-0.5 shrink-0 text-bokka-ink-2" strokeWidth={2} aria-hidden="true" />
             <p className="text-sm text-bokka-ink-2">
-              Este paciente ainda não tem odontograma. Vamos criar um agora com este dente marcado.
+              Este paciente não possui odontograma. Será criada uma nova avaliação com o dente selecionado.
             </p>
           </div>
         ) : (

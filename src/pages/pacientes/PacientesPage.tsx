@@ -89,7 +89,7 @@ export const PacientesPage = () => {
       setFormOpen(true);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o paciente. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o paciente. Tente novamente.',
       );
     }
   };
@@ -122,14 +122,14 @@ export const PacientesPage = () => {
             bokkaToast.success(`Cadastro de ${alvo.nomeCompleto} reativado.`);
           } catch (err) {
             bokkaToast.error(
-              err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o paciente. Tente de novo.',
+              err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o paciente. Tente novamente.',
             );
           }
         },
       });
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o paciente. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o paciente. Tente novamente.',
       );
     }
   };
@@ -165,7 +165,7 @@ export const PacientesPage = () => {
           <div className="px-4 py-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft border-b border-bokka-danger/20">
             {listQuery.error instanceof ApiError
               ? listQuery.error.friendlyMessage()
-              : 'Não foi possível carregar os pacientes. Tente de novo.'}
+              : 'Não foi possível carregar os pacientes. Tente novamente.'}
           </div>
         )}
 
@@ -177,7 +177,7 @@ export const PacientesPage = () => {
             title={
               buscaDebounced
                 ? `Nenhum paciente encontrado para "${buscaDebounced}"`
-                : 'Nenhum paciente cadastrado ainda'
+                : 'Nenhum paciente cadastrado'
             }
             description={
               buscaDebounced
@@ -359,10 +359,10 @@ export const PacientesPage = () => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         onConfirm={handleInativar}
-        title="Inativar paciente?"
+        title="Inativar paciente"
         message={
           confirmar
-            ? `${confirmar.nomeCompleto} deixará de aparecer na listagem. Você pode desfazer em seguida pelo aviso na tela.`
+            ? `${confirmar.nomeCompleto} será removido da listagem de ativos. É possível desfazer a ação pela notificação exibida em seguida.`
             : ''
         }
         confirmLabel="Inativar"

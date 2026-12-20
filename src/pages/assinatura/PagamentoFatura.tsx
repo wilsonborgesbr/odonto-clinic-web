@@ -37,9 +37,9 @@ const NoAsaas = ({ url, texto, rotulo }: { url: string; texto: string; rotulo: s
 );
 
 const TEXTO_CARTAO =
-  'Para pagar com cartão, você vai para o ambiente seguro do Asaas, em outra aba. O Bokka não recebe os dados do seu cartão.';
+  'O pagamento por cartão é processado no ambiente seguro do Asaas, em nova aba. Os dados do cartão não são recebidos pelo sistema.';
 const TEXTO_FALLBACK =
-  'Não conseguimos mostrar o Pix e o boleto aqui agora. Pague pela página do Asaas, em outra aba: lá você escolhe Pix, boleto ou cartão. O Bokka não recebe os dados do seu cartão.';
+  'Não foi possível carregar Pix e boleto nesta tela. Utilize a página do Asaas em nova aba para pagar por Pix, boleto ou cartão. Os dados do cartão não são recebidos pelo sistema.';
 
 interface PagamentoFaturaProps {
   fatura: CheckoutAssinaturaDTO;
@@ -84,7 +84,7 @@ export const PagamentoFatura = ({ fatura, nomePlano, confirmado, onEncerrada }: 
           <div role="status" className="flex items-center gap-3 rounded-xl bg-bokka-surface-2 px-4 py-4 text-sm text-bokka-ink-2">
             <Loader2 className="w-5 h-5 shrink-0 animate-spin motion-reduce:animate-none text-bokka-primary" strokeWidth={2} aria-hidden="true" />
             <span>
-              <span className="block font-semibold text-bokka-ink">Preparando o Pix e o boleto…</span>
+              <span className="block font-semibold text-bokka-ink">Gerando dados de Pix e boleto...</span>
               Isso pode levar alguns segundos.
             </span>
           </div>
@@ -111,7 +111,7 @@ export const PagamentoFatura = ({ fatura, nomePlano, confirmado, onEncerrada }: 
           <NoAsaas url={fatura.invoiceUrl} texto={dadosQ.isError ? TEXTO_FALLBACK : TEXTO_CARTAO} rotulo="Abrir página de pagamento" />
           {dadosQ.isError && (
             <Button variant="ghost" fullWidth loading={dadosQ.isFetching} onClick={() => void dadosQ.refetch()}>
-              Tentar mostrar o Pix e o boleto de novo
+              Recarregar opções de Pix e boleto
             </Button>
           )}
         </div>
@@ -122,7 +122,7 @@ export const PagamentoFatura = ({ fatura, nomePlano, confirmado, onEncerrada }: 
       <div className="flex flex-col gap-5">
         <Segmentado
           nome="forma-pagamento"
-          legenda="Como você quer pagar?"
+          legenda="Forma de pagamento"
           valor={forma}
           onValor={setEscolhida}
           opcoes={formas.map((f) => ({ valor: f, rotulo: f === 'pix' ? 'Pix' : f === 'boleto' ? 'Boleto' : 'Cartão' }))}
@@ -134,7 +134,7 @@ export const PagamentoFatura = ({ fatura, nomePlano, confirmado, onEncerrada }: 
         {forma !== 'boleto' && (
           <p aria-live="polite" className="flex items-center gap-2 border-t border-bokka-border pt-4 text-sm text-bokka-ink-3">
             <Loader2 className="w-4 h-4 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={2} aria-hidden="true" />
-            Esperando a confirmação do pagamento. Esta tela avisa quando chegar.
+            Aguardando confirmação do pagamento. A página será atualizada automaticamente.
           </p>
         )}
       </div>
@@ -150,7 +150,7 @@ export const PagamentoFatura = ({ fatura, nomePlano, confirmado, onEncerrada }: 
             <h2 id="fatura-titulo" ref={tituloRef} tabIndex={-1} style={{ outline: 'none' }} className="font-semibold text-bokka-ink">
               Pagamento confirmado
             </h2>
-            <p className="text-sm text-bokka-ink-2 text-pretty">O plano {nomePlano} está ativo. Obrigado por assinar o Bokka!</p>
+            <p className="text-sm text-bokka-ink-2 text-pretty">Plano {nomePlano} ativo. Todos os recursos do plano já estão liberados.</p>
           </div>
         </div>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

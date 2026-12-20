@@ -96,7 +96,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
       bokkaToast.success('Documento excluído.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o documento. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o documento. Tente novamente.',
       );
     } finally {
       setConfirmar(null);
@@ -134,7 +134,7 @@ export const PacienteDocumentos = ({ pacienteId }: PacienteDocumentosProps) => {
               compact
               icon={<FileText className="w-6 h-6" strokeWidth={1.75} />}
               title="Nenhum documento"
-              description="Guarde aqui os links de radiografias, contratos e laudos."
+              description="Registre links de radiografias, contratos e laudos do paciente."
             />
           </div>
         ) : (
@@ -266,7 +266,7 @@ const DocumentoFormInline = ({
       await onSubmit({ pacienteId, tipo, descricao, urlArquivo });
     } catch (err) {
       setGlobalError(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o documento. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar o documento. Tente novamente.',
       );
     } finally {
       setSubmitting(false);
@@ -291,7 +291,7 @@ const DocumentoFormInline = ({
         label="Descrição"
         value={descricao}
         onChange={(e) => setDescricao(e.target.value)}
-        placeholder="Ex: Radiografia panorâmica inicial"
+        placeholder="Ex.: Radiografia panorâmica inicial"
       />
       <Input
         label="Link do arquivo"

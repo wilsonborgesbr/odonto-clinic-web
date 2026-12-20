@@ -39,7 +39,7 @@ const FORMAS: Record<TipoCobrancaAsaas, { ajuda: string; botao: string }> = {
 /** O texto do backend, sem reescrever: a mensagem geral ou, na validação, a do campo. */
 const textoDoErro = (err: unknown): string => {
   if (!(err instanceof ApiError)) return 'Não foi possível gerar a cobrança. Tente novamente.';
-  if (err.tempoEsgotado) return 'O Asaas está demorando para responder. Atualize a situação em instantes antes de gerar de novo.';
+  if (err.tempoEsgotado) return 'Tempo de resposta excedido no Asaas. Atualize a situação antes de emitir nova cobrança.';
   return Object.values(err.fieldErrors())[0] ?? err.friendlyMessage();
 };
 
@@ -154,8 +154,8 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
         )}
         {encerrada && (
           <p className="text-sm text-bokka-ink-2">
-            A última cobrança desta conta foi {c.status === 'ESTORNADA' ? 'estornada' : 'removida no Asaas'}. Você pode gerar
-            outra.
+            A última cobrança desta conta foi {c.status === 'ESTORNADA' ? 'estornada' : 'removida no Asaas'}. É possível
+            emitir uma nova cobrança.
           </p>
         )}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-xl bg-bokka-surface-2 px-4 py-3 text-sm">

@@ -604,7 +604,7 @@ export const ConveniosPage = () => {
       bokkaToast.error(
         err instanceof ApiError
           ? err.friendlyMessage()
-          : 'Não foi possível inativar o convênio. Tente de novo.',
+          : 'Não foi possível inativar o convênio. Tente novamente.',
       );
     } finally {
       setConfirmar(null);
@@ -619,7 +619,7 @@ export const ConveniosPage = () => {
       bokkaToast.error(
         err instanceof ApiError
           ? err.friendlyMessage()
-          : 'Não foi possível reativar o convênio. Tente de novo.',
+          : 'Não foi possível reativar o convênio. Tente novamente.',
       );
     }
   };
@@ -629,7 +629,7 @@ export const ConveniosPage = () => {
       openEdit(await convenioService.buscarPorId(id));
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o convênio. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível carregar o convênio. Tente novamente.',
       );
     }
   };
@@ -747,7 +747,7 @@ export const ConveniosPage = () => {
             title="Nenhum convênio encontrado"
             description={
               search.trim()
-                ? 'Nenhum resultado para essa busca.'
+                ? 'Nenhum resultado para os critérios informados.'
                 : 'Cadastre o primeiro convênio da sua clínica.'
             }
             action={
@@ -918,7 +918,7 @@ export const ConveniosPage = () => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         title="Inativar convênio"
-        message={`Tem certeza que deseja inativar ${confirmar?.nome}? O convênio poderá ser reativado depois.`}
+        message={`Tem certeza que deseja inativar ${confirmar?.nome}? O cadastro poderá ser reativado posteriormente.`}
         confirmLabel="Inativar"
         danger
         onConfirm={handleInativar}

@@ -74,7 +74,7 @@ export const Perfil = () => {
       setEditingName(false);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o nome. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o nome. Tente novamente.',
       );
     } finally {
       setSavingName(false);
@@ -118,7 +118,7 @@ export const Perfil = () => {
       setEditingEmail(false);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o e-mail. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível atualizar o e-mail. Tente novamente.',
       );
     } finally {
       setSavingEmail(false);
@@ -141,8 +141,8 @@ export const Perfil = () => {
 
       <Card>
         <CardHeader
-          title="Sua foto"
-          subtitle="Aparece no topo do sistema."
+          title="Foto de perfil"
+          subtitle="Exibida na barra superior."
         />
         <div className="flex flex-wrap items-center gap-6">
           <Avatar
@@ -154,7 +154,7 @@ export const Perfil = () => {
           />
           <div className="flex-1 min-w-[240px] space-y-2">
             <p className="text-sm text-bokka-ink-2 leading-relaxed">
-              Clique na foto para trocar.
+              Selecione a imagem para alterar.
             </p>
             <p className="text-xs text-bokka-ink-3">
               Formatos aceitos: JPG, PNG ou WEBP. Tamanho máximo depois de comprimida: 400 KB.
@@ -289,7 +289,7 @@ export const Perfil = () => {
               )}
               {editingEmail && (
                 <p className="text-[11px] text-bokka-warning-ink mt-1.5">
-                  Você continua conectado e passa a entrar com este e-mail.
+                  A sessão permanecerá ativa. Utilize o novo e-mail nos próximos acessos.
                 </p>
               )}
             </div>
@@ -323,7 +323,7 @@ export const Perfil = () => {
         open={confirmRemove}
         onClose={() => setConfirmRemove(false)}
         onConfirm={handleRemovePhoto}
-        title="Remover foto?"
+        title="Remover foto"
         message="Sua foto voltará a exibir as iniciais do seu nome."
         confirmLabel="Remover"
         danger
@@ -333,8 +333,8 @@ export const Perfil = () => {
         open={confirmLogout}
         onClose={() => setConfirmLogout(false)}
         onConfirm={logout}
-        title="Sair da conta?"
-        message="Você precisará entrar novamente para continuar."
+        title="Encerrar sessão"
+        message="Será necessário autenticar novamente para acessar o sistema."
         confirmLabel="Sair"
         danger
       />

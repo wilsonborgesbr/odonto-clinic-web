@@ -105,7 +105,7 @@ export const AgendaPage = () => {
       bokkaToast.success('Consulta excluída da agenda.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir a consulta. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir o agendamento. Tente novamente.',
       );
     }
   };
@@ -181,13 +181,13 @@ export const AgendaPage = () => {
           <div className="px-4 py-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft">
             {listQuery.error instanceof ApiError
               ? listQuery.error.friendlyMessage()
-              : 'Não foi possível carregar a agenda. Tente de novo.'}
+              : 'Não foi possível carregar a agenda. Tente novamente.'}
           </div>
         ) : doDia.length === 0 ? (
           <EmptyState
             icon={<CalendarDays className="w-6 h-6" strokeWidth={1.75} />}
-            title="Nenhuma consulta neste dia"
-            description='Clique em "Novo agendamento" para marcar a primeira.'
+            title="Nenhum agendamento nesta data"
+            description="Selecione Novo agendamento para registrar um atendimento."
             action={
               <Button onClick={abrirNovo} icon={<Plus />}>
                 Novo agendamento
@@ -279,7 +279,7 @@ export const AgendaPage = () => {
         subtitle={
           formInitial?.id
             ? 'Altere horário, dentista ou status.'
-            : 'Reserve um horário na agenda da clínica.'
+            : 'Informe os dados para registrar o agendamento.'
         }
         size="lg"
       >
@@ -294,8 +294,8 @@ export const AgendaPage = () => {
         open={!!confirmar}
         onClose={() => setConfirmar(null)}
         onConfirm={handleExcluir}
-        title="Excluir agendamento?"
-        message="A exclusão é permanente e não pode ser desfeita."
+        title="Excluir agendamento"
+        message="Confirma a exclusão permanente deste agendamento? Esta ação não pode ser desfeita."
         confirmLabel="Excluir"
         danger
         loading={excluirM.isPending}

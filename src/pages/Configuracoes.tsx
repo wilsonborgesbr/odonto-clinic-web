@@ -66,7 +66,7 @@ export const Configuracoes = () => {
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Escolha suas notificações e conecte sua agenda do Google.
+          Gerencie notificações e integrações da clínica.
         </p>
       </div>
 
@@ -75,7 +75,7 @@ export const Configuracoes = () => {
       <Card>
         <CardHeader
           title="Notificações"
-          subtitle="Escolha o que aparece no sino da barra superior."
+          subtitle="Defina os alertas exibidos na central de notificações."
         />
         <ul className="divide-y divide-bokka-border -mx-5 -my-1">
           {canFinanceiro && (

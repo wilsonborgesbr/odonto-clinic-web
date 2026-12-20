@@ -211,7 +211,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                       <Skeleton className="h-12 w-full" rounded="lg" />
                     </div>
                   ) : !agendamentosQ.data?.length ? (
-                    <p className="text-sm text-bokka-ink-3">Nenhum agendamento ainda.</p>
+                    <p className="text-sm text-bokka-ink-3">Nenhum agendamento registrado.</p>
                   ) : (
                     <ul className="space-y-3 relative">
                       {[...agendamentosQ.data]

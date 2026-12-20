@@ -96,7 +96,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/procedimentos',
         titulo: 'Procedimentos e orçamentos',
-        descricao: 'Orçamentos do período, quantos viraram tratamento e os procedimentos concluídos, por tipo.',
+        descricao: 'Orçamentos emitidos, conversão em tratamento e procedimentos concluídos por categoria.',
         icone: ClipboardList,
         permissoes: ['PROCEDIMENTOS'],
         noPlanoBasico: 'bloqueado',
@@ -104,7 +104,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/retencao',
         titulo: 'Retenção de pacientes',
-        descricao: 'Pacientes que voltaram no período e a lista de quem está há meses sem consulta.',
+        descricao: 'Taxa de retorno no período e relação de pacientes sem atendimento recente.',
         icone: Repeat,
         permissoes: ['PACIENTES', 'AGENDAMENTOS'],
         noPlanoBasico: 'bloqueado',
@@ -126,7 +126,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/estoque',
         titulo: 'Estoque e validade',
-        descricao: 'Valor parado no estoque por categoria, itens abaixo do mínimo e materiais perto de vencer.',
+        descricao: 'Valor imobilizado por categoria, itens abaixo do estoque mínimo e lotes próximos ao vencimento.',
         icone: Package,
         permissoes: ['ESTOQUE'],
         noPlanoBasico: 'bloqueado',
@@ -140,7 +140,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/comissoes',
         titulo: 'Comissões de dentistas',
-        descricao: 'Comissões de cada dentista parceiro, pelo percentual e pelas diárias de atendimento, fechamentos, pagamentos e ajustes de estornos e contestações.',
+        descricao: 'Percentuais, valores fixos, diárias, fechamentos, pagamentos e ajustes de cada dentista parceiro.',
         icone: Percent,
         permissoes: ['AUDITORIA_FINANCEIRA'],
         noPlanoBasico: 'bloqueado',
@@ -148,7 +148,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/faturamento-dentistas',
         titulo: 'Faturamento por dentista',
-        descricao: 'Receita recebida, procedimentos concluídos, comissão e margem de cada dentista.',
+        descricao: 'Receita, produção, comissões e margem de cada dentista.',
         icone: UserRoundCheck,
         permissoes: ['AUDITORIA_FINANCEIRA'],
         noPlanoBasico: 'bloqueado',

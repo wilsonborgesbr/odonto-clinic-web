@@ -290,7 +290,7 @@ export const EstoqueRelatorioPage = () => {
                   itens={dados.validadeProxima.itens}
                   total={dados.validadeProxima.total}
                   colunas={colunasValidade}
-                  vazio="Nenhum item vencido nem perto de vencer."
+                  vazio="Nenhum item vencido ou próximo ao vencimento."
                 />
               </>
             )}

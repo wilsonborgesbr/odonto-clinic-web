@@ -104,7 +104,7 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
       <CampoTexto
         {...ligado('clinica')}
         rotulo="Nome da clínica ou consultório"
-        dica="Atende por conta própria? Pode ser o nome do seu consultório."
+        dica="Para atendimento autônomo, informe o nome do consultório."
         type="text"
         autoComplete="organization"
         autoCapitalize="words"

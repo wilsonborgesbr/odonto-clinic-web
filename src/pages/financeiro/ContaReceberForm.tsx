@@ -7,6 +7,8 @@ import { PacienteCombobox } from '../../components/PacienteCombobox';
 import { CampoDentista } from '../../components/CampoDentista';
 import { useOpcoesDentista } from '../../hooks/useOpcoesDentista';
 import { NOME_ORIGEM_PERCENTUAL, percentualComissao } from '../../lib/relatorioComissoes';
+import { deCentavos } from '../../lib/dinheiro';
+import { formatCurrency } from '../../lib/utils';
 import { resumoParcelas } from '../../lib/parcelamento';
 import { OPCOES_FORMA_PAGAMENTO } from '../../lib/formaPagamento';
 import type {
@@ -71,11 +73,15 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
     const {
       percentualComissaoAplicado: _percentual,
       origemPercentualComissao: _origem,
+      valorFixoComissaoCentavos: _fixo,
+      valorFixoDaParcelaCentavos: _fixoParcela,
       dentistaId,
       ...resto
     } = values;
     void _percentual;
     void _origem;
+    void _fixo;
+    void _fixoParcela;
     if (!dentistas.disponivel) return resto;
     if (initial?.id) return { ...resto, dentistaId: dentistaId ?? '' };
     return dentistaId ? { ...resto, dentistaId } : resto;
@@ -88,7 +94,9 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
         ? 'Usado nas comissões e no faturamento por dentista.'
         : 'Sem dentista, a conta fica fora das comissões.'
     : initial?.id && initial.dentistaId
-      ? initial.percentualComissaoAplicado == null
+      ? initial.valorFixoComissaoCentavos != null
+        ? `Comissão registrada nesta conta: ${formatCurrency(deCentavos(initial.valorFixoComissaoCentavos))} (valor fixo${initial.origemPercentualComissao ? `, ${NOME_ORIGEM_PERCENTUAL[initial.origemPercentualComissao].toLowerCase()}` : ''})${initial.valorFixoDaParcelaCentavos != null && (initial.numeroParcelas ?? 1) > 1 ? `; ${formatCurrency(deCentavos(initial.valorFixoDaParcelaCentavos))} nesta parcela` : ''}.`
+        : initial.percentualComissaoAplicado == null
         ? 'Esta conta usa o percentual padrão do dentista nas comissões.'
         : `Comissão registrada nesta conta: ${percentualComissao(initial.percentualComissaoAplicado)}${initial.origemPercentualComissao ? ` (${NOME_ORIGEM_PERCENTUAL[initial.origemPercentualComissao].toLowerCase()})` : ''}.`
       : 'Opcional. Usado nas comissões e no faturamento por dentista.';

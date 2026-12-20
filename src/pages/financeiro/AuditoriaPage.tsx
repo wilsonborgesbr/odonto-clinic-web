@@ -371,7 +371,7 @@ export const AuditoriaPage = () => {
       // Erro de um campo (valor, forma ou data) volta para o modal, que o mostra no próprio campo
       if (err instanceof ApiError && Object.keys(err.fieldErrors()).length > 0) throw err;
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível registrar o pagamento. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível registrar o pagamento. Tente novamente.',
       );
     }
   };
@@ -408,7 +408,7 @@ export const AuditoriaPage = () => {
       setConfirmar(null);
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : `Não foi possível excluir a ${confirmar.tipo === 'receber' ? 'receita' : 'despesa'}. Tente de novo.`,
+        err instanceof ApiError ? err.friendlyMessage() : `Não foi possível excluir a ${confirmar.tipo === 'receber' ? 'receita' : 'despesa'}. Tente novamente.`,
       );
     }
   };
@@ -507,7 +507,7 @@ export const AuditoriaPage = () => {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 tv:gap-6">
         <KpiCard
           label="Receita do mês"
-          value={loading ? '—' : formatCurrency(receitaMes)}
+          value={formatCurrency(receitaMes)}
           hint={`${monthLabels[now.getMonth()]}/${now.getFullYear()}`}
           icon={<ArrowUpRight className="w-5 h-5" strokeWidth={1.75} />}
           tone="success"
@@ -516,7 +516,7 @@ export const AuditoriaPage = () => {
         />
         <KpiCard
           label="Despesas do mês"
-          value={loading ? '—' : formatCurrency(despesaMes)}
+          value={formatCurrency(despesaMes)}
           hint={`${monthLabels[now.getMonth()]}/${now.getFullYear()}`}
           icon={<ArrowDownRight className="w-5 h-5" strokeWidth={1.75} />}
           tone="danger"
@@ -526,7 +526,7 @@ export const AuditoriaPage = () => {
         <LucroCard value={lucroLiquido} loading={loading} />
         <KpiCard
           label="Saldo a receber"
-          value={loading ? '—' : formatCurrency(saldoPendente)}
+          value={formatCurrency(saldoPendente)}
           hint={saldoPendente > 0 ? 'Cobranças em aberto' : 'Nenhuma pendência'}
           icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
           tone="warning"
@@ -584,7 +584,7 @@ export const AuditoriaPage = () => {
               description={
                 receberFilter === 'todos'
                   ? 'Registre a primeira cobrança de paciente.'
-                  : 'Nenhuma receita nesse status.'
+                  : 'Nenhuma conta a receber nesta situação.'
               }
               action={
                 receberFilter === 'todos' && (
@@ -862,8 +862,8 @@ export const AuditoriaPage = () => {
               title="Nenhuma despesa"
               description={
                 pagarFilter === 'todos'
-                  ? 'Comece registrando aluguel, energia, salários ou fornecedores.'
-                  : 'Nenhuma despesa nesse status.'
+                  ? 'Registre despesas como aluguel, energia, materiais ou fornecedores.'
+                  : 'Nenhuma conta a pagar nesta situação.'
               }
               action={
                 pagarFilter === 'todos' && (

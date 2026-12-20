@@ -13,7 +13,7 @@ import { loginTemToken } from '../services/authService';
 import type { SelecaoClinicaDTO } from '../types';
 
 const MSG_SELECAO_EXPIRADA = 'A seleção expirou. Digite sua senha novamente.';
-const MSG_SELECAO_FALHOU = 'Não foi possível entrar nessa clínica. Tente novamente.';
+const MSG_SELECAO_FALHOU = 'Não foi possível acessar esta clínica. Tente novamente.';
 
 export const Login = () => {
   const { login, selecionarClinica } = useAuth();

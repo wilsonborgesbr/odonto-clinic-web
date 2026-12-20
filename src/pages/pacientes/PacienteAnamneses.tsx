@@ -56,7 +56,7 @@ export const PacienteAnamneses = ({ pacienteId }: PacienteAnamnesesProps) => {
       bokkaToast.success('Anamnese excluída.');
     } catch (err) {
       bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir a anamnese. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível excluir a anamnese. Tente novamente.',
       );
     } finally {
       setConfirmar(null);
@@ -393,7 +393,7 @@ const AnamneseFormInline = ({
       });
     } catch (err) {
       setGlobalError(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar a anamnese. Tente de novo.',
+        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível salvar a anamnese. Tente novamente.',
       );
     } finally {
       setSubmitting(false);
