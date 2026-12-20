@@ -58,6 +58,9 @@ import {
   useRegistrarPagamento,
 } from '../../services/financeiroService';
 import { usePacienteNomes } from '../../services/pacienteService';
+import { useConvenios } from '../../services/convenioService';
+import { useAuth } from '../../context/AuthContext';
+import { ReceberPorConvenioCard } from '../../components/financeiro/ReceberPorConvenio';
 import { useEstoque } from '../../services/estoqueService';
 import { ApiError } from '../../lib/api';
 import { ehForaDoPlano } from '../../lib/assinatura';
@@ -178,6 +181,13 @@ export const AuditoriaPage = () => {
   const pagar = pagarQ.data ?? [];
   // Só os pacientes das contas a receber exibidas (tabela e próximos vencimentos)
   const { nomes: pacienteMap } = usePacienteNomes(receber.map((c) => c.pacienteId));
+  // Conta do convênio: identifica a operadora na lista (o nome vem do cadastro, quando o perfil pode lê-lo)
+  const { hasPermissao } = useAuth();
+  const conveniosQ = useConvenios(hasPermissao('CONVENIOS') || hasPermissao('PACIENTES'));
+  const rotuloConvenio = (id: string) => {
+    const nome = conveniosQ.data?.find((c) => c.id === id)?.nome;
+    return nome ? `Convênio ${nome}` : 'Convênio';
+  };
 
   // ============ KPIs ============
   // Receita pelo histórico de recebimentos: a baixa parcial conta no dia em que acontece, já sem a taxa do Asaas
@@ -549,6 +559,8 @@ export const AuditoriaPage = () => {
       {/* ============ Receitas + Despesas ============ */}
       {/* Empilhadas, cada uma na largura toda: lado a lado a tabela não cabia e rolava para o lado */}
       <div className="grid grid-cols-1 gap-4">
+        <ReceberPorConvenioCard habilitado />
+
         {/* Receitas */}
         <Card padded={false}>
           <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3">
@@ -619,6 +631,7 @@ export const AuditoriaPage = () => {
                           </p>
                           <p className="text-[11px] text-bokka-ink-3 mt-0.5 truncate">
                             {pacienteMap.get(c.pacienteId) || `Paciente #${c.pacienteId?.slice(-6)}`}
+                            {c.convenioId && ` · ${rotuloConvenio(c.convenioId)}`}
                             {' · '}
                             {formatDate(c.dataVencimento)}
                           </p>
@@ -630,6 +643,9 @@ export const AuditoriaPage = () => {
                           {credito && <p className="text-[11px] text-bokka-ink-3 mt-1 tabular-nums">{credito}</p>}
                           {devolvido > 0 && (
                             <p className="text-[11px] text-bokka-warning-ink mt-0.5 tabular-nums">{formatCurrency(devolvido)} devolvido</p>
+                          )}
+                          {(c.valorGlosado ?? 0) > 0 && (
+                            <p className="text-[11px] text-bokka-warning-ink mt-0.5 tabular-nums">{formatCurrency(c.valorGlosado)} glosado</p>
                           )}
                         </div>
                       </div>
@@ -645,7 +661,7 @@ export const AuditoriaPage = () => {
                             Receber
                           </button>
                         )}
-                        {podeReceber && podeCobrarAsaas && (
+                        {podeReceber && podeCobrarAsaas && !c.convenioId && (
                           <button
                             type="button"
                             onClick={() => setCobrancaConta(c)}
@@ -729,7 +745,10 @@ export const AuditoriaPage = () => {
                       <tr key={c.id} className="hover:bg-bokka-surface-3/60">
                         <td className="px-4 py-3" title={`${descricao} · ${paciente}`}>
                           <div className="font-semibold text-bokka-ink truncate">{descricao}</div>
-                          <div className="text-[11px] text-bokka-ink-3 mt-0.5 truncate">{paciente}</div>
+                          <div className="text-[11px] text-bokka-ink-3 mt-0.5 truncate">
+                            {paciente}
+                            {c.convenioId && ` · ${rotuloConvenio(c.convenioId)}`}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-bokka-ink-2 tabular-nums whitespace-nowrap">
                           {formatDate(c.dataVencimento)}
@@ -743,6 +762,9 @@ export const AuditoriaPage = () => {
                           )}
                           {devolvido > 0 && (
                             <div className="text-[11px] text-bokka-warning-ink mt-0.5">{formatCurrency(devolvido)} devolvido</div>
+                          )}
+                          {(c.valorGlosado ?? 0) > 0 && (
+                            <div className="text-[11px] text-bokka-warning-ink mt-0.5">{formatCurrency(c.valorGlosado)} glosado</div>
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -765,7 +787,7 @@ export const AuditoriaPage = () => {
                                 Receber
                               </button>
                             )}
-                            {podeReceber && podeCobrarAsaas && (
+                            {podeReceber && podeCobrarAsaas && !c.convenioId && (
                               <button
                                 type="button"
                                 onClick={() => setCobrancaConta(c)}

@@ -75,6 +75,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
       origemPercentualComissao: _origem,
       valorFixoComissaoCentavos: _fixo,
       valorFixoDaParcelaCentavos: _fixoParcela,
+      valorGlosado: _glosado,
       dentistaId,
       ...resto
     } = values;
@@ -82,6 +83,7 @@ export const ContaReceberForm = ({ initial, onSubmit, onCancel }: ContaReceberFo
     void _origem;
     void _fixo;
     void _fixoParcela;
+    void _glosado;
     if (!dentistas.disponivel) return resto;
     if (initial?.id) return { ...resto, dentistaId: dentistaId ?? '' };
     return dentistaId ? { ...resto, dentistaId } : resto;

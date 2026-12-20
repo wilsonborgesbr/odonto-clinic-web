@@ -4,8 +4,11 @@ import { semDerrubar } from '../lib/erros';
 import { invalidarRelatoriosFinanceiros } from './relatorioService';
 import type { OpcoesConsulta } from '../lib/erros';
 import type {
+  BaixaLoteConvenioRequest,
+  BaixaLoteConvenioResponse,
   ContaPagar,
   ContaReceber,
+  ResumoReceberConvenios,
   RegistrarRecebimentoRequest,
   StatusFinanceiroEnum,
   VersaoFinanceiroDTO,
@@ -31,6 +34,12 @@ export const contaReceberService = {
   excluir: async (id: string) => {
     await api.delete(`/api/contas-receber/${id}`);
   },
+  porConvenio: async (convenioId: string) =>
+    (await api.get<ContaReceber[]>('/api/contas-receber', { params: { convenioId } })).data,
+  resumoConvenios: async (de: string, ate: string) =>
+    (await api.get<ResumoReceberConvenios>('/api/contas-receber/convenios/resumo', { params: { de, ate } })).data,
+  baixaLote: async (convenioId: string, corpo: BaixaLoteConvenioRequest) =>
+    (await api.post<BaixaLoteConvenioResponse>(`/api/contas-receber/convenios/${convenioId}/baixa-lote`, corpo)).data,
 };
 
 export const contaReceberKeys = {
@@ -39,6 +48,34 @@ export const contaReceberKeys = {
   byPaciente: (pid: string) => [...contaReceberKeys.all, 'byPaciente', pid] as const,
   byStatus: (s: StatusFinanceiroEnum) => [...contaReceberKeys.all, 'byStatus', s] as const,
   detail: (id: string) => [...contaReceberKeys.all, 'detail', id] as const,
+  byConvenio: (cid: string) => [...contaReceberKeys.all, 'byConvenio', cid] as const,
+  resumoConvenios: (de: string, ate: string) => [...contaReceberKeys.all, 'resumoConvenios', de, ate] as const,
+};
+
+/** A receber por convênio no período; fica de fora sem a permissão financeira (enabled). */
+export const useResumoReceberConvenios = (de: string, ate: string, options?: OpcoesConsulta) =>
+  useQuery({
+    queryKey: contaReceberKeys.resumoConvenios(de, ate),
+    queryFn: () => contaReceberService.resumoConvenios(de, ate),
+    enabled: !!de && !!ate && (options?.enabled ?? true),
+    ...semDerrubar(options?.auxiliar),
+  });
+
+export const useContasReceberPorConvenio = (convenioId: string | undefined) =>
+  useQuery({
+    queryKey: contaReceberKeys.byConvenio(convenioId ?? ''),
+    queryFn: () => contaReceberService.porConvenio(convenioId!),
+    enabled: !!convenioId,
+  });
+
+export const useBaixaLoteConvenio = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ convenioId, corpo }: { convenioId: string; corpo: BaixaLoteConvenioRequest }) =>
+      contaReceberService.baixaLote(convenioId, corpo),
+    onSettled: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: contaReceberKeys.all }), invalidarRelatoriosFinanceiros(qc)]),
+  });
 };
 
 export const useContasReceber = (options?: OpcoesConsulta) =>
