@@ -154,9 +154,10 @@ export const useCriarUsuario = () => {
 export const useAtualizarUsuario = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: AtualizarUsuarioPayload }) =>
+    // encerraSessao: o dono trocou a própria senha aqui; o token atual deixa de valer, então nada é recarregado
+    mutationFn: ({ id, payload }: { id: string; payload: AtualizarUsuarioPayload; encerraSessao?: boolean }) =>
       usuarioService.atualizar(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: usuarioKeys.all }),
+    onSuccess: (_d, { encerraSessao }) => (encerraSessao ? undefined : qc.invalidateQueries({ queryKey: usuarioKeys.all })),
     // Mesmo motivo da criação: o vínculo escolhido pode não estar mais livre.
     onError: () => qc.invalidateQueries({ queryKey: usuarioKeys.vinculos() }),
   });

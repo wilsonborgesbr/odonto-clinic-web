@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { ImageUp, Trash2 } from 'lucide-react';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import { ApiError } from '../../lib/api';
+import { cn } from '../../lib/utils';
 import { useEnviarLogoClinica, useLogoClinica, useRemoverLogoClinica } from '../../services/logoClinicaService';
 import { Button } from '../ui/Button';
-import { Card, CardHeader } from '../ui/Card';
 import { ConfirmModal } from '../ui/Modal';
 import { Skeleton } from '../ui/Skeleton';
 import { bokkaToast } from '../ui/Toast';
@@ -33,8 +34,9 @@ const reduzir = (arquivo: File): Promise<Blob> =>
     img.src = url;
   });
 
-/** Logotipo da clínica no cabeçalho dos PDFs de relatório. Só proprietário ou sócio. */
-export const LogoClinicaCard = () => {
+/** Logotipo no cabeçalho dos PDFs de relatório, dentro dos dados da clínica. Só proprietário ou sócio. */
+export const LogoClinicaPainel = () => {
+  const { doTermo } = useTermoClinica();
   const logoQ = useLogoClinica();
   const enviarM = useEnviarLogoClinica();
   const removerM = useRemoverLogoClinica();
@@ -57,7 +59,7 @@ export const LogoClinicaCard = () => {
         return;
       }
       await enviarM.mutateAsync(imagem);
-      bokkaToast.success('Logotipo da clínica salvo.');
+      bokkaToast.success(`Logotipo ${doTermo} salvo.`);
     } catch (err) {
       setErro(
         err instanceof ApiError
@@ -71,7 +73,7 @@ export const LogoClinicaCard = () => {
     try {
       await removerM.mutateAsync();
       setConfirmarRemocao(false);
-      bokkaToast.success('Logotipo da clínica removido.');
+      bokkaToast.success(`Logotipo ${doTermo} removido.`);
     } catch (err) {
       setConfirmarRemocao(false);
       setErro(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível remover o logotipo. Tente novamente.');
@@ -80,22 +82,32 @@ export const LogoClinicaCard = () => {
 
   const logo = logoQ.data;
   return (
-    <Card>
-      <CardHeader
-        title="Logotipo da clínica"
-        subtitle="Aparece no cabeçalho dos relatórios em PDF. Sem logotipo, os relatórios exibem o do Bokka."
-      />
+    <section aria-labelledby="titulo-logotipo" className="rounded-lg border border-bokka-border bg-bokka-surface-2 p-4">
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex h-24 w-48 items-center justify-center rounded-lg border border-bokka-border bg-white p-2">
+        {/* Com logotipo, fundo branco como a folha do PDF (também no tema escuro); sem ele, o fundo do tema */}
+        <div
+          className={cn(
+            'flex h-24 w-48 items-center justify-center rounded-lg border border-bokka-border p-2',
+            logoQ.data ? 'bg-white' : 'bg-bokka-surface',
+          )}
+        >
           {logoQ.isLoading ? (
             <Skeleton className="h-full w-full" />
           ) : logo ? (
-            <img src={logo.dataUrl} alt="Logotipo atual da clínica" className="max-h-full max-w-full object-contain" />
+            <img src={logo.dataUrl} alt={`Logotipo atual ${doTermo}`} className="max-h-full max-w-full object-contain" />
           ) : (
             <span className="text-xs text-bokka-ink-3">Nenhum logotipo enviado</span>
           )}
         </div>
-        <div className="space-y-2">
+        <div className="min-w-[14rem] flex-1 space-y-2">
+          <div>
+            <h3 id="titulo-logotipo" className="text-sm font-semibold text-bokka-ink">
+              Logotipo {doTermo}
+            </h3>
+            <p className="mt-0.5 text-xs text-bokka-ink-3">
+              Exibido no cabeçalho dos relatórios em PDF. Sem logotipo, os relatórios usam a marca do Bokka.
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -141,6 +153,6 @@ export const LogoClinicaCard = () => {
         danger
         loading={removerM.isPending}
       />
-    </Card>
+    </section>
   );
 };

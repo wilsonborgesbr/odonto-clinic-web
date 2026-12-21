@@ -36,6 +36,8 @@ interface AuthContextType {
   updateEmail: (email: string) => Promise<void>;
   /** Nome novo da clínica no topo depois de salvar os dados (o token só muda no próximo login). */
   atualizarNomeClinica: (nome: string) => void;
+  /** Troca o token da sessão atual (alteração de senha: as outras sessões deixam de valer). */
+  trocarToken: (jwt: string) => void;
   /** Verifica se o usuário atual possui uma permissão específica. */
   hasPermissao: (permissao: PermissaoEnum) => boolean;
 }
@@ -167,6 +169,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [user?.email],
   );
 
+  const trocarToken = useCallback((jwt: string) => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, jwt);
+    setToken(jwt);
+  }, []);
+
   const atualizarNomeClinica = useCallback((nome: string) => {
     setUser((u) => (u ? { ...u, clinicaNome: nome } : u));
   }, []);
@@ -208,9 +215,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       updateName,
       updateEmail,
       atualizarNomeClinica,
+      trocarToken,
       hasPermissao,
     }),
-    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, atualizarNomeClinica, hasPermissao],
+    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, atualizarNomeClinica, trocarToken, hasPermissao],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -21,7 +21,13 @@ const ROTA = '/api/clinica/dados';
 export const dadosClinicaKeys = { all: ['dados-clinica'] as const };
 
 export const useDadosClinica = (enabled = true) =>
-  useQuery({ queryKey: dadosClinicaKeys.all, queryFn: async () => (await api.get<DadosClinica>(ROTA)).data, enabled });
+  useQuery({
+    queryKey: dadosClinicaKeys.all,
+    queryFn: async () => (await api.get<DadosClinica>(ROTA)).data,
+    enabled,
+    // Também define o termo (clínica ou consultório) no topo e nos menus: muda pouco
+    staleTime: 5 * 60_000,
+  });
 
 /** Só proprietário ou sócio. Devolve os dados gravados (o nome novo vai para o topo). */
 export const useSalvarDadosClinica = () => {

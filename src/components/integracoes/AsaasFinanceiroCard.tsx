@@ -7,6 +7,7 @@ import { ApiError } from '../../lib/api';
 import { useRecursoForaDoPlano } from '../../services/assinaturaService';
 import { useStatusAsaasFinanceiro } from '../../services/asaasFinanceiroService';
 import { AsaasConectar } from './AsaasConectar';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import { AsaasConexaoAtual } from './AsaasConexaoAtual';
 
 /**
@@ -15,6 +16,7 @@ import { AsaasConexaoAtual } from './AsaasConexaoAtual';
  * conectar uma nova só no Pro e no Master.
  */
 export const AsaasFinanceiroCard = () => {
+  const { pf } = useTermoClinica();
   const statusQ = useStatusAsaasFinanceiro();
   const status = statusQ.data;
   const foraDoPlano = useRecursoForaDoPlano('asaasFinanceiro');
@@ -33,7 +35,7 @@ export const AsaasFinanceiroCard = () => {
             </span>
           </div>
           <p className="text-xs text-bokka-ink-3 mt-1 text-pretty">
-            Conecte a conta Asaas da sua clínica ou consultório para cobrar pacientes por aqui. Os pagamentos caem
+            Conecte a conta Asaas {pf ? 'do seu consultório' : 'da sua clínica'} para cobrar pacientes por aqui. Os pagamentos caem
             direto na sua conta.
           </p>
         </div>

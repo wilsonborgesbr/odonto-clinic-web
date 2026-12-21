@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { LogoClinicaPainel } from './LogoClinicaPainel';
 import { applyApiError } from '../../lib/formErrors';
 import { coletarErros, omitirVazios, validateCep, validateCnpj, validateCpf, validateEmail, validatePhone } from '../../lib/utils';
 import { useDadosClinica, useSalvarDadosClinica, type DadosClinica, type TipoPessoaClinica } from '../../services/dadosClinicaService';
@@ -22,17 +24,18 @@ const TIPOS: { valor: TipoPessoaClinica; rotulo: string }[] = [
   { valor: 'PF', rotulo: 'Pessoa física' },
 ];
 
-/** Dados cadastrais da clínica ou do consultório. Só proprietário ou sócio. */
+/** Dados cadastrais e logotipo (pessoa jurídica: clínica; pessoa física: consultório). Só proprietário ou sócio. */
 export const DadosClinicaCard = () => {
   const dadosQ = useDadosClinica();
+  const { doTermo } = useTermoClinica();
   return (
     <Card>
-      <CardHeader title="Dados da clínica" subtitle="Identificação e contato da clínica ou do consultório." />
+      <CardHeader title={`Dados ${doTermo}`} subtitle={`Identificação, logotipo dos relatórios em PDF e contato ${doTermo}.`} />
       {dadosQ.isLoading ? (
         <SkeletonTableRows rows={3} />
       ) : dadosQ.isError || !dadosQ.data ? (
         <div className="flex items-center justify-between gap-3 text-sm text-bokka-ink-2">
-          Não foi possível carregar os dados da clínica.
+          Não foi possível carregar os dados {doTermo}.
           <Button size="sm" variant="secondary" onClick={() => void dadosQ.refetch()}>
             Tentar novamente
           </Button>
@@ -90,7 +93,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
     try {
       const salvo = await salvarM.mutateAsync(omitirVazios(corpo));
       atualizarNomeClinica(salvo.nome);
-      bokkaToast.success('Dados da clínica salvos.');
+      bokkaToast.success(`Dados ${pf ? 'do consultório' : 'da clínica'} salvos.`);
     } catch (err) {
       applyApiError(err, { campos: CAMPOS_API, setErrors: setErros, setGlobalError: setErroGeral });
     }
@@ -106,6 +109,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       )}
       <GrupoOpcoes legenda="Tipo de cadastro" opcoes={TIPOS} valor={v.tipoPessoa} onValor={(t) => set('tipoPessoa', t)} desabilitado={salvarM.isPending} />
       {erros.tipoPessoa && <p className="text-xs font-medium text-bokka-danger-ink">{erros.tipoPessoa}</p>}
+      <LogoClinicaPainel />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Input
           label={pf ? 'Nome do consultório' : 'Nome da clínica'}
@@ -157,7 +161,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       </div>
       <div className="flex justify-end">
         <Button type="submit" loading={salvarM.isPending}>
-          Salvar dados
+          Salvar dados {pf ? 'do consultório' : 'da clínica'}
         </Button>
       </div>
     </form>

@@ -365,7 +365,7 @@ export const NotificationsPanel = () => {
           descricao="Todas as categorias de notificação estão desativadas em Configurações."
           actionLabel="Abrir configurações"
           onAction={() => {
-            navigate('/configuracoes');
+            navigate('/configuracoes?secao=notificacoes');
             setOpen(false);
           }}
         />
@@ -431,7 +431,7 @@ export const NotificationsPanel = () => {
         <button
           type="button"
           onClick={() => {
-            navigate('/configuracoes');
+            navigate('/configuracoes?secao=notificacoes');
             setOpen(false);
           }}
           className="text-[11px] font-semibold text-bokka-ink-3 hover:text-bokka-primary-text transition-colors"

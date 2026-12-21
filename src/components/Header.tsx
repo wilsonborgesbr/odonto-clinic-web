@@ -9,6 +9,7 @@ import { NotificationsPanel } from './NotificationsPanel';
 import { SeletorTema } from './SeletorTema';
 import { photoKeys } from '../lib/profilePhotos';
 import type { RoleEnum } from '../types';
+import { useTermoClinica } from '../hooks/useTermoClinica';
 
 const roleLabel: Record<RoleEnum, string> = {
   PROPRIETARIO: 'Proprietário(a)',
@@ -27,6 +28,7 @@ interface HeaderProps {
 
 export const Header = ({ onToggleSidebar }: HeaderProps) => {
   const { user, logout } = useAuth();
+  const { Termo } = useTermoClinica();
   const navigate = useNavigate();
   const photoKey = useMemo(() => photoKeys.user(user?.email), [user?.email]);
 
@@ -87,7 +89,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
                   <div className="text-xs text-bokka-ink-3 truncate">{user?.email}</div>
                   {(user?.clinicaNome || user?.clinicaCodigo) && (
                     <div className="text-[10px] text-bokka-ink-3 truncate mt-1">
-                      Clínica: <span className="font-semibold text-bokka-primary-text">{user.clinicaNome || user.clinicaCodigo}</span>
+                      {Termo}: <span className="font-semibold text-bokka-primary-text">{user.clinicaNome || user.clinicaCodigo}</span>
                     </div>
                   )}
                 </div>

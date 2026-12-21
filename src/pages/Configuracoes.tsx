@@ -6,6 +6,9 @@ import {
   Calendar,
   Wallet,
   CreditCard,
+  Building2,
+  Tags,
+  Plug,
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { bokkaToast } from '../components/ui/Toast';
@@ -13,9 +16,10 @@ import { AsaasFinanceiroCard } from '../components/integracoes/AsaasFinanceiroCa
 import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { TabelaParticularCard } from '../components/configuracoes/TabelaParticularCard';
-import { LogoClinicaCard } from '../components/configuracoes/LogoClinicaCard';
 import { DadosClinicaCard } from '../components/configuracoes/DadosClinicaCard';
 import { useAuth } from '../context/AuthContext';
+import { Abas, type ItemAba } from '../components/ui/Abas';
+import { useTermoClinica } from '../hooks/useTermoClinica';
 import { googleCalendarKeys } from '../services/googleCalendarService';
 import { mensagemRetornoGoogle } from '../lib/googleCalendar';
 import { cn } from '../lib/utils';
@@ -35,6 +39,8 @@ const DEFAULTS: Prefs = {
 };
 
 const PREFS_KEY = 'bokka:preferences';
+
+type Secao = 'clinica' | 'precos' | 'integracoes' | 'notificacoes';
 
 const readPrefs = (): Prefs => {
   try {
@@ -56,6 +62,8 @@ export const Configuracoes = () => {
 
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   useRetornoGoogleCalendar();
+  const { Termo, doTermo } = useTermoClinica();
+  const [params, setParams] = useSearchParams();
 
   useEffect(() => {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -64,78 +72,105 @@ export const Configuracoes = () => {
   const togglePref = <K extends keyof Prefs>(k: K) =>
     setPrefs((prev) => ({ ...prev, [k]: !prev[k] }));
 
+  // Seções na ordem de mercado; as do proprietário ou sócio continuam restritas
+  const temNotificacoes = canFinanceiro || canAgendamentos || canEstoque;
+  const secoes: ItemAba<Secao>[] = [
+    ...(ehDono ? [{ id: 'clinica' as const, rotulo: Termo, icone: <Building2 className="h-4 w-4" strokeWidth={1.75} /> }] : []),
+    ...(ehDono && hasPermissao('PROCEDIMENTOS')
+      ? [{ id: 'precos' as const, rotulo: 'Tabela de preços', icone: <Tags className="h-4 w-4" strokeWidth={1.75} /> }]
+      : []),
+    { id: 'integracoes', rotulo: 'Integrações', icone: <Plug className="h-4 w-4" strokeWidth={1.75} /> },
+    ...(temNotificacoes
+      ? [{ id: 'notificacoes' as const, rotulo: 'Notificações', icone: <Bell className="h-4 w-4" strokeWidth={1.75} /> }]
+      : []),
+  ];
+  // ?secao= abre uma seção (atalhos de Relatórios e das notificações); a volta do Google cai em Integrações
+  const pedida = params.get('secao') ?? (params.has('googleCalendar') ? 'integracoes' : null);
+  const secao = secoes.find((x) => x.id === pedida)?.id ?? secoes[0].id;
+  const escolher = (id: Secao) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.set('secao', id);
+        return n;
+      },
+      { replace: true },
+    );
+
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Gerencie os dados, as notificações, os preços e as integrações da clínica.
+          Gerencie os dados, a tabela de preços, as integrações e os alertas {doTermo}.
         </p>
       </div>
 
-      {/* ============ Notificações — mostra só toggles que o cargo do usuário acessa ============ */}
-      {(canFinanceiro || canAgendamentos || canEstoque) && (
-      <Card>
-        <CardHeader
-          title="Notificações"
-          subtitle="Defina os alertas exibidos na central de notificações."
-        />
-        <ul className="divide-y divide-bokka-border -mx-5 -my-1">
-          {canFinanceiro && (
-            <ToggleRow
-              icon={<Wallet className="w-4 h-4" strokeWidth={1.75} />}
-              title="Pagamentos recebidos"
-              description="Cobranças quitadas por pacientes."
-              enabled={prefs.notifyPagamentos}
-              onToggle={() => togglePref('notifyPagamentos')}
-            />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
+        <nav className="min-w-0 lg:sticky lg:top-20">
+          <Abas itens={secoes} valor={secao} onValor={escolher} rotulo="Seções das configurações" prefixo="config" lateral />
+        </nav>
+
+        <div id={`config-painel-${secao}`} role="tabpanel" aria-labelledby={`config-aba-${secao}`} className="min-w-0 space-y-6">
+          {secao === 'clinica' && <DadosClinicaCard />}
+
+          {secao === 'precos' && <TabelaParticularCard />}
+
+          {secao === 'integracoes' && (
+            <>
+              <GoogleCalendarCard />
+              {/* Conta Asaas e NFS-e: o backend só aceita proprietário ou sócio */}
+              {ehDono && <AsaasFinanceiroCard />}
+              {ehDono && <AsaasFiscalCard />}
+            </>
           )}
-          {canAgendamentos && (
-            <ToggleRow
-              icon={<Calendar className="w-4 h-4" strokeWidth={1.75} />}
-              title="Novos agendamentos"
-              description="Consultas marcadas na agenda."
-              enabled={prefs.notifyAgendamentos}
-              onToggle={() => togglePref('notifyAgendamentos')}
-            />
+
+          {/* Notificações: só os alertas que o cargo do usuário acessa */}
+          {secao === 'notificacoes' && (
+            <Card>
+              <CardHeader title="Notificações" subtitle="Defina os alertas exibidos na central de notificações." />
+              <ul className="divide-y divide-bokka-border -mx-5 -my-1">
+                {canFinanceiro && (
+                  <ToggleRow
+                    icon={<Wallet className="w-4 h-4" strokeWidth={1.75} />}
+                    title="Pagamentos recebidos"
+                    description="Cobranças quitadas por pacientes."
+                    enabled={prefs.notifyPagamentos}
+                    onToggle={() => togglePref('notifyPagamentos')}
+                  />
+                )}
+                {canAgendamentos && (
+                  <ToggleRow
+                    icon={<Calendar className="w-4 h-4" strokeWidth={1.75} />}
+                    title="Novos agendamentos"
+                    description="Consultas marcadas na agenda."
+                    enabled={prefs.notifyAgendamentos}
+                    onToggle={() => togglePref('notifyAgendamentos')}
+                  />
+                )}
+                {canEstoque && (
+                  <ToggleRow
+                    icon={<Bell className="w-4 h-4" strokeWidth={1.75} />}
+                    title="Estoque baixo"
+                    description="Itens abaixo do mínimo cadastrado."
+                    enabled={prefs.notifyEstoqueBaixo}
+                    onToggle={() => togglePref('notifyEstoqueBaixo')}
+                  />
+                )}
+                {canFinanceiro && (
+                  <ToggleRow
+                    icon={<CreditCard className="w-4 h-4" strokeWidth={1.75} />}
+                    title="Despesas próximas do vencimento"
+                    description="Contas a pagar com vencimento em até 7 dias."
+                    enabled={prefs.notifyDespesas}
+                    onToggle={() => togglePref('notifyDespesas')}
+                  />
+                )}
+              </ul>
+            </Card>
           )}
-          {canEstoque && (
-            <ToggleRow
-              icon={<Bell className="w-4 h-4" strokeWidth={1.75} />}
-              title="Estoque baixo"
-              description="Itens abaixo do mínimo cadastrado."
-              enabled={prefs.notifyEstoqueBaixo}
-              onToggle={() => togglePref('notifyEstoqueBaixo')}
-            />
-          )}
-          {canFinanceiro && (
-            <ToggleRow
-              icon={<CreditCard className="w-4 h-4" strokeWidth={1.75} />}
-              title="Despesas próximas do vencimento"
-              description="Contas a pagar com vencimento em até 7 dias."
-              enabled={prefs.notifyDespesas}
-              onToggle={() => togglePref('notifyDespesas')}
-            />
-          )}
-        </ul>
-      </Card>
-      )}
-
-      {/* ============ Dados da clínica e logotipo: só proprietário ou sócio ============ */}
-      {ehDono && <DadosClinicaCard />}
-      {ehDono && <LogoClinicaCard />}
-
-      {/* ============ Tabela de preços particular: o backend só aceita proprietário ou sócio ============ */}
-      {ehDono && hasPermissao('PROCEDIMENTOS') && <TabelaParticularCard />}
-
-      {/* ============ Google Calendar (integração real) ============ */}
-      <GoogleCalendarCard />
-
-      {/* ============ Conta Asaas da clínica (cobrança de pacientes) ============ */}
-      {ehDono && <AsaasFinanceiroCard />}
-
-      {/* ============ Notas fiscais (NFS-e) pelo Asaas: só com a conta conectada e ativa ============ */}
-      {ehDono && <AsaasFiscalCard />}
+        </div>
+      </div>
     </div>
   );
 };
@@ -164,6 +199,7 @@ const useRetornoGoogleCalendar = () => {
     const proximo = new URLSearchParams(params);
     proximo.delete('googleCalendar');
     proximo.delete('motivo');
+    proximo.set('secao', 'integracoes');
     setParams(proximo, { replace: true });
   }, [params, setParams, qc]);
 };

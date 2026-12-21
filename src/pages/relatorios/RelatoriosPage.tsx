@@ -19,6 +19,7 @@ import { Badge } from '../../components/ui/Badge';
 import { useAuth } from '../../context/AuthContext';
 import { usePlanoRelatorios, usePlanosAssinatura } from '../../services/assinaturaService';
 import { useLogoClinica } from '../../services/logoClinicaService';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import type { PermissaoEnum } from '../../types';
 
 /** O que o plano sem relatórios avançados (Start) vê de cada relatório. */
@@ -165,6 +166,7 @@ export const RelatoriosPage = () => {
   // Atalho para o logotipo nos PDFs: só proprietário ou sócio e só enquanto a clínica não tiver logotipo
   const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
   const logoQ = useLogoClinica(ehDono);
+  const { doTermo } = useTermoClinica();
   const plano = usePlanoRelatorios();
   const planos = usePlanosAssinatura().data;
   const basico = !!plano.foraDoPlano;
@@ -190,11 +192,11 @@ export const RelatoriosPage = () => {
         </p>
         {ehDono && logoQ.isSuccess && logoQ.data === null && (
           <Link
-            to="/configuracoes"
+            to="/configuracoes?secao=clinica"
             className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-bokka-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-bokka-focus"
           >
             <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            Adicionar o logotipo da clínica aos relatórios
+            Adicionar o logotipo {doTermo} aos relatórios
           </Link>
         )}
       </div>

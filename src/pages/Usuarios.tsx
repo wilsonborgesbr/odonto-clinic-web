@@ -157,7 +157,7 @@ const statusBadge: Record<StatusUsuario, { tone: 'success' | 'warning' | 'neutra
 };
 
 export const Usuarios = () => {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, logout } = useAuth();
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<UsuarioDTO | null>(null);
   const [confirmarInativar, setConfirmarInativar] = useState<UsuarioDTO | null>(null);
@@ -427,7 +427,14 @@ export const Usuarios = () => {
             }}
             onSubmit={async (payload, id, vinculo) => {
               if (id) {
-                await atualizarM.mutateAsync({ id, payload: { ...payload, ...vinculo } });
+                // Trocar a própria senha por aqui encerra todas as sessões, inclusive esta (sem token novo)
+                const encerraSessao = id === currentUser?.id && !!payload.novaSenha;
+                await atualizarM.mutateAsync({ id, payload: { ...payload, ...vinculo }, encerraSessao });
+                if (encerraSessao) {
+                  bokkaToast.success('Senha alterada. Entre novamente com a nova senha.');
+                  logout();
+                  return;
+                }
                 // Trocar o e-mail de quem está pendente cancela o convite antigo e dispara outro para o novo endereço.
                 const novoConvite =
                   formInitial?.ativo &&

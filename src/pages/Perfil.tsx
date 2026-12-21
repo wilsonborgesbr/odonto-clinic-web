@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { Trash2, Mail, User as UserIcon, Shield, Building2, KeyRound, LogOut, Pencil, Check, X } from 'lucide-react';
+import { Trash2, Mail, User as UserIcon, Shield, Building2, KeyRound, Lock, LogOut, Pencil, Check, X } from 'lucide-react';
 import { AlterarSenhaCard } from '../components/perfil/AlterarSenhaCard';
+import { Abas } from '../components/ui/Abas';
+import { useTermoClinica } from '../hooks/useTermoClinica';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
@@ -25,6 +27,8 @@ const roleLabel: Record<RoleEnum, string> = {
 
 export const Perfil = () => {
   const { user, logout, updateName, updateEmail } = useAuth();
+  const { Termo } = useTermoClinica();
+  const [aba, setAba] = useState<'dados' | 'seguranca'>('dados');
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -131,53 +135,64 @@ export const Perfil = () => {
     if (e.key === 'Escape') cancelEditingEmail();
   };
 
+  const papel = roleLabel[user?.role ?? 'DENTISTA'];
+  const estabelecimento = user?.clinicaNome || user?.clinicaCodigo;
+
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Meu perfil</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Atualize sua foto e seus dados de acesso.
+          Atualize sua foto, seus dados de acesso e sua senha.
         </p>
       </div>
 
+      {/* Faixa de identificação: foto (clique para trocar), nome, cargo e onde trabalha */}
       <Card>
-        <CardHeader
-          title="Foto de perfil"
-          subtitle="Exibida na barra superior."
-        />
-        <div className="flex flex-wrap items-center gap-6">
-          <Avatar
-            photoKey={photoKey}
-            name={user?.name || user?.email}
-            size="2xl"
-            editable
-            ring
-          />
-          <div className="flex-1 min-w-[240px] space-y-2">
-            <p className="text-sm text-bokka-ink-2 leading-relaxed">
-              Selecione a imagem para alterar.
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="shrink-0 self-start sm:self-auto">
+            <Avatar photoKey={photoKey} name={user?.name || user?.email} size="2xl" editable ring />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-semibold text-bokka-ink break-words">{user?.name || 'Usuário'}</p>
+            <p className="text-sm text-bokka-ink-2 mt-0.5 break-words">
+              {papel}
+              {/* "Clínica Odonto Sul" já diz o termo: não repete "Clínica Clínica" */}
+              {estabelecimento &&
+                ` · ${estabelecimento.toLowerCase().startsWith(Termo.toLowerCase()) ? '' : `${Termo} `}${estabelecimento}`}
             </p>
-            <p className="text-xs text-bokka-ink-3">
-              Formatos aceitos: JPG, PNG ou WEBP. Tamanho máximo depois de comprimida: 400 KB.
+            <p className="text-xs text-bokka-ink-3 mt-2">
+              Clique na foto para alterar. JPG, PNG ou WEBP, até 400 KB depois de comprimida.
             </p>
-            <div className="pt-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<Trash2 />}
-                onClick={() => setConfirmRemove(true)}
-                disabled={!photoKey}
-              >
-                Remover foto atual
-              </Button>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" size="sm" icon={<Trash2 />} onClick={() => setConfirmRemove(true)} disabled={!photoKey}>
+              Remover foto
+            </Button>
+            <Button variant="secondary" size="sm" icon={<LogOut />} onClick={() => setConfirmLogout(true)}>
+              Sair da conta
+            </Button>
           </div>
         </div>
       </Card>
 
+      <Abas
+        itens={[
+          { id: 'dados', rotulo: 'Dados pessoais', icone: <UserIcon className="h-4 w-4" strokeWidth={1.75} /> },
+          { id: 'seguranca', rotulo: 'Segurança', icone: <Lock className="h-4 w-4" strokeWidth={1.75} /> },
+        ]}
+        valor={aba}
+        onValor={setAba}
+        rotulo="Seções do perfil"
+        prefixo="perfil"
+      />
+
+      <div id={`perfil-painel-${aba}`} role="tabpanel" aria-labelledby={`perfil-aba-${aba}`}>
+      {aba === 'seguranca' && <AlterarSenhaCard />}
+      {aba === 'dados' && (
       <Card>
-        <CardHeader title="Dados da conta" />
-        <ul className="space-y-4">
+        <CardHeader title="Dados pessoais" subtitle="Nome e e-mail usados no acesso ao Bokka." />
+        <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <li className="flex items-start gap-3">
             <span className="w-9 h-9 rounded-lg bg-bokka-primary-soft text-bokka-primary-text flex items-center justify-center shrink-0">
               <UserIcon className="w-4 h-4" strokeWidth={1.75} />
@@ -303,30 +318,20 @@ export const Perfil = () => {
           {(user?.clinicaNome || user?.clinicaCodigo) && (
             <InfoRow
               icon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
-              label="Clínica"
+              label={Termo}
               value={user.clinicaNome || user.clinicaCodigo || ''}
             />
           )}
           {user?.clinicaNome && user.clinicaCodigo && (
             <InfoRow
               icon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
-              label="Código de acesso da clínica"
+              label="Código de acesso"
               value={user.clinicaCodigo}
             />
           )}
         </ul>
       </Card>
-
-      <AlterarSenhaCard />
-
-      <div className="flex justify-end">
-        <Button
-          variant="secondary"
-          icon={<LogOut />}
-          onClick={() => setConfirmLogout(true)}
-        >
-          Sair da conta
-        </Button>
+      )}
       </div>
 
       <ConfirmModal

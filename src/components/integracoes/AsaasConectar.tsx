@@ -11,10 +11,11 @@ import { Recolhivel } from './Recolhivel';
 import { ApiError } from '../../lib/api';
 import { ehForaDoPlano } from '../../lib/assinatura';
 import { assinaturaKeys } from '../../services/assinaturaService';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import { asaasFinanceiroKeys, useConectarAsaasFinanceiro } from '../../services/asaasFinanceiroService';
 
-const PASSOS = [
-  'Entre na conta da clínica ou consultório em asaas.com.',
+const passos = (doTermo: string) => [
+  `Entre na conta ${doTermo} em asaas.com.`,
   'No menu, entre em Configurações → Integrações → API.',
   'Gere uma nova chave do Asaas e copie o código inteiro (ele começa com $aact_). Atenção: o Asaas exibe essa chave uma única vez.',
   'Cole a chave no campo abaixo e clique em Conectar.',
@@ -25,6 +26,7 @@ const PASSOS = [
  * navegador, e sai da memória da mutação (reset) assim que o envio termina.
  */
 export const AsaasConectar = () => {
+  const { doTermo, pf } = useTermoClinica();
   const qc = useQueryClient();
   const conectarM = useConectarAsaasFinanceiro();
   const [chave, setChave] = useState('');
@@ -90,7 +92,7 @@ export const AsaasConectar = () => {
         <div className="space-y-2 text-xs text-bokka-ink-2 leading-relaxed">
           <p>
             <strong className="font-semibold text-bokka-ink">Para que serve a chave:</strong> ela autoriza o Bokka a gerar
-            cobranças (Pix, boleto e cartão) usando a própria conta Asaas da sua clínica ou consultório. Sem essa conexão,
+            cobranças (Pix, boleto e cartão) usando a própria conta Asaas {pf ? 'do seu consultório' : 'da sua clínica'}. Sem essa conexão,
             o sistema não consegue emitir cobranças para os pacientes.
           </p>
           <p>
@@ -100,7 +102,7 @@ export const AsaasConectar = () => {
           </p>
           <p className="pt-1 font-semibold text-bokka-ink">Como gerar a chave no Asaas</p>
           <ol className="space-y-1.5">
-            {PASSOS.map((passo, i) => (
+            {passos(doTermo).map((passo, i) => (
               <li key={passo} className="flex gap-2">
                 <span
                   aria-hidden="true"

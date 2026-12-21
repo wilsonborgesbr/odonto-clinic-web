@@ -148,7 +148,7 @@ export interface AlterarMinhaSenhaRequest {
 
 export const useAlterarMinhaSenha = () =>
   useMutation({
-    mutationFn: async (corpo: AlterarMinhaSenhaRequest) => {
-      await api.put('/api/usuarios/me/senha', corpo);
-    },
+    // As outras sessões caem; a atual continua com o token novo devolvido
+    mutationFn: async (corpo: AlterarMinhaSenhaRequest) =>
+      (await api.put<{ mensagem: string; token?: string }>('/api/usuarios/me/senha', corpo)).data,
   });

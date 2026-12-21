@@ -12,13 +12,14 @@ import { useAssinatura, usePlanosAssinatura, useRecursoForaDoPlano } from '../..
 import { useStatusAsaasFinanceiro } from '../../services/asaasFinanceiroService';
 import { useSituacaoFiscal } from '../../services/notaFiscalAsaasService';
 import type { SituacaoFiscalDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import { AsaasFiscalPadroes } from './AsaasFiscalPadroes';
 
 /** Lado do Asaas que a clínica configura no painel deles; o Bokka só lê os indicadores. */
-const PASSOS_ASAAS = [
-  'Acesse a conta da clínica ou do consultório em asaas.com.',
+const passosAsaas = (doTermo: string) => [
+  `Acesse a conta ${doTermo} em asaas.com.`,
   'No painel do Asaas, abra a área de notas fiscais e entre nas configurações fiscais.',
-  'Informe a inscrição municipal e o regime tributário da clínica ou do consultório.',
+  `Informe a inscrição municipal e o regime tributário ${doTermo}.`,
   'Envie o certificado digital A1 ou os dados de acesso ao portal da prefeitura, conforme o Asaas solicitar para o seu município.',
   'Volte a esta tela e clique em Verificar novamente.',
 ];
@@ -28,6 +29,7 @@ const PASSOS_ASAAS = [
  * conta Asaas conectada e ativa. A situação vem do Asaas a cada consulta; os padrões de emissão ficam no Bokka.
  */
 export const AsaasFiscalCard = () => {
+  const { doTermo } = useTermoClinica();
   const status = useStatusAsaasFinanceiro().data;
   const ativo = !!status?.conectado && status.syncStatus === 'ATIVO';
   // Só consulta depois de saber o plano: no Start a consulta levaria 403 (mesmo padrão de useSaldoAsaas)
@@ -56,7 +58,7 @@ export const AsaasFiscalCard = () => {
             </span>
           </div>
           <p className="text-xs text-bokka-ink-3 mt-1 text-pretty">
-            Emissão da nota fiscal de serviço pela conta Asaas da clínica ou do consultório. O certificado digital e a
+            Emissão da nota fiscal de serviço pela conta Asaas {doTermo}. O certificado digital e a
             senha da prefeitura ficam somente no painel do Asaas: o Bokka não recebe nem armazena esses dados.
           </p>
         </div>
@@ -170,6 +172,7 @@ const SituacaoFiscal = ({
   verificando: boolean;
   onVerificar: () => void;
 }) => {
+  const { doTermo } = useTermoClinica();
   // O que falta é do lado do Asaas (painel deles) e o município permite emitir: o passo a passo resolve
   const semCredencial = s.tipoAutenticacao != null && s.credencialPrefeituraEnviada === false;
   // Conta de pessoa física: nenhum passo no painel resolve (precisa de uma conta com CNPJ), então o passo a passo some
@@ -252,7 +255,7 @@ const SituacaoFiscal = ({
             Como concluir a configuração no Asaas
           </h3>
           <ol className="mt-3 space-y-2 text-bokka-ink-2 leading-relaxed">
-            {PASSOS_ASAAS.map((passo, i) => (
+            {passosAsaas(doTermo).map((passo, i) => (
               <li key={passo} className="flex gap-2">
                 <span
                   aria-hidden="true"

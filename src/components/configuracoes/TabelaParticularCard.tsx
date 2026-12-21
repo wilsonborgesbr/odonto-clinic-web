@@ -73,6 +73,7 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
         <div className="rounded-md border border-bokka-danger/20 bg-bokka-danger-soft px-3 py-2 text-sm text-bokka-danger-ink">{erroGeral}</div>
       )}
       <TabelaValoresConvenio
+        abertoInicial
         campos={campos}
         onCampos={setCampos}
         vigencia={vigencia}
