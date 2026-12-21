@@ -85,9 +85,9 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
                     {user?.name || 'Usuário'}
                   </div>
                   <div className="text-xs text-bokka-ink-3 truncate">{user?.email}</div>
-                  {user?.clinicaCodigo && (
+                  {(user?.clinicaNome || user?.clinicaCodigo) && (
                     <div className="text-[10px] text-bokka-ink-3 truncate mt-1">
-                      Clínica: <span className="font-semibold text-bokka-primary-text">{user.clinicaCodigo}</span>
+                      Clínica: <span className="font-semibold text-bokka-primary-text">{user.clinicaNome || user.clinicaCodigo}</span>
                     </div>
                   )}
                 </div>

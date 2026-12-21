@@ -138,3 +138,17 @@ export const useRedefinirSenha = () =>
 
 export const useReenviarConfirmacao = () =>
   useMutation({ mutationFn: authService.reenviarConfirmacao });
+
+/** Troca da própria senha com a sessão ativa (contrato-perfil-clinica): exige a senha atual. */
+export interface AlterarMinhaSenhaRequest {
+  senhaAtual: string;
+  novaSenha: string;
+  confirmacao: string;
+}
+
+export const useAlterarMinhaSenha = () =>
+  useMutation({
+    mutationFn: async (corpo: AlterarMinhaSenhaRequest) => {
+      await api.put('/api/usuarios/me/senha', corpo);
+    },
+  });

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardList,
   HandCoins,
+  ImagePlus,
   Megaphone,
   Package,
   Percent,
@@ -17,6 +18,7 @@ import {
 import { Badge } from '../../components/ui/Badge';
 import { useAuth } from '../../context/AuthContext';
 import { usePlanoRelatorios, usePlanosAssinatura } from '../../services/assinaturaService';
+import { useLogoClinica } from '../../services/logoClinicaService';
 import type { PermissaoEnum } from '../../types';
 
 /** O que o plano sem relatórios avançados (Start) vê de cada relatório. */
@@ -159,7 +161,10 @@ const GRUPOS: GrupoCatalogo[] = [
 
 /** Página inicial dos relatórios: só os que o perfil pode abrir, com o que o plano inclui de cada um. */
 export const RelatoriosPage = () => {
-  const { hasPermissao } = useAuth();
+  const { hasPermissao, user } = useAuth();
+  // Atalho para o logotipo nos PDFs: só proprietário ou sócio e só enquanto a clínica não tiver logotipo
+  const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
+  const logoQ = useLogoClinica(ehDono);
   const plano = usePlanoRelatorios();
   const planos = usePlanosAssinatura().data;
   const basico = !!plano.foraDoPlano;
@@ -183,6 +188,15 @@ export const RelatoriosPage = () => {
           Números da clínica para acompanhar o caixa, o faturamento, as contas em atraso, a agenda, os pacientes, o
           estoque e as comissões dos dentistas, com exportação em PDF, Excel e CSV.
         </p>
+        {ehDono && logoQ.isSuccess && logoQ.data === null && (
+          <Link
+            to="/configuracoes"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-bokka-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-bokka-focus"
+          >
+            <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            Adicionar o logotipo da clínica aos relatórios
+          </Link>
+        )}
       </div>
 
       {grupos.map((g) => (

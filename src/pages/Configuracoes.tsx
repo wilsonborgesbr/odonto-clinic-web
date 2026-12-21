@@ -14,6 +14,7 @@ import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { TabelaParticularCard } from '../components/configuracoes/TabelaParticularCard';
 import { LogoClinicaCard } from '../components/configuracoes/LogoClinicaCard';
+import { DadosClinicaCard } from '../components/configuracoes/DadosClinicaCard';
 import { useAuth } from '../context/AuthContext';
 import { googleCalendarKeys } from '../services/googleCalendarService';
 import { mensagemRetornoGoogle } from '../lib/googleCalendar';
@@ -68,7 +69,7 @@ export const Configuracoes = () => {
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
-          Gerencie notificações, preços e integrações da clínica.
+          Gerencie os dados, as notificações, os preços e as integrações da clínica.
         </p>
       </div>
 
@@ -120,7 +121,8 @@ export const Configuracoes = () => {
       </Card>
       )}
 
-      {/* ============ Logotipo da clínica nos PDFs: só proprietário ou sócio ============ */}
+      {/* ============ Dados da clínica e logotipo: só proprietário ou sócio ============ */}
+      {ehDono && <DadosClinicaCard />}
       {ehDono && <LogoClinicaCard />}
 
       {/* ============ Tabela de preços particular: o backend só aceita proprietário ou sócio ============ */}

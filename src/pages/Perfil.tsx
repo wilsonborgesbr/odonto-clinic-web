@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Trash2, Mail, User as UserIcon, Shield, Building2, LogOut, Pencil, Check, X } from 'lucide-react';
+import { Trash2, Mail, User as UserIcon, Shield, Building2, KeyRound, LogOut, Pencil, Check, X } from 'lucide-react';
+import { AlterarSenhaCard } from '../components/perfil/AlterarSenhaCard';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
@@ -299,15 +300,24 @@ export const Perfil = () => {
             label="Cargo"
             value={roleLabel[user?.role ?? 'DENTISTA']}
           />
-          {user?.clinicaCodigo && (
+          {(user?.clinicaNome || user?.clinicaCodigo) && (
             <InfoRow
               icon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
               label="Clínica"
+              value={user.clinicaNome || user.clinicaCodigo || ''}
+            />
+          )}
+          {user?.clinicaNome && user.clinicaCodigo && (
+            <InfoRow
+              icon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
+              label="Código de acesso da clínica"
               value={user.clinicaCodigo}
             />
           )}
         </ul>
       </Card>
+
+      <AlterarSenhaCard />
 
       <div className="flex justify-end">
         <Button

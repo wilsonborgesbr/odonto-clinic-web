@@ -34,6 +34,8 @@ interface AuthContextType {
   logout: () => void;
   updateName: (name: string) => Promise<void>;
   updateEmail: (email: string) => Promise<void>;
+  /** Nome novo da clínica no topo depois de salvar os dados (o token só muda no próximo login). */
+  atualizarNomeClinica: (nome: string) => void;
   /** Verifica se o usuário atual possui uma permissão específica. */
   hasPermissao: (permissao: PermissaoEnum) => boolean;
 }
@@ -165,6 +167,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [user?.email],
   );
 
+  const atualizarNomeClinica = useCallback((nome: string) => {
+    setUser((u) => (u ? { ...u, clinicaNome: nome } : u));
+  }, []);
+
   const updateEmail = useCallback(
     async (email: string) => {
       const { data } = await api.put<AuthResponseDTO>('/auth/profile', {
@@ -201,9 +207,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       logout,
       updateName,
       updateEmail,
+      atualizarNomeClinica,
       hasPermissao,
     }),
-    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, hasPermissao],
+    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, atualizarNomeClinica, hasPermissao],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
