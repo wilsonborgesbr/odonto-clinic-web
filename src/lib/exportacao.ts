@@ -61,6 +61,8 @@ export interface RelatorioTabular {
   /** Ex.: "Outubro de 2026" (linha "Período:" do Excel) */
   periodo: string;
   nomeClinica?: string;
+  /** Logotipo da clínica no cabeçalho do PDF; sem ele, o logotipo do Bokka. */
+  logoClinica?: { dataUrl: string; formato: 'PNG' | 'JPEG'; largura: number; altura: number } | null;
   geradoEm: Date;
   /** Rótulo e valor principal (ex.: "Total no período", 128). */
   resumoRotulo: string;
@@ -361,11 +363,24 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   const util = largura - MARGEM * 2;
   const cor = (c: readonly [number, number, number]) => doc.setTextColor(c[0], c[1], c[2]);
 
-  // 1. Cabeçalho: marca (7 mm de altura, centrada na linha do Gerado em), data de geração e filete
+  // 1. Cabeçalho: logotipo da clínica (até 10 x 50 mm, proporção mantida) ou a marca do Bokka (7 mm de altura,
+  // centrada na linha do Gerado em), data de geração e filete
   const ALTURA_MARCA = 7;
-  if (marca) {
+  const logo = r.logoClinica;
+  let comLogoClinica = false;
+  if (logo && logo.largura > 0 && logo.altura > 0) {
+    const escala = Math.min(10 / logo.altura, 50 / logo.largura);
+    const alturaLogo = logo.altura * escala;
+    try {
+      doc.addImage(logo.dataUrl, logo.formato, MARGEM, 15.5 - alturaLogo / 2, logo.largura * escala, alturaLogo, 'logo-clinica', 'SLOW');
+      comLogoClinica = true;
+    } catch {
+      // Imagem recusada pelo jsPDF (arquivo corrompido ou formato inesperado): segue com a marca do Bokka
+    }
+  }
+  if (!comLogoClinica && marca) {
     doc.addImage(marca, 'PNG', MARGEM, 12, (ALTURA_MARCA * LARGURA_MARCA) / MARCA.icone, ALTURA_MARCA, 'marca-bokka', 'SLOW');
-  } else {
+  } else if (!comLogoClinica) {
     // Sem a imagem (navegador sem canvas): o nome em texto, para o cabeçalho não ficar vazio
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(13);
@@ -521,7 +536,11 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     cor(COR.cinza);
-    doc.text('Bokka · Sistema de Gestão Odontológica · Suporte: suporte@bokka.com.br', MARGEM, altura - 10);
+    doc.text(
+      comLogoClinica ? 'Gerado pelo Bokka · Sistema de Gestão Odontológica' : 'Bokka · Sistema de Gestão Odontológica · Suporte: suporte@bokka.com.br',
+      MARGEM,
+      altura - 10,
+    );
     doc.text(`Página ${p} de ${paginas}`, largura - MARGEM, altura - 10, { align: 'right' });
   }
 

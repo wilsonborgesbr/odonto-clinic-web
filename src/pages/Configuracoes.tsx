@@ -13,6 +13,7 @@ import { AsaasFinanceiroCard } from '../components/integracoes/AsaasFinanceiroCa
 import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { TabelaParticularCard } from '../components/configuracoes/TabelaParticularCard';
+import { LogoClinicaCard } from '../components/configuracoes/LogoClinicaCard';
 import { useAuth } from '../context/AuthContext';
 import { googleCalendarKeys } from '../services/googleCalendarService';
 import { mensagemRetornoGoogle } from '../lib/googleCalendar';
@@ -118,6 +119,9 @@ export const Configuracoes = () => {
         </ul>
       </Card>
       )}
+
+      {/* ============ Logotipo da clínica nos PDFs: só proprietário ou sócio ============ */}
+      {ehDono && <LogoClinicaCard />}
 
       {/* ============ Tabela de preços particular: o backend só aceita proprietário ou sócio ============ */}
       {ehDono && hasPermissao('PROCEDIMENTOS') && <TabelaParticularCard />}

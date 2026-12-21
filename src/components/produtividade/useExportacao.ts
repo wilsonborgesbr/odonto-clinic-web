@@ -8,6 +8,7 @@ import {
   type FormatoExportacao,
   type RelatorioTabular,
 } from '../../lib/exportacao';
+import { useBuscarLogoParaPdf } from '../../services/logoClinicaService';
 import type { User } from '../../types';
 import { bokkaToast } from '../ui/Toast';
 
@@ -28,6 +29,7 @@ interface PedidoExportacao {
 export const useExportacao = () => {
   const { visible, pronto } = useFinancialVisibility();
   const [gerando, setGerando] = useState<FormatoExportacao | null>(null);
+  const buscarLogo = useBuscarLogoParaPdf();
   const privacidade = useRef({ visible, pronto });
   useEffect(() => {
     privacidade.current = { visible, pronto };
@@ -43,7 +45,10 @@ export const useExportacao = () => {
     setGerando(formato);
     const nome = NOMES_FORMATO[formato];
     try {
-      const blob = await gerarArquivo(formato, montarRelatorio());
+      // PDF: logotipo da clínica no cabeçalho, quando houver
+      const relatorio = montarRelatorio();
+      const logoClinica = formato === 'pdf' ? await buscarLogo() : null;
+      const blob = await gerarArquivo(formato, { ...relatorio, logoClinica });
       if (bloqueado()) {
         bokkaToast.error('Mostre os valores para exportar.');
         return;
