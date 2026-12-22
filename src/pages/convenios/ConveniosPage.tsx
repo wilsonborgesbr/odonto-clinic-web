@@ -27,6 +27,7 @@ import {
   Textarea,
 } from '../../components/ui/Field';
 import { bokkaToast } from '../../components/ui/Toast';
+import { useAuth } from '../../context/AuthContext';
 import { useEditarPorUrl } from '../../hooks/useEditarPorUrl';
 import {
   convenioService,
@@ -285,8 +286,14 @@ const ConvenioForm = ({
   onSubmit,
   onConcluido,
   onCancel,
+  podeCadastro,
+  podeTabela,
 }: {
   initial: Convenio | null;
+  /** CONVENIOS: dados do convênio. Sem ela (financeiro), os dados ficam só para consulta. */
+  podeCadastro: boolean;
+  /** TABELA_PRECOS: alterar, copiar e reajustar a tabela. Sem ela (recepção), a tabela fica só para consulta. */
+  podeTabela: boolean;
   /** Outros convênios ativos com tabela, para copiar valores. */
   origensTabela: Convenio[];
   /** Cria (sem id) ou atualiza o convênio e devolve o gravado. */
@@ -344,17 +351,19 @@ const ConvenioForm = ({
     e.preventDefault();
     setGlobalError(null);
 
-    const errosCliente = coletarErros({
+    const errosCliente = !podeCadastro ? {} : coletarErros({
       cnpj: validateCnpj(values.cnpj, { required: true }),
       telefone: validatePhone(values.telefone, { variant: 'servico' }),
       email: validateEmail(values.email),
       'endereco.cep': validateCep(values.endereco?.cep),
     });
     const prazo = values.prazoRecebimentoDias;
-    if (prazo != null && (!Number.isInteger(prazo) || prazo < 0 || prazo > 365)) {
+    if (podeCadastro && prazo != null && (!Number.isInteger(prazo) || prazo < 0 || prazo > 365)) {
       errosCliente.prazoRecebimentoDias = 'O prazo de recebimento deve ser de 0 a 365 dias.';
     }
-    const { itens, erros: errosItens } = camposParaItens(campos);
+    const lidos = camposParaItens(campos);
+    const itens = lidos.itens;
+    const errosItens = podeTabela ? lidos.erros : {};
     setErrors(errosCliente);
     setErrosTabela(errosItens);
     if (Object.keys(errosCliente).length) return;
@@ -368,12 +377,13 @@ const ConvenioForm = ({
     try {
       // A tabela muda só pela rota própria (contrato-tabela-convenio, seção 2)
       const { tabelaValores: _t, tabelaVigenteDesde: _v, ...dados } = values;
-      gravado = await onSubmit(omitirVazios(dados), idGravado);
+      // Sem CONVENIOS os dados não são enviados: só a tabela é gravada
+      gravado = podeCadastro || !initial ? await onSubmit(omitirVazios(dados), idGravado) : initial;
       setIdGravado(gravado.id);
       const vigenciaEnviada = vigencia || null;
       const mudouTabela =
         !mesmaTabela(itens, gravado.tabelaValores ?? []) || vigenciaEnviada !== (gravado.tabelaVigenteDesde ?? null);
-      if (mudouTabela && gravado.id) {
+      if (podeTabela && mudouTabela && gravado.id) {
         try {
           await salvarTabelaM.mutateAsync({ id: gravado.id, req: { tabelaVigenteDesde: vigenciaEnviada, itens } });
         } catch (err) {
@@ -412,6 +422,14 @@ const ConvenioForm = ({
         </div>
       )}
 
+      {!podeCadastro && (
+        <p className="text-xs text-bokka-ink-3">
+          Os dados do convênio são somente para consulta. A tabela de valores pode ser alterada.
+        </p>
+      )}
+
+      {/* Sem CONVENIOS, os dados do convênio ficam desativados (o fieldset desativa os controles internos) */}
+      <fieldset disabled={!podeCadastro} className="min-w-0 space-y-6">
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">
           Dados do convênio
@@ -585,7 +603,10 @@ const ConvenioForm = ({
         </div>
       </section>
 
+      </fieldset>
+
       <TabelaValoresConvenio
+        somenteLeitura={!podeTabela}
         campos={campos}
         onCampos={setCampos}
         vigencia={vigencia}
@@ -602,6 +623,7 @@ const ConvenioForm = ({
             alteradaEm={tabelaGravada.em}
             pendente={!mesmaTabela(camposParaItens(campos).itens, tabelaGravada.itens) || vigencia !== tabelaGravada.vigencia}
             onConflito={() => idGravado && void recarregarTabela(idGravado)}
+            podeAlterar={podeTabela}
             onReajustado={(r) => {
               setCampos(tabelaParaCampos(r.itens));
               setVigencia(r.tabelaVigenteDesde ?? '');
@@ -616,6 +638,7 @@ const ConvenioForm = ({
         }
       />
 
+      <fieldset disabled={!podeCadastro} className="min-w-0 space-y-6">
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">
           Coberturas
@@ -637,6 +660,7 @@ const ConvenioForm = ({
           rows={3}
         />
       </section>
+      </fieldset>
 
       <div className="flex justify-end gap-3 pt-2 border-t border-bokka-border -mx-6 px-6 pt-4">
         <Button
@@ -648,7 +672,7 @@ const ConvenioForm = ({
           Cancelar
         </Button>
         <Button type="submit" loading={submitting}>
-          {initial?.id ? 'Salvar alterações' : 'Cadastrar convênio'}
+          {!podeCadastro ? 'Salvar tabela' : initial?.id ? 'Salvar alterações' : 'Cadastrar convênio'}
         </Button>
       </div>
     </form>
@@ -668,6 +692,9 @@ export const ConveniosPage = () => {
     nome: string;
   } | null>(null);
 
+  const { hasPermissao } = useAuth();
+  const podeCadastro = hasPermissao('CONVENIOS');
+  const podeTabela = hasPermissao('TABELA_PRECOS');
   const conveniosQ = useConvenios();
   const criarM = useCriarConvenio();
   const atualizarM = useAtualizarConvenio();
@@ -803,15 +830,17 @@ export const ConveniosPage = () => {
             Convênios que sua clínica atende.
           </p>
         </div>
-        <Button
-          icon={<Plus className="w-4 h-4" />}
-          onClick={() => {
-            setFormInitial(null);
-            setFormOpen(true);
-          }}
-        >
-          Novo convênio
-        </Button>
+        {podeCadastro && (
+          <Button
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() => {
+              setFormInitial(null);
+              setFormOpen(true);
+            }}
+          >
+            Novo convênio
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -877,7 +906,7 @@ export const ConveniosPage = () => {
                 : 'Cadastre o primeiro convênio da sua clínica.'
             }
             action={
-              !search.trim() ? (
+              !search.trim() && podeCadastro ? (
                 <Button
                   icon={<Plus className="w-4 h-4" />}
                   onClick={() => {
@@ -964,13 +993,14 @@ export const ConveniosPage = () => {
                           type="button"
                           onClick={() => openEdit(c)}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-bokka-ink-3 hover:bg-bokka-primary-soft hover:text-bokka-primary-text transition-colors"
-                          title="Editar"
+                          title={podeCadastro ? 'Editar' : 'Tabela de valores'}
                         >
                           <Pencil
                             className="w-3.5 h-3.5"
                             strokeWidth={1.75}
                           />
                         </button>
+                        {podeCadastro && (
                         <button
                           type="button"
                           onClick={() =>
@@ -987,8 +1017,9 @@ export const ConveniosPage = () => {
                             strokeWidth={1.75}
                           />
                         </button>
+                        )}
                       </>
-                    ) : (
+                    ) : podeCadastro ? (
                       <button
                         type="button"
                         onClick={() => handleReativar(c.id!)}
@@ -1000,7 +1031,7 @@ export const ConveniosPage = () => {
                           strokeWidth={1.75}
                         />
                       </button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -1025,7 +1056,9 @@ export const ConveniosPage = () => {
         title={formInitial?.id ? 'Editar convênio' : 'Novo convênio'}
         subtitle={
           formInitial?.id
-            ? 'Atualize os dados do convênio.'
+            ? podeCadastro
+              ? 'Atualize os dados do convênio.'
+              : 'Consulte os dados e altere a tabela de valores.'
             : 'Preencha os dados para cadastrar.'
         }
         size="xl"
@@ -1039,6 +1072,8 @@ export const ConveniosPage = () => {
           origensTabela={origensTabela}
           onSubmit={handleSubmit}
           onConcluido={aoConcluir}
+          podeCadastro={podeCadastro}
+          podeTabela={podeTabela}
         />
       </Modal>
 

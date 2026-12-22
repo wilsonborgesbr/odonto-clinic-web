@@ -19,32 +19,41 @@ interface AcoesTabelaValoresProps {
   onReajustado: (r: ResultadoReajuste) => void;
   /** 409 de alteração simultânea: recarregar a tabela do servidor. */
   onConflito: () => void;
+  /** Sem TABELA_PRECOS: só o histórico (consulta). */
+  podeAlterar?: boolean;
 }
 
 /** Botões "Reajustar valores" e "Histórico de vigências" da tabela de um convênio ou da tabela particular. */
 export const AcoesTabelaValores = (p: AcoesTabelaValoresProps) => {
   const [aberto, setAberto] = useState<'reajuste' | 'historico' | null>(null);
   const semAlvo = !p.alvo;
-  const motivo = semAlvo
-    ? 'Salve o convênio para reajustar valores ou consultar o histórico.'
-    : p.pendente
-      ? 'Salve as alterações da tabela antes de reajustar os valores.'
-      : p.itensGravados.length === 0
-        ? 'A tabela não tem valores gravados para reajustar.'
-        : null;
+  const podeAlterar = p.podeAlterar ?? true;
+  // Por que o reajuste está indisponível (sem a permissão, o botão nem aparece)
+  const motivo = !podeAlterar
+    ? null
+    : semAlvo
+      ? 'Salve o convênio para reajustar valores ou consultar o histórico.'
+      : p.pendente
+        ? 'Salve as alterações da tabela antes de reajustar os valores.'
+        : p.itensGravados.length === 0
+          ? 'A tabela não tem valores gravados para reajustar.'
+          : null;
+  const aviso = motivo ?? (semAlvo ? 'Salve o convênio para consultar o histórico.' : null);
 
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={<Percent className="h-4 w-4" />}
-          disabled={!!motivo}
-          onClick={() => setAberto('reajuste')}
-        >
-          Reajustar valores
-        </Button>
+        {podeAlterar && (
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Percent className="h-4 w-4" />}
+            disabled={!!motivo}
+            onClick={() => setAberto('reajuste')}
+          >
+            Reajustar valores
+          </Button>
+        )}
         <Button
           size="sm"
           variant="secondary"
@@ -55,11 +64,11 @@ export const AcoesTabelaValores = (p: AcoesTabelaValoresProps) => {
           Histórico de vigências
         </Button>
       </div>
-      {motivo && <p className="text-xs text-bokka-ink-3">{motivo}</p>}
+      {aviso && <p className="text-xs text-bokka-ink-3">{aviso}</p>}
       {p.alvo && (
         <>
           <ModalReajusteTabela
-            open={aberto === 'reajuste'}
+            open={podeAlterar && aberto === 'reajuste'}
             onClose={() => setAberto(null)}
             alvo={p.alvo}
             itens={p.itensGravados}

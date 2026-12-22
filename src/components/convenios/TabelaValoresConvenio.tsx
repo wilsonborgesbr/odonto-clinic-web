@@ -35,6 +35,8 @@ interface TabelaValoresConvenioProps {
   abertoInicial?: boolean;
   /** Ações sobre a tabela gravada (reajuste e histórico), logo abaixo da orientação. */
   acoes?: ReactNode;
+  /** Sem a permissão TABELA_PRECOS: valores só para consulta, sem cópia nem edição. */
+  somenteLeitura?: boolean;
 }
 
 const MODOS: { valor: ModoCopiaTabela; rotulo: string }[] = [
@@ -55,7 +57,9 @@ export const TabelaValoresConvenio = ({
   ajuda = 'Informe apenas os procedimentos com valor acordado. Os demais terão o valor informado na ficha do paciente.',
   abertoInicial = false,
   acoes,
+  somenteLeitura = false,
 }: TabelaValoresConvenioProps) => {
+  const bloqueado = desabilitado || somenteLeitura;
   const [aberto, setAberto] = useState(() => abertoInicial || Object.keys(erros).length > 0 || preenchidos(campos) > 0);
   // Erro novo (do cliente ou do servidor) reabre o bloco
   const temErro = Object.keys(erros).length > 0;
@@ -98,7 +102,7 @@ export const TabelaValoresConvenio = ({
 
       {aberto && (
         <div className="space-y-4 border-t border-bokka-border px-3.5 pb-4 pt-3">
-          <p className="text-xs text-bokka-ink-3">{ajuda}</p>
+          <p className="text-xs text-bokka-ink-3">{somenteLeitura ? 'Somente consulta. Para alterar os valores, é necessária a permissão “Tabela de preços”.' : ajuda}</p>
           {acoes}
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
@@ -106,9 +110,9 @@ export const TabelaValoresConvenio = ({
               type="date"
               value={vigencia}
               onChange={(e) => onVigencia(e.target.value)}
-              hint="Opcional."
+              hint={somenteLeitura ? undefined : 'Opcional.'}
               error={erros.tabelaVigenteDesde}
-              disabled={desabilitado}
+              disabled={bloqueado}
             />
             <Input
               label="Buscar procedimento"
@@ -118,7 +122,8 @@ export const TabelaValoresConvenio = ({
             />
           </div>
 
-          {origens.length > 0 &&
+          {!somenteLeitura &&
+            origens.length > 0 &&
             (copia ? (
               <div className="space-y-3 rounded-lg border border-bokka-border bg-bokka-surface-2 p-3">
                 <Select
@@ -198,7 +203,7 @@ export const TabelaValoresConvenio = ({
                             aria-label={`Valor de ${nome}`}
                             value={c?.valor}
                             onChange={(v) => mudar(p, { valor: v })}
-                            disabled={desabilitado}
+                            disabled={bloqueado}
                           />
                           <Input
                             aria-label={`Código TUSS de ${nome}`}
@@ -206,7 +211,7 @@ export const TabelaValoresConvenio = ({
                             onChange={(e) => mudar(p, { tuss: e.target.value })}
                             placeholder="Opcional"
                             maxLength={20}
-                            disabled={desabilitado}
+                            disabled={bloqueado}
                           />
                         </div>
                         {erro && <p className="mt-1 text-xs font-medium text-bokka-danger-ink">{erro}</p>}

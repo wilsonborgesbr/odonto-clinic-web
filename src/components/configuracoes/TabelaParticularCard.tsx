@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 import { camposParaItens, errosPorProcedimento, mesmaTabela, tabelaParaCampos, type CamposTabela } from '../../lib/tabelaConvenio';
 import { AcoesTabelaValores } from '../convenios/AcoesTabelaValores';
@@ -36,6 +37,7 @@ export const TabelaParticularCard = () => {
 };
 
 const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
+  const podeAlterar = useAuth().hasPermissao('TABELA_PRECOS');
   const salvarM = useSalvarTabelaParticular();
   const recarregar = useRecarregarTabelaParticular();
   const [campos, setCampos] = useState<CamposTabela>(() => tabelaParaCampos(tabela.itens));
@@ -89,6 +91,7 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
         erros={erros}
         origens={[]}
         desabilitado={salvarM.isPending}
+        somenteLeitura={!podeAlterar}
         titulo="Valores por procedimento"
         ajuda="Informe apenas os procedimentos com preço definido. Os demais terão o valor informado na ficha do paciente."
         acoes={
@@ -102,14 +105,17 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
             pendente={!mesmaTabela(camposParaItens(campos).itens, tabela.itens) || vigencia !== (tabela.tabelaVigenteDesde ?? '')}
             onReajustado={() => undefined}
             onConflito={() => void recarregar()}
+            podeAlterar={podeAlterar}
           />
         }
       />
-      <div className="flex justify-end">
-        <Button onClick={() => void salvar()} loading={salvarM.isPending}>
-          Salvar tabela
-        </Button>
-      </div>
+      {podeAlterar && (
+        <div className="flex justify-end">
+          <Button onClick={() => void salvar()} loading={salvarM.isPending}>
+            Salvar tabela
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

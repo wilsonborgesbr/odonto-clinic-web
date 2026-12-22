@@ -76,7 +76,8 @@ export const Configuracoes = () => {
   const temNotificacoes = canFinanceiro || canAgendamentos || canEstoque;
   const secoes: ItemAba<Secao>[] = [
     ...(ehDono ? [{ id: 'clinica' as const, rotulo: Termo, icone: <Building2 className="h-4 w-4" strokeWidth={1.75} /> }] : []),
-    ...(ehDono && hasPermissao('PROCEDIMENTOS')
+    // Quem altera (TABELA_PRECOS) e, só para consulta, quem lança procedimentos (o GET aceita PROCEDIMENTOS)
+    ...(hasPermissao('TABELA_PRECOS') || hasPermissao('PROCEDIMENTOS')
       ? [{ id: 'precos' as const, rotulo: 'Tabela de preços', icone: <Tags className="h-4 w-4" strokeWidth={1.75} /> }]
       : []),
     { id: 'integracoes', rotulo: 'Integrações', icone: <Plug className="h-4 w-4" strokeWidth={1.75} /> },

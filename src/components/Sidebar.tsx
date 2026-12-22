@@ -53,7 +53,7 @@ const groups: NavGroup[] = [
       { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permissao: ['AUDITORIA_FINANCEIRA', 'AGENDAMENTOS', 'PROCEDIMENTOS', 'PACIENTES', 'ESTOQUE'] },
       { to: '/funcionarios', label: 'Funcionários', icon: UserCog, permissao: 'FUNCIONARIOS' },
       { to: '/estoque', label: 'Estoque', icon: Package, permissao: 'ESTOQUE' },
-      { to: '/convenios', label: 'Convênios', icon: ShieldCheck, permissao: 'CONVENIOS' },
+      { to: '/convenios', label: 'Convênios', icon: ShieldCheck, permissao: ['CONVENIOS', 'TABELA_PRECOS'] },
       { to: '/usuarios', label: 'Usuários e permissões', icon: KeyRound, permissao: 'USUARIOS_E_PERMISSOES' },
     ],
   },

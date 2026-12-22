@@ -273,7 +273,7 @@ const AppRoutes = () => (
           <Route
             path="/convenios"
             element={
-              <RequirePermission permissao="CONVENIOS">
+              <RequirePermission permissao={['CONVENIOS', 'TABELA_PRECOS']}>
                 <ConveniosPage />
               </RequirePermission>
             }
