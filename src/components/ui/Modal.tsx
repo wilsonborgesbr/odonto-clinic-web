@@ -17,6 +17,12 @@ interface ModalProps {
   footer?: ReactNode;
   /** Depois da animação de saída: para abrir outra janela sem que as duas fiquem juntas na tela. */
   afterLeave?: () => void;
+  /** Cabeçalho próprio no lugar do título (o botão Fechar fica à direita dele). */
+  header?: ReactNode;
+  /** Abaixo de `sm`, gaveta presa ao rodapé da tela, com altura do conteúdo (cartões curtos). */
+  sheet?: boolean;
+  bodyClassName?: string;
+  footerClassName?: string;
 }
 
 const sizeMap: Record<Size, string> = {
@@ -36,6 +42,10 @@ export const Modal = ({
   children,
   footer,
   afterLeave,
+  header,
+  sheet,
+  bodyClassName,
+  footerClassName,
 }: ModalProps) => {
   // Modais grandes viram bottom sheet full-screen abaixo de `sm` — ganha área útil
   // em telas de 375px, onde o padding lateral do modal centralizado custa ~10% da largura.
@@ -73,6 +83,7 @@ export const Modal = ({
           className={cn(
             'flex min-h-full items-center justify-center p-4',
             isBottomSheet && 'max-sm:block max-sm:p-0',
+            sheet && 'max-sm:items-end max-sm:p-0',
           )}
         >
           <Transition.Child
@@ -91,9 +102,17 @@ export const Modal = ({
                 'flex flex-col max-h-[calc(100vh-2rem)]',
                 isBottomSheet &&
                   'max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:bottom-0 max-sm:max-w-none max-sm:max-h-none max-sm:rounded-none max-sm:rounded-t-2xl max-sm:border-0',
+                sheet &&
+                  'max-sm:max-w-none max-sm:max-h-[calc(100dvh-1rem)] max-sm:rounded-b-none max-sm:rounded-t-[18px] max-sm:border-b-0',
               )}
             >
-              {title ? (
+              {sheet && <div className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-full bg-bokka-border-strong sm:hidden" aria-hidden="true" />}
+              {header ? (
+                <div className="flex items-start justify-between gap-3 px-4 pt-3 pb-3.5 sm:px-[22px] sm:pt-5 sm:pb-4 border-b border-bokka-border">
+                  <div className="min-w-0 flex-1">{header}</div>
+                  {closeButton}
+                </div>
+              ) : title ? (
                 <div className="flex items-start justify-between gap-4 p-6 pb-4 border-b border-bokka-border">
                   <div className="min-w-0">
                     <Dialog.Title className="text-lg font-semibold text-bokka-ink">
@@ -112,12 +131,13 @@ export const Modal = ({
                 // normal, só com o fechar, sem competir com esse cluster.
                 <div className="flex justify-end px-4 pt-3">{closeButton}</div>
               )}
-              <div className="p-6 overflow-y-auto flex-1">{children}</div>
+              <div className={cn('p-6 overflow-y-auto flex-1', bodyClassName)}>{children}</div>
               {footer && (
                 <div
                   className={cn(
                     'p-6 pt-4 border-t border-bokka-border flex items-center justify-end gap-3 bg-bokka-surface-2 rounded-b-2xl',
-                    isBottomSheet && 'max-sm:rounded-b-none',
+                    (isBottomSheet || sheet) && 'max-sm:rounded-b-none',
+                    footerClassName,
                   )}
                 >
                   {footer}

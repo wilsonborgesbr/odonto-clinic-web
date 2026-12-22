@@ -9,6 +9,7 @@ import { usePaciente } from '../../services/pacienteService';
 import { compararNomes, formatCro, ordenarPorNome } from '../../lib/utils';
 import { resumoParcelas } from '../../lib/parcelamento';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
+import { tipoAgendamentoLabel } from '../../lib/agendamentoLabels';
 import type {
   Agendamento,
   NomeProcedimentoEnum,
@@ -33,15 +34,9 @@ const nomeProcedimentoOptions = (
   .map(([value, label]) => ({ value, label }))
   .sort((a, b) => compararNomes(a.label, b.label));
 
-const tipoAgendamentoOptions: { value: TipoAgendamentoEnum; label: string }[] = [
-  { value: 'AVALIACAO', label: 'Avaliação' },
-  { value: 'CONSULTA', label: 'Consulta de rotina' },
-  { value: 'RETORNO', label: 'Retorno' },
-  { value: 'PROCEDIMENTO', label: 'Procedimento' },
-  { value: 'MANUTENCAO', label: 'Manutenção (ortodontia / prótese)' },
-  { value: 'URGENCIA', label: 'Urgência' },
-  { value: 'DOCUMENTACAO', label: 'Documentação (radiografia / fotos)' },
-];
+const tipoAgendamentoOptions = (
+  Object.entries(tipoAgendamentoLabel) as [TipoAgendamentoEnum, string][]
+).map(([value, label]) => ({ value, label }));
 
 interface AgendamentoFormProps {
   initial: Agendamento | null;

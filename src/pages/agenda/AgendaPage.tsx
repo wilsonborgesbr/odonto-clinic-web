@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Plus, CalendarDays, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Plus, CalendarDays, Pencil, Trash2, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Field';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
@@ -10,6 +11,10 @@ import { Card } from '../../components/ui/Card';
 import { bokkaToast } from '../../components/ui/Toast';
 import { AgendamentoForm } from './AgendamentoForm';
 import { PacienteDetalheModal } from '../pacientes/PacienteDetalheModal';
+import { AgendamentoDetalheModal } from '../../components/agenda/AgendamentoDetalheModal';
+import { useAuth } from '../../context/AuthContext';
+import { useEnviarConfirmacao } from '../../hooks/useEnviarConfirmacao';
+import { comTitulo, diaMesHora, numeroWhatsapp } from '../../lib/whatsapp';
 import {
   useAgendamentos,
   useAtualizarAgendamento,
@@ -48,6 +53,14 @@ export const AgendaPage = () => {
   const [formInitial, setFormInitial] = useState<Agendamento | null>(null);
   const [confirmar, setConfirmar] = useState<Agendamento | null>(null);
   const [detalheId, setDetalheId] = useState<string | null>(null);
+  // Cartão rápido do agendamento; a ação escolhida nele (ficha, editar, excluir) abre depois que ele sai da tela
+  const [cartaoId, setCartaoId] = useState<string | null>(null);
+  const [cartaoAberto, setCartaoAberto] = useState(false);
+  const aposFecharCartao = useRef<(() => void) | null>(null);
+
+  const { hasPermissao } = useAuth();
+  const podeEditar = hasPermissao('AGENDAMENTOS');
+  const { enviar: enviarConfirmacao, enviandoId } = useEnviarConfirmacao();
 
   const listQuery = useAgendamentos({ pagina: 0, tamanho: 500, ordem: 'dataHoraInicio' });
   const dentistasQ = useDentistasAtivos();
@@ -71,7 +84,73 @@ export const AgendaPage = () => {
     return m;
   }, [dentistasQ.data]);
 
-  const { nomes: pacienteMap } = usePacienteNomes(doDia.map((a) => a.pacienteId));
+  // Resumo traz nome, celular e versão da foto: serve à linha, ao ícone do WhatsApp e ao cartão
+  const { nomes: pacienteMap, resumos: pacienteResumos } = usePacienteNomes(doDia.map((a) => a.pacienteId));
+
+  const cartao = cartaoId ? (agendamentos.find((a) => a.id === cartaoId) ?? null) : null;
+
+  const abrirCartao = (ag: Agendamento) => {
+    if (!ag.id) return;
+    setCartaoId(ag.id);
+    setCartaoAberto(true);
+  };
+  const fecharCartaoE = (acao: () => void) => {
+    aposFecharCartao.current = acao;
+    setCartaoAberto(false);
+  };
+  const teclaNaLinha = (e: KeyboardEvent<HTMLElement>, ag: Agendamento) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      abrirCartao(ag);
+    }
+  };
+
+  const nomeDentista = (ag: Agendamento) => dentistaMap.get(ag.dentistaId ?? '');
+
+  /** Ícone discreto do WhatsApp: só em Agendado, com celular válido e para quem pode alterar a agenda. */
+  const botaoWhatsapp = (ag: Agendamento) => {
+    if (!podeEditar || !ag.id || ag.status !== 'AGENDADO') return null;
+    const paciente = pacienteResumos.get(ag.pacienteId ?? '');
+    const numero = numeroWhatsapp(paciente?.pacienteCelular);
+    if (!paciente || !numero) return null;
+    const enviada = ag.confirmacaoEnviadaEm ? diaMesHora(ag.confirmacaoEnviadaEm) : null;
+    const dentista = nomeDentista(ag);
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          enviarConfirmacao({
+            agendamento: { ...ag, id: ag.id! },
+            pacienteNome: paciente.nomeCompleto,
+            numero,
+            profissional: dentista ? comTitulo(dentista) : null,
+            avisar: true,
+          })
+        }
+        disabled={enviandoId === ag.id}
+        className="relative p-2 rounded-md hover:bg-bokka-success-soft disabled:opacity-60"
+        title={
+          enviada
+            ? `Confirmação enviada em ${enviada.dia} às ${enviada.hora}. Clique para reenviar.`
+            : 'Enviar confirmação pelo WhatsApp'
+        }
+        aria-label={
+          enviada
+            ? `Reenviar confirmação pelo WhatsApp a ${paciente.nomeCompleto}`
+            : `Enviar confirmação pelo WhatsApp a ${paciente.nomeCompleto}`
+        }
+      >
+        <MessageCircle className="w-4 h-4 text-bokka-success-ink" strokeWidth={1.75} />
+        {enviada && (
+          <span
+            className="absolute top-[5px] right-[5px] h-1.5 w-1.5 rounded-full border-[1.5px] border-bokka-surface bg-bokka-success box-content"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    );
+  };
 
   const dentistaOptions = [
     { value: '', label: 'Todos os dentistas' },
@@ -121,9 +200,11 @@ export const AgendaPage = () => {
             {doDia.length} {doDia.length === 1 ? 'consulta' : 'consultas'} neste dia
           </p>
         </div>
-        <Button onClick={abrirNovo} icon={<Plus />}>
-          Novo agendamento
-        </Button>
+        {podeEditar && (
+          <Button onClick={abrirNovo} icon={<Plus />}>
+            Novo agendamento
+          </Button>
+        )}
       </div>
 
       <Card padded={false}>
@@ -187,15 +268,75 @@ export const AgendaPage = () => {
           <EmptyState
             icon={<CalendarDays className="w-6 h-6" strokeWidth={1.75} />}
             title="Nenhum agendamento nesta data"
-            description="Selecione Novo agendamento para registrar um atendimento."
+            description={
+              podeEditar
+                ? 'Selecione Novo agendamento para registrar um atendimento.'
+                : 'Não há consultas registradas para este dia.'
+            }
             action={
-              <Button onClick={abrirNovo} icon={<Plus />}>
-                Novo agendamento
-              </Button>
+              podeEditar ? (
+                <Button onClick={abrirNovo} icon={<Plus />}>
+                  Novo agendamento
+                </Button>
+              ) : undefined
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Celular: cartões por consulta; tocar abre o cartão rápido */}
+          <ul className="flex flex-col gap-2 p-3 sm:hidden">
+            {doDia.map((ag) => {
+              const dentista = nomeDentista(ag);
+              return (
+                <li
+                  key={ag.id}
+                  onClick={() => abrirCartao(ag)}
+                  onKeyDown={(e) => teclaNaLinha(e, ag)}
+                  tabIndex={0}
+                  aria-label={`Abrir o agendamento de ${pacienteMap.get(ag.pacienteId ?? '') ?? 'paciente'} às ${formatTime(ag.dataHoraInicio)}`}
+                  className="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-bokka-border bg-bokka-surface px-3 py-[11px] hover:bg-bokka-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bokka-primary"
+                >
+                  <div className="min-w-0">
+                    <div className="mb-[3px] flex items-center gap-2">
+                      <span className="text-[12.5px] font-bold tabular-nums text-bokka-ink">
+                        {formatTime(ag.dataHoraInicio)} às {formatTime(ag.dataHoraFim)}
+                      </span>
+                      <AgendamentoStatusBadge status={ag.status} />
+                    </div>
+                    <p className="truncate text-[13.5px] font-semibold text-bokka-ink">
+                      {pacienteMap.get(ag.pacienteId ?? '') ??
+                        (ag.pacienteId ? `Paciente #${ag.pacienteId.slice(-6)}` : 'Sem paciente')}
+                    </p>
+                    <p className="mt-px truncate text-xs text-bokka-ink-3">
+                      {dentista ? comTitulo(dentista) : 'Sem dentista'}
+                    </p>
+                  </div>
+                  <div
+                    className="flex shrink-0 items-center gap-0.5"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {botaoWhatsapp(ag)}
+                    {podeEditar && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormInitial(ag);
+                          setFormOpen(true);
+                        }}
+                        className="p-2 rounded-md hover:bg-bokka-surface-3"
+                        title="Editar"
+                        aria-label="Editar agendamento"
+                      >
+                        <Pencil className="w-4 h-4 text-bokka-ink-2" strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-bokka-ink-3 bg-bokka-surface-3">
@@ -211,10 +352,14 @@ export const AgendaPage = () => {
                 {doDia.map((ag) => (
                   <tr
                     key={ag.id}
-                    onClick={ag.pacienteId ? () => setDetalheId(ag.pacienteId!) : undefined}
+                    onClick={() => abrirCartao(ag)}
+                    onKeyDown={(e) => teclaNaLinha(e, ag)}
+                    tabIndex={0}
+                    aria-label={`Abrir o agendamento de ${pacienteMap.get(ag.pacienteId ?? '') ?? 'paciente'} às ${formatTime(ag.dataHoraInicio)}`}
+                    title="Clique para abrir o cartão rápido do agendamento"
                     className={cn(
-                      'hover:bg-bokka-surface-3',
-                      ag.pacienteId && 'cursor-pointer hover:bg-bokka-primary-soft/40',
+                      'cursor-pointer hover:bg-bokka-surface-3 focus-visible:bg-bokka-primary-soft/40',
+                      cartaoAberto && cartaoId === ag.id && 'bg-bokka-primary-soft/55',
                     )}
                   >
                     <td className="px-4 py-3 font-semibold text-bokka-ink tabular-nums">
@@ -242,7 +387,10 @@ export const AgendaPage = () => {
                       <div
                         className="inline-flex items-center gap-1"
                         onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                       >
+                        {botaoWhatsapp(ag)}
+                        {podeEditar && (
                         <button
                           type="button"
                           onClick={() => {
@@ -251,17 +399,22 @@ export const AgendaPage = () => {
                           }}
                           className="p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-surface hover:text-bokka-primary-text"
                           title="Editar"
+                          aria-label="Editar agendamento"
                         >
                           <Pencil className="w-4 h-4" strokeWidth={1.75} />
                         </button>
+                        )}
+                        {podeEditar && (
                         <button
                           type="button"
                           onClick={() => setConfirmar(ag)}
                           className="p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink"
                           title="Excluir"
+                          aria-label="Excluir agendamento"
                         >
                           <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -269,6 +422,7 @@ export const AgendaPage = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
 
@@ -299,6 +453,29 @@ export const AgendaPage = () => {
         confirmLabel="Excluir"
         danger
         loading={excluirM.isPending}
+      />
+
+      <AgendamentoDetalheModal
+        agendamento={cartao?.id ? { ...cartao, id: cartao.id } : null}
+        open={cartaoAberto && !!cartao}
+        onClose={() => setCartaoAberto(false)}
+        afterLeave={() => {
+          const acao = aposFecharCartao.current;
+          aposFecharCartao.current = null;
+          setCartaoId(null);
+          acao?.();
+        }}
+        paciente={cartao ? pacienteResumos.get(cartao.pacienteId ?? '') : undefined}
+        dentistaNome={cartao ? nomeDentista(cartao) : undefined}
+        onAbrirFicha={() => fecharCartaoE(() => cartao?.pacienteId && setDetalheId(cartao.pacienteId))}
+        onEditar={() =>
+          fecharCartaoE(() => {
+            if (!cartao) return;
+            setFormInitial(cartao);
+            setFormOpen(true);
+          })
+        }
+        onExcluir={() => fecharCartaoE(() => cartao && setConfirmar(cartao))}
       />
 
       <PacienteDetalheModal

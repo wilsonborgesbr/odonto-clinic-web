@@ -41,6 +41,9 @@ export const agendamentoService = {
   excluir: async (id: string) => {
     await api.delete(`/api/agendamentos/${id}`);
   },
+  /** Registra que a confirmação foi enviada pelo WhatsApp; devolve o agendamento atualizado. */
+  marcarConfirmacaoEnviada: async (id: string) =>
+    (await api.post<Agendamento>(`/api/agendamentos/${id}/confirmacao-enviada`)).data,
 };
 
 export const agendamentoKeys = {
@@ -125,5 +128,13 @@ export const useExcluirAgendamento = () => {
       qc.invalidateQueries({ queryKey: produtividadeKeys.all });
       void invalidarRelatorios(qc, ['retencao', 'produtividade-dentistas', 'comissoes-diarias']);
     },
+  });
+};
+
+export const useMarcarConfirmacaoEnviada = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: agendamentoService.marcarConfirmacaoEnviada,
+    onSuccess: () => qc.invalidateQueries({ queryKey: agendamentoKeys.all }),
   });
 };

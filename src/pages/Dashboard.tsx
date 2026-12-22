@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AvatarCadastro } from '../components/fotos/AvatarCadastro';
 import { Link } from 'react-router-dom';
 import {
   CalendarDays,
@@ -29,7 +30,7 @@ import { useEstoque } from '../services/estoqueService';
 import { ehForaDoPlano } from '../lib/assinatura';
 import { AvisoForaDoPlano } from '../components/AvisoForaDoPlano';
 import { useAuth } from '../context/AuthContext';
-import { photoKeys } from '../lib/profilePhotos';
+import { useMinhaFoto } from '../services/fotoPerfilService';
 import { hojeLocalIso, montarIso } from '../lib/produtividade';
 import { recebidoNoMes, recebidoPorMes } from '../lib/caixa';
 import {
@@ -48,7 +49,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 export const Dashboard = () => {
   const { user, hasPermissao } = useAuth();
-  const userPhotoKey = photoKeys.user(user?.email);
+  const minhaFotoQ = useMinhaFoto();
 
   // Permissões que gateiam cards e queries
   const canAgendamentos = hasPermissao('AGENDAMENTOS');
@@ -250,7 +251,7 @@ export const Dashboard = () => {
       {/* Cabeçalho + Perfil compacto */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Avatar photoKey={userPhotoKey} name={user?.name || user?.email} size="lg" />
+          <Avatar remoteSrc={minhaFotoQ.data} name={user?.name || user?.email} size="lg" />
           <div>
             <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
               {user?.name ? `${getGreeting()}, ${user.name}` : getGreeting()}
@@ -695,6 +696,7 @@ const HighlightKpi = ({ label, value, hint, icon, loading }: HighlightKpiProps) 
 interface TeamMember {
   id: string;
   nomeCompleto: string;
+  fotoAtualizadaEm?: string | null;
 }
 
 const TeamCard = ({
@@ -730,9 +732,11 @@ const TeamCard = ({
         <div className="flex items-center">
           <div className="flex -space-x-2">
             {members.map((m) => (
-              <Avatar
+              <AvatarCadastro
                 key={m.id}
-                photoKey={photoKeys.dentista(m.id)}
+                tipo="dentista"
+                id={m.id}
+                versao={m.fotoAtualizadaEm}
                 name={m.nomeCompleto}
                 size="md"
                 ring
