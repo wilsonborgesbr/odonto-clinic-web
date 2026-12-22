@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -17,8 +18,6 @@ import { CarregandoNumero, Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import { useEditarPorUrl } from '../../hooks/useEditarPorUrl';
 import { DentistaForm } from './DentistaForm';
 import { DentistaDetalheModal } from './DentistaDetalheModal';
@@ -104,8 +103,12 @@ export const DentistasPage = () => {
         await atualizarM.mutateAsync({ id: formInitial.id, dentista: payload });
         bokkaToast.success('Dentista atualizado.');
       } else {
-        await criarM.mutateAsync(payload);
+        const criado = await criarM.mutateAsync(payload);
         bokkaToast.success('Dentista cadastrado.');
+        setFormOpen(false);
+        setFormInitial(null);
+        // O formulário envia a foto escolhida com o id do novo cadastro
+        return criado;
       }
       setFormOpen(false);
       setFormInitial(null);
@@ -308,9 +311,10 @@ export const DentistasPage = () => {
                 )}
                 onClick={d.ativo ? () => setDetalheId(d.id) : undefined}
               >
-                <Avatar
-                  photoKey={photoKeys.dentista(d.id)}
-                  remoteSrc={d.fotoUrl}
+                <AvatarCadastro
+                  tipo="dentista"
+                  id={d.id}
+                  versao={d.fotoAtualizadaEm}
                   name={d.nomeCompleto}
                   size="lg"
                   ring
@@ -418,7 +422,7 @@ export const DentistasPage = () => {
       >
         <DentistaForm
           initial={formInitial}
-          photoKey={formInitial?.id ? photoKeys.dentista(formInitial.id) : null}
+          fotoId={formInitial?.id ?? null}
           onCancel={() => {
             setFormOpen(false);
             setFormInitial(null);

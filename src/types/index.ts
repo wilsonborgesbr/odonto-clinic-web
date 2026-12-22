@@ -332,6 +332,8 @@ export interface VinculoUsuarioDTO {
 
 export interface UsuarioDTO {
   id: string;
+  /** Último envio da foto de perfil (só leitura); null sem foto. */
+  fotoAtualizadaEm?: string | null;
   name: string;
   email: string;
   role: RoleEnum;
@@ -363,6 +365,9 @@ export interface Agendamento {
   dataHoraFim: string;
   status: StatusAgendamentoEnum;
   observacoes?: string;
+  /** Confirmação pelo WhatsApp (só leitura): limpos quando a data ou a hora mudam. */
+  confirmacaoEnviadaEm?: string | null;
+  confirmacaoEnviadaPor?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -627,6 +632,8 @@ export interface Dentista {
   sexo: SexoEnum;
   endereco?: Endereco;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
   ativo?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -666,6 +673,8 @@ export interface Funcionario {
   sexo: SexoEnum;
   endereco?: Endereco;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
   ativo?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -715,6 +724,8 @@ export interface Paciente {
   tipoPagamento?: TipoPagamentoPaciente;
   comoConheceu?: ComoConheceu;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
   ativo?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -901,6 +912,8 @@ export interface DentistaListagemDTO {
   sexo?: SexoEnum;
   endereco?: Endereco;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
 }
 
 export interface FuncionarioListagemDTO {
@@ -914,6 +927,8 @@ export interface FuncionarioListagemDTO {
   sexo?: SexoEnum;
   endereco?: Endereco;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
 }
 
 export interface PacienteListagemDTO {
@@ -927,12 +942,18 @@ export interface PacienteListagemDTO {
   menorDeIdade?: boolean;
   createdAt?: string;
   fotoUrl?: string;
+  /** Último envio da foto (só leitura); null sem foto. Versão do endereço da imagem. */
+  fotoAtualizadaEm?: string | null;
 }
 
 // GET /api/pacientes/resumo?ids= — usado só para resolver id → nome
 export interface PacienteResumo {
   id: string;
   nomeCompleto: string;
+  /** telefoneCelular do cadastro (null se vazio). */
+  pacienteCelular?: string | null;
+  /** Versão da foto do paciente: null sem foto. */
+  fotoAtualizadaEm?: string | null;
 }
 
 // Erro padronizado do backend (GlobalExceptionHandler.ErroPadrao)

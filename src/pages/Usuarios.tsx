@@ -41,6 +41,7 @@ import {
 import { ESCOPO, SYNC_STATUS, explicacaoSync } from '../lib/googleCalendar';
 import { ApiError } from '../lib/api';
 import { cn, normalizeEmail } from '../lib/utils';
+import { useFotoUsuario } from '../services/fotoPerfilService';
 import type { ConexaoGoogleCalendar, EscopoGoogleCalendar, PermissaoEnum, RoleEnum, UsuarioDTO } from '../types';
 
 // Rótulos exibidos ao usuário
@@ -156,6 +157,25 @@ const statusBadge: Record<StatusUsuario, { tone: 'success' | 'warning' | 'neutra
   ATIVO: { tone: 'success', label: 'Ativo' },
   PENDENTE: { tone: 'warning', label: 'Pendente de ativação' },
   INATIVO: { tone: 'neutral', label: 'Inativo' },
+};
+
+/** Foto do usuário (servidor) ou, sem foto (fotoAtualizadaEm null) ou enquanto carrega, as iniciais. */
+const FotoOuIniciais = ({ id, versao, nome, destaque }: { id?: string; versao?: string | null; nome?: string | null; destaque: boolean }) => {
+  const fotoQ = useFotoUsuario(id, versao);
+  if (fotoQ.data) {
+    return <img src={fotoQ.data} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />;
+  }
+  return (
+    <div
+      className={cn(
+        'w-11 h-11 rounded-full flex items-center justify-center text-white font-bold shrink-0',
+        destaque ? 'bg-bokka-primary' : 'bg-bokka-strong',
+      )}
+      aria-hidden="true"
+    >
+      {(nome || '?').slice(0, 2).toUpperCase()}
+    </div>
+  );
 };
 
 export const Usuarios = () => {
@@ -293,15 +313,7 @@ export const Usuarios = () => {
                   key={u.id}
                   className="flex items-center gap-4 px-5 py-4 hover:bg-bokka-surface-3/50 transition-colors"
                 >
-                  <div
-                    className={cn(
-                      'w-11 h-11 rounded-full flex items-center justify-center text-white font-bold shrink-0',
-                      isProprietario ? 'bg-bokka-primary' : 'bg-bokka-strong',
-                    )}
-                    aria-hidden="true"
-                  >
-                    {(u.name || '?').slice(0, 2).toUpperCase()}
-                  </div>
+                  <FotoOuIniciais id={u.id} versao={u.fotoAtualizadaEm} nome={u.name} destaque={isProprietario} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-semibold text-bokka-ink truncate">

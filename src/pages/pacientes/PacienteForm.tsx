@@ -3,8 +3,8 @@ import type { FormEvent } from 'react';
 import { UserRound } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { CepInput, CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
-import { Avatar } from '../../components/ui/Avatar';
-import { processImageFile, setPhoto } from '../../lib/profilePhotos';
+import { CampoFotoCadastro } from '../../components/fotos/CampoFotoCadastro';
+import { useFotoPendente } from '../../hooks/useFotoPendente';
 import { applyApiError } from '../../lib/formErrors';
 import { COMO_CONHECEU_LABEL, ehComoConheceu } from '../../lib/pacienteLabels';
 import {
@@ -24,8 +24,10 @@ import type { Paciente, SexoEnum, TipoPaciente } from '../../types';
 
 interface PacienteFormProps {
   initial: Paciente | null;
-  photoKey?: string | null;
-  onSubmit: (paciente: Paciente) => Promise<void>;
+  /** Cadastro já gravado: permite trocar ou remover a foto (gravada no servidor ao salvar). */
+  fotoId?: string | null;
+  /** Cadastro novo devolve o gravado (com id) para a foto ser enviada em seguida. */
+  onSubmit: (paciente: Paciente) => Promise<Paciente | void>;
   onCancel: () => void;
 }
 
@@ -107,7 +109,7 @@ const iniciar = (initial: Paciente | null): Paciente =>
     ? { ...initial, cpf: initial.cpf ?? '', dataNascimento: initial.dataNascimento ?? '' }
     : emptyPaciente;
 
-export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: PacienteFormProps) => {
+export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFormProps) => {
   const [values, setValues] = useState<Paciente>(() => iniciar(initial));
   const [aviso, setAviso] = useState('');
   const idBloco = useId();
@@ -129,7 +131,7 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const [pendingPhoto, setPendingPhoto] = useState<string | null>(null);
+  const foto = useFotoPendente('paciente', fotoId, initial?.fotoAtualizadaEm);
 
   const conveniosQ = useConvenios();
   const showConvenio = values.tipoPaciente === 'CONVENIO' || values.tipoPaciente === 'MISTO';
@@ -167,7 +169,6 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
 
     setSubmitting(true);
     try {
-      if (pendingPhoto && photoKey) setPhoto(photoKey, pendingPhoto);
       // Bloco oculto: o que foi digitado ali fica só na tela, não vai (nem é validado) no envio
       const payload: Paciente = { ...values };
       if (!mostrarResponsavel) {
@@ -176,7 +177,15 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
       }
       const enviado = omitirVazios(payload);
       for (const k of CAMPOS_CARTEIRINHA) enviado[k] = showConvenio ? (enviado[k] ?? null) : null;
-      await onSubmit(enviado);
+      if (fotoId) {
+        // Edição: foto primeiro (o botão segue em carregamento); o modal fecha só depois de salvar os dados
+        if (!(await foto.gravar())) return;
+        await onSubmit(enviado);
+      } else {
+        // Cadastro novo: dados primeiro (a rota da foto precisa do id); falha na foto avisa e mantém o cadastro
+        const criado = await onSubmit(enviado);
+        if (criado?.id) await foto.gravar(criado.id);
+      }
     } catch (err) {
       applyApiError(err, {
         campos: CAMPOS_API,
@@ -201,37 +210,7 @@ export const PacienteForm = ({ initial, photoKey, onSubmit, onCancel }: Paciente
         </div>
       )}
 
-      {photoKey && (
-        <section className="flex items-center gap-4">
-          <Avatar
-            photoKey={photoKey}
-            name={values.nomeCompleto}
-            size="xl"
-            editable
-            previewSrc={pendingPhoto}
-            onFileSelect={async (file) => {
-              const uri = await processImageFile(file);
-              setPendingPhoto(uri);
-            }}
-            ring
-          />
-          <div>
-            <p className="text-sm font-semibold text-bokka-ink">Foto de perfil</p>
-            <p className="text-xs text-bokka-ink-3 mt-0.5">
-              {pendingPhoto ? 'Nova foto selecionada. Ela será salva junto com o cadastro.' : 'Clique na foto para trocar.'}
-            </p>
-            {pendingPhoto && (
-              <button
-                type="button"
-                onClick={() => setPendingPhoto(null)}
-                className="text-xs text-bokka-danger-ink hover:underline mt-1"
-              >
-                Remover nova foto
-              </button>
-            )}
-          </div>
-        </section>
-      )}
+      <CampoFotoCadastro foto={foto} nome={values.nomeCompleto} />
 
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">Identificação</h3>

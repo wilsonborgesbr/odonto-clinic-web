@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { numeroWhatsapp } from '../../lib/whatsapp';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import { Link } from 'react-router-dom';
 import {
   Mail,
@@ -30,8 +32,6 @@ import { useConvenio } from '../../services/convenioService';
 import { useAuth } from '../../context/AuthContext';
 import { useAgendamentosPorPaciente } from '../../services/agendamentoService';
 import { useOdontogramasPorPaciente } from '../../services/odontogramaService';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import {
   calcularIdade,
   cn,
@@ -118,12 +118,12 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
             {/* Header do paciente */}
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
-                <Avatar
-                  photoKey={photoKeys.paciente(paciente.id)}
-                  remoteSrc={paciente.fotoUrl}
+                <AvatarCadastro
+                  tipo="paciente"
+                  id={paciente.id}
+                  versao={paciente.fotoAtualizadaEm}
                   name={paciente.nomeCompleto}
                   size="xl"
-                  editable={false}
                   ring
                 />
                 <div className="min-w-0">
@@ -147,7 +147,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                 {[
                   { icon: Mail, label: 'E-mail', href: paciente.email ? `mailto:${paciente.email}` : undefined },
                   { icon: Phone, label: 'Ligar', href: paciente.telefoneCelular ? `tel:${paciente.telefoneCelular}` : undefined },
-                  { icon: MessageCircle, label: 'WhatsApp', href: paciente.telefoneCelular ? `https://wa.me/55${paciente.telefoneCelular.replace(/\D/g, '')}` : undefined },
+                  { icon: MessageCircle, label: 'WhatsApp', href: numeroWhatsapp(paciente.telefoneCelular) ? `https://wa.me/${numeroWhatsapp(paciente.telefoneCelular)}` : undefined },
                   { icon: Smartphone, label: 'SMS', href: paciente.telefoneCelular ? `sms:${paciente.telefoneCelular.replace(/\D/g, '')}` : undefined },
                   { icon: Video, label: 'Abrir Google Meet', href: paciente.email ? `https://meet.google.com/new?email=${paciente.email}` : undefined },
                 ].map((btn, i) => {
@@ -356,7 +356,7 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
         {paciente && (
           <PacienteForm
             initial={paciente}
-            photoKey={photoKeys.paciente(pacienteId!)}
+            fotoId={pacienteId}
             onCancel={() => setEditing(false)}
             onSubmit={handleSubmit}
           />

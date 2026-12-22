@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import {
   Mail,
   Phone,
@@ -22,8 +23,6 @@ import { bokkaToast } from '../../components/ui/Toast';
 import { useDentista, useAtualizarDentista } from '../../services/dentistaService';
 import { useAuth } from '../../context/AuthContext';
 import { useAgendamentosPorDentista } from '../../services/agendamentoService';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import {
   cn,
   formatCpf,
@@ -143,12 +142,13 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
           <div className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
-                <Avatar
-                  photoKey={photoKeys.dentista(dentista.id)}
-                  remoteSrc={dentista.fotoUrl}
+                <AvatarCadastro
+                  tipo="dentista"
+                  id={dentista.id}
+                  versao={dentista.fotoAtualizadaEm}
                   name={dentista.nomeCompleto}
                   size="xl"
-                  editable={false}
+                 
                   ring
                 />
                 <div className="min-w-0">
@@ -418,7 +418,7 @@ export const DentistaDetalheModal = ({ dentistaId, open, onClose }: DentistaDeta
         {dentista && (
           <DentistaForm
             initial={dentista}
-            photoKey={photoKeys.dentista(dentistaId!)}
+            fotoId={dentistaId}
             onCancel={() => setEditing(false)}
             onSubmit={handleSubmit}
           />

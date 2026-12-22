@@ -77,6 +77,12 @@ interface AvatarProps {
   /** Foto vinda do backend (campo fotoUrl da entidade). Tem prioridade sobre o localStorage. */
   remoteSrc?: string | null;
   onFileSelect?: (file: File) => void;
+  /** Envio em andamento feito por quem usa onFileSelect (mostra o indicador no botão da câmera). */
+  enviando?: boolean;
+  /** Tipos aceitos no seletor de arquivo. */
+  accept?: string;
+  /** Rótulo acessível do seletor de arquivo. */
+  rotuloArquivo?: string;
 }
 
 export const Avatar = ({
@@ -89,7 +95,11 @@ export const Avatar = ({
   previewSrc,
   remoteSrc,
   onFileSelect,
+  enviando = false,
+  accept = 'image/*',
+  rotuloArquivo,
 }: AvatarProps) => {
+  const podeEditar = !!editable && (!!photoKey || !!onFileSelect);
   const photo = usePhoto(photoKey);
   const [uploading, setUploading] = useState(false);
 
@@ -141,14 +151,14 @@ export const Avatar = ({
           {initials(name)}
         </span>
       )}
-      {editable && photoKey && (
+      {podeEditar && (
         <span
           className={cn(
             'absolute rounded-full bg-bokka-primary text-white flex items-center justify-center border-2 border-bokka-surface',
             cameraBoxSize[size],
           )}
         >
-          {uploading ? (
+          {uploading || enviando ? (
             <Loader2 className={cn(cameraSize[size], 'animate-spin')} />
           ) : (
             <Camera className={cameraSize[size]} strokeWidth={2} />
@@ -158,13 +168,15 @@ export const Avatar = ({
     </>
   );
 
-  if (editable && photoKey) {
+  if (podeEditar) {
     return (
       <label className={cn('relative inline-block cursor-pointer group')}>
         {inner}
         <input
           type="file"
-          accept="image/*"
+          accept={accept}
+          aria-label={rotuloArquivo}
+          disabled={enviando}
           className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0];

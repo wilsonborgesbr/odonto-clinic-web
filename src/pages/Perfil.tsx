@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trash2, Mail, User as UserIcon, Shield, Building2, KeyRound, Lock, LogOut, Pencil, Check, X } from 'lucide-react';
 import { AlterarSenhaCard } from '../components/perfil/AlterarSenhaCard';
 import { Abas } from '../components/ui/Abas';
@@ -11,7 +11,8 @@ import { bokkaToast } from '../components/ui/Toast';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
 import { NAO_INFORMADO, normalizeEmail } from '../lib/utils';
-import { photoKeys, removePhoto } from '../lib/profilePhotos';
+import { ACCEPT_FOTO, prepararFoto } from '../lib/fotoPerfil';
+import { useEnviarMinhaFoto, useMinhaFoto, useRemoverMinhaFoto } from '../services/fotoPerfilService';
 import type { RoleEnum } from '../types';
 
 const roleLabel: Record<RoleEnum, string> = {
@@ -42,13 +43,41 @@ export const Perfil = () => {
   const [savingEmail, setSavingEmail] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
-  const photoKey = useMemo(() => photoKeys.user(user?.email), [user?.email]);
+  const fotoQ = useMinhaFoto();
+  const enviarFotoM = useEnviarMinhaFoto();
+  const removerFotoM = useRemoverMinhaFoto();
+  const [preparando, setPreparando] = useState(false);
+  const enviandoFoto = preparando || enviarFotoM.isPending;
 
-  const handleRemovePhoto = () => {
-    if (!photoKey) return;
-    removePhoto(photoKey);
-    setConfirmRemove(false);
-    bokkaToast.success('Foto removida.');
+  // Confere tipo e tamanho, reduz a imagem e envia ao servidor
+  const handleFoto = async (arquivo: File) => {
+    setPreparando(true);
+    let foto: Blob;
+    try {
+      foto = await prepararFoto(arquivo);
+    } catch (err) {
+      bokkaToast.error(err instanceof Error ? err.message : 'Não foi possível ler a imagem. Envie outro arquivo.');
+      setPreparando(false);
+      return;
+    }
+    setPreparando(false);
+    try {
+      await enviarFotoM.mutateAsync(foto);
+      bokkaToast.success('Foto atualizada.');
+    } catch (err) {
+      const msg = err instanceof ApiError ? (err.fieldErrors().arquivo ?? err.friendlyMessage()) : null;
+      bokkaToast.error(msg ?? 'Não foi possível enviar a foto. Tente novamente.');
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    try {
+      await removerFotoM.mutateAsync();
+      setConfirmRemove(false);
+      bokkaToast.success('Foto removida.');
+    } catch (err) {
+      bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível remover a foto. Tente novamente.');
+    }
   };
 
   const startEditingName = () => {
@@ -151,7 +180,17 @@ export const Perfil = () => {
       <Card>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="shrink-0 self-start sm:self-auto">
-            <Avatar photoKey={photoKey} name={user?.name || user?.email} size="2xl" editable ring />
+            <Avatar
+              remoteSrc={fotoQ.data}
+              name={user?.name || user?.email}
+              size="2xl"
+              editable
+              ring
+              accept={ACCEPT_FOTO}
+              rotuloArquivo={fotoQ.data ? 'Trocar foto de perfil' : 'Enviar foto de perfil'}
+              enviando={enviandoFoto}
+              onFileSelect={(f) => void handleFoto(f)}
+            />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-lg font-semibold text-bokka-ink break-words">{user?.name || 'Usuário'}</p>
@@ -162,11 +201,13 @@ export const Perfil = () => {
                 ` · ${estabelecimento.toLowerCase().startsWith(Termo.toLowerCase()) ? '' : `${Termo} `}${estabelecimento}`}
             </p>
             <p className="text-xs text-bokka-ink-3 mt-2">
-              Clique na foto para alterar. JPG, PNG ou WEBP, até 400 KB depois de comprimida.
+              {fotoQ.isError
+                ? 'Não foi possível carregar a foto. As iniciais são exibidas até a próxima tentativa.'
+                : 'Clique na foto para alterar. PNG, JPEG ou WebP; a imagem é reduzida automaticamente antes do envio.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" icon={<Trash2 />} onClick={() => setConfirmRemove(true)} disabled={!photoKey}>
+            <Button variant="ghost" size="sm" icon={<Trash2 />} onClick={() => setConfirmRemove(true)} disabled={!fotoQ.temFoto || enviandoFoto}>
               Remover foto
             </Button>
             <Button variant="secondary" size="sm" icon={<LogOut />} onClick={() => setConfirmLogout(true)}>
@@ -337,7 +378,8 @@ export const Perfil = () => {
       <ConfirmModal
         open={confirmRemove}
         onClose={() => setConfirmRemove(false)}
-        onConfirm={handleRemovePhoto}
+        onConfirm={() => void handleRemovePhoto()}
+        loading={removerFotoM.isPending}
         title="Remover foto"
         message="Sua foto voltará a exibir as iniciais do seu nome."
         confirmLabel="Remover"

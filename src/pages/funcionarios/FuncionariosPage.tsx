@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import {
   Plus,
   Search,
@@ -16,8 +17,6 @@ import { CarregandoNumero, Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
 import { bokkaToast } from '../../components/ui/Toast';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import { FuncionarioForm } from './FuncionarioForm';
 import { FuncionarioDetalheModal } from './FuncionarioDetalheModal';
 import { useEditarPorUrl } from '../../hooks/useEditarPorUrl';
@@ -89,8 +88,12 @@ export const FuncionariosPage = () => {
         await atualizarM.mutateAsync({ id: formInitial.id, funcionario: payload });
         bokkaToast.success('Funcionário atualizado.');
       } else {
-        await criarM.mutateAsync(payload);
+        const criado = await criarM.mutateAsync(payload);
         bokkaToast.success('Funcionário cadastrado.');
+        setFormOpen(false);
+        setFormInitial(null);
+        // O formulário envia a foto escolhida com o id do novo cadastro
+        return criado;
       }
       setFormOpen(false);
       setFormInitial(null);
@@ -273,9 +276,10 @@ export const FuncionariosPage = () => {
                   f.ativo && 'hover:bg-bokka-surface-3/50 transition-colors cursor-pointer',
                 )}
               >
-                <Avatar
-                  photoKey={photoKeys.funcionario(f.id)}
-                  remoteSrc={f.fotoUrl}
+                <AvatarCadastro
+                  tipo="funcionario"
+                  id={f.id}
+                  versao={f.fotoAtualizadaEm}
                   name={f.nomeCompleto}
                   size="lg"
                   ring
@@ -374,7 +378,7 @@ export const FuncionariosPage = () => {
       >
         <FuncionarioForm
           initial={formInitial}
-          photoKey={formInitial?.id ? photoKeys.funcionario(formInitial.id) : null}
+          fotoId={formInitial?.id ?? null}
           onCancel={() => {
             setFormOpen(false);
             setFormInitial(null);

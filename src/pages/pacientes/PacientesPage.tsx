@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, Eye, Pencil, UserX, Users as UsersIcon } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -20,8 +21,6 @@ import {
   useReativarPaciente,
 } from '../../services/pacienteService';
 import { ApiError } from '../../lib/api';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import { cn, formatCpf, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Paciente, PacienteListagemDTO } from '../../types';
 
@@ -102,8 +101,11 @@ export const PacientesPage = () => {
       await atualizarM.mutateAsync({ id: formInitial.id, paciente: payload });
       bokkaToast.success(`Cadastro de ${paciente.nomeCompleto} atualizado.`);
     } else {
-      await criarM.mutateAsync(payload);
+      const criado = await criarM.mutateAsync(payload);
       bokkaToast.success(`Paciente cadastrado: ${paciente.nomeCompleto}.`);
+      setFormOpen(false);
+      // O formulário envia a foto escolhida com o id do novo cadastro
+      return criado;
     }
     setFormOpen(false);
   };
@@ -202,9 +204,10 @@ export const PacientesPage = () => {
                   className="flex items-center gap-4 px-4 py-3 hover:bg-bokka-surface-3/50 transition-colors cursor-pointer"
                   onClick={() => navigate(fichaUrl(p.id))}
                 >
-                  <Avatar
-                    photoKey={photoKeys.paciente(p.id)}
-                    remoteSrc={p.fotoUrl}
+                  <AvatarCadastro
+                    tipo="paciente"
+                    id={p.id}
+                    versao={p.fotoAtualizadaEm}
                     name={p.nomeCompleto}
                     size="md"
                   />
@@ -270,9 +273,10 @@ export const PacientesPage = () => {
                   <tr key={p.id} className="hover:bg-bokka-surface-3">
                     <td className="px-4 py-3">
                       <Link to={fichaUrl(p.id)} className="flex items-center gap-3 group text-left">
-                        <Avatar
-                          photoKey={photoKeys.paciente(p.id)}
-                          remoteSrc={p.fotoUrl}
+                        <AvatarCadastro
+                          tipo="paciente"
+                          id={p.id}
+                          versao={p.fotoAtualizadaEm}
                           name={p.nomeCompleto}
                           size="sm"
                         />
@@ -349,7 +353,7 @@ export const PacientesPage = () => {
       >
         <PacienteForm
           initial={formInitial}
-          photoKey={formInitial?.id ? photoKeys.paciente(formInitial.id) : null}
+          fotoId={formInitial?.id ?? null}
           onCancel={() => setFormOpen(false)}
           onSubmit={handleSubmit}
         />

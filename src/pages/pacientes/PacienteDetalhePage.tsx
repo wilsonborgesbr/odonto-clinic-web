@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -35,8 +36,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useAgendamentosPorPaciente } from '../../services/agendamentoService';
 import { useOdontogramasPorPaciente } from '../../services/odontogramaService';
 import { ApiError } from '../../lib/api';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import {
   calcularIdade,
   cn,
@@ -215,9 +214,10 @@ export const PacienteDetalhePage = () => {
                           : 'border-transparent hover:bg-bokka-surface-3',
                       )}
                     >
-                      <Avatar
-                        photoKey={photoKeys.paciente(p.id)}
-                        remoteSrc={p.fotoUrl}
+                      <AvatarCadastro
+                        tipo="paciente"
+                        id={p.id}
+                        versao={p.fotoAtualizadaEm}
                         name={p.nomeCompleto}
                         size="md"
                       />
@@ -244,9 +244,10 @@ export const PacienteDetalhePage = () => {
           <div className="bg-bokka-surface border border-bokka-border rounded-2xl p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
-                <Avatar
-                  photoKey={photoKeys.paciente(paciente.id)}
-                  remoteSrc={paciente.fotoUrl}
+                <AvatarCadastro
+                  tipo="paciente"
+                  id={paciente.id}
+                  versao={paciente.fotoAtualizadaEm}
                   name={paciente.nomeCompleto}
                   size="xl"
                   editable

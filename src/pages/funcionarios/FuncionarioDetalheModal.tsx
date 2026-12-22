@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import {
   Mail,
   Phone,
@@ -19,8 +20,6 @@ import { Modal } from '../../components/ui/Modal';
 import { FuncionarioForm } from './FuncionarioForm';
 import { bokkaToast } from '../../components/ui/Toast';
 import { useFuncionario, useAtualizarFuncionario } from '../../services/funcionarioService';
-import { Avatar } from '../../components/ui/Avatar';
-import { photoKeys } from '../../lib/profilePhotos';
 import { cn, formatCpf, formatDate, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import { rotuloCargo } from '../../lib/cargoLabels';
 import type { CargoFuncionarioEnum, Funcionario } from '../../types';
@@ -140,12 +139,13 @@ export const FuncionarioDetalheModal = ({
             {/* Cabeçalho */}
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
-                <Avatar
-                  photoKey={photoKeys.funcionario(funcionario.id)}
-                  remoteSrc={funcionario.fotoUrl}
+                <AvatarCadastro
+                  tipo="funcionario"
+                  id={funcionario.id}
+                  versao={funcionario.fotoAtualizadaEm}
                   name={funcionario.nomeCompleto}
                   size="xl"
-                  editable={false}
+                 
                   ring
                 />
                 <div className="min-w-0">
@@ -384,7 +384,7 @@ export const FuncionarioDetalheModal = ({
         {funcionario && (
           <FuncionarioForm
             initial={funcionario}
-            photoKey={photoKeys.funcionario(funcionarioId!)}
+            fotoId={funcionarioId}
             onCancel={() => setEditing(false)}
             onSubmit={handleSubmit}
           />

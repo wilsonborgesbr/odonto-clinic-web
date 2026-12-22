@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { CepInput, CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
-import { Avatar } from '../../components/ui/Avatar';
-import { processImageFile, setPhoto } from '../../lib/profilePhotos';
+import { CampoFotoCadastro } from '../../components/fotos/CampoFotoCadastro';
+import { useFotoPendente } from '../../hooks/useFotoPendente';
 import { applyApiError } from '../../lib/formErrors';
 import {
   buildCro,
@@ -43,8 +43,10 @@ const validarCro = (numero: string, ano: string): string | undefined => {
 
 interface DentistaFormProps {
   initial: Dentista | null;
-  photoKey?: string | null;
-  onSubmit: (dentista: Dentista) => Promise<void>;
+  /** Cadastro já gravado: permite trocar ou remover a foto (gravada no servidor ao salvar). */
+  fotoId?: string | null;
+  /** Cadastro novo devolve o gravado (com id) para a foto ser enviada em seguida. */
+  onSubmit: (dentista: Dentista) => Promise<Dentista | void>;
   onCancel: () => void;
 }
 
@@ -89,12 +91,12 @@ const especialidadeOptions: { value: EspecialidadeEnum; label: string }[] = [
   { value: 'RADIOLOGIA', label: 'Radiologia' },
 ];
 
-export const DentistaForm = ({ initial, photoKey, onSubmit, onCancel }: DentistaFormProps) => {
+export const DentistaForm = ({ initial, fotoId, onSubmit, onCancel }: DentistaFormProps) => {
   const [values, setValues] = useState<Dentista>(() => initial ?? emptyDentista);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const [pendingPhoto, setPendingPhoto] = useState<string | null>(null);
+  const foto = useFotoPendente('dentista', fotoId, initial?.fotoAtualizadaEm);
 
   // CRO editado como 3 campos separados; parseia o valor inicial se existir
   const initialCro = useMemo(() => croPartes(initial?.cro), [initial?.cro]);
@@ -143,8 +145,15 @@ export const DentistaForm = ({ initial, photoKey, onSubmit, onCancel }: Dentista
 
     setSubmitting(true);
     try {
-      if (pendingPhoto && photoKey) setPhoto(photoKey, pendingPhoto);
-      await onSubmit(payload);
+      if (fotoId) {
+        // Edição: foto primeiro (o botão segue em carregamento); o modal fecha só depois de salvar os dados
+        if (!(await foto.gravar())) return;
+        await onSubmit(payload);
+      } else {
+        // Cadastro novo: dados primeiro (a rota da foto precisa do id); falha na foto avisa e mantém o cadastro
+        const criado = await onSubmit(payload);
+        if (criado?.id) await foto.gravar(criado.id);
+      }
     } catch (err) {
       applyApiError(err, {
         campos: CAMPOS_API,
@@ -164,37 +173,7 @@ export const DentistaForm = ({ initial, photoKey, onSubmit, onCancel }: Dentista
         </div>
       )}
 
-      {photoKey && (
-        <section className="flex items-center gap-4">
-          <Avatar
-            photoKey={photoKey}
-            name={values.nomeCompleto}
-            size="xl"
-            editable
-            previewSrc={pendingPhoto}
-            onFileSelect={async (file) => {
-              const uri = await processImageFile(file);
-              setPendingPhoto(uri);
-            }}
-            ring
-          />
-          <div>
-            <p className="text-sm font-semibold text-bokka-ink">Foto de perfil</p>
-            <p className="text-xs text-bokka-ink-3 mt-0.5">
-              {pendingPhoto ? 'Nova foto selecionada. Ela será salva junto com o cadastro.' : 'Clique na foto para trocar.'}
-            </p>
-            {pendingPhoto && (
-              <button
-                type="button"
-                onClick={() => setPendingPhoto(null)}
-                className="text-xs text-bokka-danger-ink hover:underline mt-1"
-              >
-                Remover nova foto
-              </button>
-            )}
-          </div>
-        </section>
-      )}
+      <CampoFotoCadastro foto={foto} nome={values.nomeCompleto} />
 
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">Identificação</h3>

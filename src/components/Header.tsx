@@ -1,13 +1,13 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Menu as MenuIcon, User as UserIcon, LogOut, ChevronDown, Settings, CreditCard } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from './ui/Avatar';
+import { useMigrarFotoLocal, useMinhaFoto } from '../services/fotoPerfilService';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationsPanel } from './NotificationsPanel';
 import { SeletorTema } from './SeletorTema';
-import { photoKeys } from '../lib/profilePhotos';
 import type { RoleEnum } from '../types';
 import { useTermoClinica } from '../hooks/useTermoClinica';
 
@@ -30,7 +30,9 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
   const { user, logout } = useAuth();
   const { Termo } = useTermoClinica();
   const navigate = useNavigate();
-  const photoKey = useMemo(() => photoKeys.user(user?.email), [user?.email]);
+  const fotoQ = useMinhaFoto();
+  // Foto antiga guardada só no navegador: vai uma vez para o servidor
+  useMigrarFotoLocal();
 
   return (
     <header className="h-16 bg-bokka-surface border-b border-bokka-border sticky top-0 z-20 shrink-0">
@@ -55,7 +57,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
         {/* Menu do perfil */}
         <Menu as="div" className="relative">
           <Menu.Button className="flex items-center gap-2 bg-bokka-surface border border-bokka-border rounded-full p-1 sm:pl-1 sm:pr-3 sm:py-1 hover:shadow-sm transition-shadow">
-            <Avatar photoKey={photoKey} name={user?.name || user?.email} size="sm" />
+            <Avatar remoteSrc={fotoQ.data} name={user?.name || user?.email} size="sm" />
             <div className="hidden sm:block text-left leading-tight max-w-[220px]">
               <div className="text-xs font-semibold text-bokka-ink truncate">
                 {user?.name?.split(' ').slice(0, 2).join(' ') || 'Usuário'}
@@ -78,7 +80,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
             <Menu.Items className="absolute right-0 mt-2 w-64 origin-top-right rounded-xl bg-bokka-surface border border-bokka-border shadow-md focus:outline-none overflow-hidden">
               <div className="p-4 flex items-center gap-3 border-b border-bokka-border bg-bokka-surface-2">
                 <Avatar
-                  photoKey={photoKey}
+                  remoteSrc={fotoQ.data}
                   name={user?.name || user?.email}
                   size="md"
                 />

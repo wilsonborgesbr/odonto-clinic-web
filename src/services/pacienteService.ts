@@ -81,9 +81,17 @@ export const usePacientes = (
 
 const combineNomes = (results: UseQueryResult<PacienteResumo[]>[]) => {
   const nomes = new Map<string, string>();
-  results.forEach((r) => r.data?.forEach((p) => nomes.set(p.id, p.nomeCompleto)));
+  // Resumo completo (celular e versão da foto) para a agenda, sem GET do cadastro por agendamento
+  const resumos = new Map<string, PacienteResumo>();
+  results.forEach((r) =>
+    r.data?.forEach((p) => {
+      nomes.set(p.id, p.nomeCompleto);
+      resumos.set(p.id, p);
+    }),
+  );
   return {
     nomes,
+    resumos,
     isLoading: results.some((r) => r.isLoading),
     isError: results.some((r) => r.isError),
   };
