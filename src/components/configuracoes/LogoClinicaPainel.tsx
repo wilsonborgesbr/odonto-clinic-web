@@ -12,20 +12,13 @@ import { bokkaToast } from '../ui/Toast';
 const LADO_MAXIMO = 600;
 const TAMANHO_MAXIMO = 500 * 1024;
 
-/** Reduz a imagem (lado maior até 600 px), mantendo PNG (transparência) ou JPEG. */
-const reduzir = (arquivo: File): Promise<Blob> =>
+const carregar = (arquivo: File): Promise<HTMLImageElement> =>
   new Promise((ok, falha) => {
     const url = URL.createObjectURL(arquivo);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const escala = Math.min(1, LADO_MAXIMO / Math.max(img.naturalWidth, img.naturalHeight));
-      if (escala === 1) return ok(arquivo);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.naturalWidth * escala);
-      canvas.height = Math.round(img.naturalHeight * escala);
-      canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((b) => (b ? ok(b) : falha(new Error('logotipo'))), arquivo.type, 0.9);
+      ok(img);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -33,6 +26,45 @@ const reduzir = (arquivo: File): Promise<Blob> =>
     };
     img.src = url;
   });
+
+const desenhar = (img: HTMLImageElement, escala: number, tipo: 'image/png' | 'image/jpeg'): Promise<Blob> =>
+  new Promise((ok, falha) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+    const g = canvas.getContext('2d');
+    if (!g) return falha(new Error('logotipo'));
+    // JPEG não tem transparência: fundo branco, como a folha do PDF
+    if (tipo === 'image/jpeg') {
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('logotipo'))), tipo, 0.9);
+  });
+
+/**
+ * Reduz a imagem (lado maior até 600 px), mantendo PNG (transparência) ou JPEG. Se o PNG reduzido
+ * ainda passar de 500 KB, vai em JPEG com fundo branco, que fica bem menor.
+ */
+const preparar = async (arquivo: File, tipo: 'image/png' | 'image/jpeg'): Promise<Blob> => {
+  const img = await carregar(arquivo);
+  const escala = Math.min(1, LADO_MAXIMO / Math.max(img.naturalWidth, img.naturalHeight));
+  const reduzida = escala === 1 && arquivo.size <= TAMANHO_MAXIMO ? arquivo : await desenhar(img, escala, tipo);
+  if (reduzida.size <= TAMANHO_MAXIMO || tipo === 'image/jpeg') return reduzida;
+  return desenhar(img, escala, 'image/jpeg');
+};
+
+/** Tipo pelo informado pelo navegador ou, se vier vazio, pela extensão. */
+const tipoDoArquivo = (arquivo: File): 'image/png' | 'image/jpeg' | null => {
+  const tipo = arquivo.type || (/\.png$/i.test(arquivo.name) ? 'image/png' : /\.jpe?g$/i.test(arquivo.name) ? 'image/jpeg' : '');
+  return tipo === 'image/png' || tipo === 'image/jpeg' ? tipo : null;
+};
+
+const mensagemDoServidor = (err: ApiError): string =>
+  err.status === 413
+    ? 'O arquivo é grande demais para o envio. Envie uma imagem PNG ou JPEG de até 500 KB.'
+    : (err.fieldErrors().arquivo ?? err.friendlyMessage());
 
 /** Logotipo no cabeçalho dos PDFs de relatório, dentro dos dados da clínica. Só proprietário ou sócio. */
 export const LogoClinicaPainel = () => {
@@ -44,28 +76,30 @@ export const LogoClinicaPainel = () => {
   const [erro, setErro] = useState<string | null>(null);
   const [confirmarRemocao, setConfirmarRemocao] = useState(false);
 
+  const falhar = (mensagem: string) => {
+    setErro(mensagem);
+    bokkaToast.error(mensagem);
+  };
+
   const escolher = async (arquivo: File | undefined) => {
+    // Limpa o campo para que escolher o mesmo arquivo de novo também dispare o envio
     if (entrada.current) entrada.current.value = '';
     if (!arquivo) return;
     setErro(null);
-    if (arquivo.type !== 'image/png' && arquivo.type !== 'image/jpeg') {
-      setErro('Formato não aceito. Envie uma imagem PNG ou JPEG.');
-      return;
-    }
+    const tipo = tipoDoArquivo(arquivo);
+    if (!tipo) return falhar('Formato não aceito. Envie uma imagem PNG ou JPEG.');
+    let imagem: Blob;
     try {
-      const imagem = await reduzir(arquivo);
-      if (imagem.size > TAMANHO_MAXIMO) {
-        setErro('O logotipo deve ter no máximo 500 KB.');
-        return;
-      }
+      imagem = await preparar(arquivo, tipo);
+    } catch {
+      return falhar('Não foi possível ler a imagem. Envie outro arquivo PNG ou JPEG.');
+    }
+    if (imagem.size > TAMANHO_MAXIMO) return falhar('O logotipo deve ter no máximo 500 KB. Envie uma imagem menor.');
+    try {
       await enviarM.mutateAsync(imagem);
       bokkaToast.success(`Logotipo ${doTermo} salvo.`);
     } catch (err) {
-      setErro(
-        err instanceof ApiError
-          ? (err.fieldErrors().arquivo ?? err.friendlyMessage())
-          : 'Não foi possível ler a imagem. Envie outro arquivo PNG ou JPEG.',
-      );
+      falhar(err instanceof ApiError ? mensagemDoServidor(err) : 'Não foi possível enviar o logotipo. Tente novamente.');
     }
   };
 
@@ -76,7 +110,7 @@ export const LogoClinicaPainel = () => {
       bokkaToast.success(`Logotipo ${doTermo} removido.`);
     } catch (err) {
       setConfirmarRemocao(false);
-      setErro(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível remover o logotipo. Tente novamente.');
+      falhar(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível remover o logotipo. Tente novamente.');
     }
   };
 
@@ -109,7 +143,9 @@ export const LogoClinicaPainel = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {/* type="button": o painel fica dentro do formulário dos dados e não pode enviá-lo */}
             <Button
+              type="button"
               size="sm"
               icon={<ImageUp className="h-4 w-4" />}
               loading={enviarM.isPending}
@@ -120,6 +156,7 @@ export const LogoClinicaPainel = () => {
             </Button>
             {logo && (
               <Button
+                type="button"
                 size="sm"
                 variant="secondary"
                 icon={<Trash2 className="h-4 w-4" />}
@@ -132,7 +169,11 @@ export const LogoClinicaPainel = () => {
           </div>
           <p className="text-xs text-bokka-ink-3">PNG ou JPEG, até 500 KB. Imagens grandes são reduzidas antes do envio.</p>
           {logoQ.isError && <p className="text-xs font-medium text-bokka-danger-ink">Não foi possível carregar o logotipo atual.</p>}
-          {erro && <p className="text-xs font-medium text-bokka-danger-ink">{erro}</p>}
+          {erro && (
+            <p role="alert" className="text-xs font-medium text-bokka-danger-ink">
+              {erro}
+            </p>
+          )}
         </div>
         <input
           ref={entrada}

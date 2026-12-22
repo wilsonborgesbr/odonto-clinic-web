@@ -72,6 +72,14 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
     limparErro(`endereco.${k}`);
   };
 
+  // O botão Salvar fica no fim do formulário, longe de alguns campos: o primeiro erro também vai num toast
+  const avisarCampos = (novos: Record<string, string>): boolean => {
+    setErros(novos);
+    const primeiro = Object.values(novos)[0];
+    if (primeiro) bokkaToast.error(`Não foi possível salvar. ${primeiro}`);
+    return Boolean(primeiro);
+  };
+
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setErroGeral(null);
@@ -84,8 +92,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       emailContato: validateEmail(v.emailContato ?? undefined),
       'endereco.cep': validateCep(v.endereco?.cep),
     });
-    setErros(novos);
-    if (Object.keys(novos).length) return;
+    if (avisarCampos(novos)) return;
     // O código de acesso não vai no PUT; PF não guarda CNPJ e razão social, PJ não guarda CPF
     const { codigo: _codigo, ...resto } = v;
     void _codigo;
@@ -95,7 +102,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       atualizarNomeClinica(salvo.nome);
       bokkaToast.success(`Dados ${pf ? 'do consultório' : 'da clínica'} salvos.`);
     } catch (err) {
-      applyApiError(err, { campos: CAMPOS_API, setErrors: setErros, setGlobalError: setErroGeral });
+      applyApiError(err, { campos: CAMPOS_API, setErrors: avisarCampos, setGlobalError: setErroGeral });
     }
   };
 
