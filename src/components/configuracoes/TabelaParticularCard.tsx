@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ApiError } from '../../lib/api';
-import { camposParaItens, errosPorProcedimento, tabelaParaCampos, type CamposTabela } from '../../lib/tabelaConvenio';
-import { useSalvarTabelaParticular, useTabelaParticular } from '../../services/tabelaParticularService';
+import { camposParaItens, errosPorProcedimento, mesmaTabela, tabelaParaCampos, type CamposTabela } from '../../lib/tabelaConvenio';
+import { AcoesTabelaValores } from '../convenios/AcoesTabelaValores';
+import { useRecarregarTabelaParticular, useSalvarTabelaParticular, useTabelaParticular } from '../../services/tabelaParticularService';
 import type { TabelaParticularDTO } from '../../types';
 import { TabelaValoresConvenio } from '../convenios/TabelaValoresConvenio';
 import { Button } from '../ui/Button';
@@ -36,6 +37,7 @@ export const TabelaParticularCard = () => {
 
 const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
   const salvarM = useSalvarTabelaParticular();
+  const recarregar = useRecarregarTabelaParticular();
   const [campos, setCampos] = useState<CamposTabela>(() => tabelaParaCampos(tabela.itens));
   const [vigencia, setVigencia] = useState(tabela.tabelaVigenteDesde ?? '');
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -53,6 +55,12 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
       await salvarM.mutateAsync({ tabelaVigenteDesde: vigencia || null, itens });
       bokkaToast.success('Tabela de preços particular salva.');
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        // Alteração simultânea: mensagem do servidor e a tabela recarregada
+        bokkaToast.error(err.friendlyMessage());
+        void recarregar();
+        return;
+      }
       const fe = err instanceof ApiError ? err.fieldErrors() : {};
       const { porProcedimento, outros } = errosPorProcedimento(fe, itens);
       setErros({ ...porProcedimento, ...(fe.tabelaVigenteDesde ? { tabelaVigenteDesde: fe.tabelaVigenteDesde } : {}) });
@@ -83,6 +91,19 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
         desabilitado={salvarM.isPending}
         titulo="Valores por procedimento"
         ajuda="Informe apenas os procedimentos com preço definido. Os demais terão o valor informado na ficha do paciente."
+        acoes={
+          // Depois do reajuste a consulta da tabela é recarregada e o formulário remonta com os valores novos
+          <AcoesTabelaValores
+            alvo={{ tipo: 'particular' }}
+            itensGravados={tabela.itens}
+            vigenciaAtual={tabela.tabelaVigenteDesde}
+            alteradaPor={tabela.tabelaAlteradaPor}
+            alteradaEm={tabela.tabelaAlteradaEm}
+            pendente={!mesmaTabela(camposParaItens(campos).itens, tabela.itens) || vigencia !== (tabela.tabelaVigenteDesde ?? '')}
+            onReajustado={() => undefined}
+            onConflito={() => void recarregar()}
+          />
+        }
       />
       <div className="flex justify-end">
         <Button onClick={() => void salvar()} loading={salvarM.isPending}>

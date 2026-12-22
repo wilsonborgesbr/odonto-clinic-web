@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { TABELA_VALORES_RAIZ } from './convenioService';
 import { procedimentoKeys } from './procedimentoService';
 import type { SalvarTabelaConvenioRequest, TabelaParticularDTO } from '../types';
 
@@ -15,6 +16,12 @@ export const useTabelaParticular = (enabled = true) =>
     enabled,
   });
 
+/** Lê a tabela de novo (o formulário remonta com os valores do servidor): usado depois de um 409. */
+export const useRecarregarTabelaParticular = () => {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: tabelaParticularKeys.all });
+};
+
 /** Substitui a tabela inteira (lista vazia apaga). Só proprietário ou sócio. */
 export const useSalvarTabelaParticular = () => {
   const qc = useQueryClient();
@@ -22,8 +29,11 @@ export const useSalvarTabelaParticular = () => {
     mutationFn: async (req: SalvarTabelaConvenioRequest) => (await api.put<TabelaParticularDTO>(ROTA, req)).data,
     onSuccess: (dados) => {
       qc.setQueryData(tabelaParticularKeys.all, dados);
-      // O valor sugerido lê a tabela
-      return qc.invalidateQueries({ queryKey: procedimentoKeys.all });
+      // O valor sugerido lê a tabela; gravar com nova vigência guarda a versão anterior no histórico
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: procedimentoKeys.all }),
+        qc.invalidateQueries({ queryKey: TABELA_VALORES_RAIZ }),
+      ]);
     },
   });
 };

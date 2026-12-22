@@ -1,3 +1,4 @@
+import { formatCurrency } from './utils';
 import { paraCentavos, deCentavos } from './dinheiro';
 import { nomeProcLabel } from './procedimentoLabels';
 import { NOME_ESPECIALIDADE } from './relatorioComissoes';
@@ -160,3 +161,6 @@ export const procedimentoCombina = (p: NomeProcedimentoEnum, busca: string): boo
 
 export const preenchidos = (campos: CamposTabela): number =>
   Object.values(campos).filter((c) => c?.valor != null).length;
+
+/** Valor da tabela (centavos) formatado em reais. */
+export const centavosEmReais = (centavos: number): string => formatCurrency(centavos / 100);

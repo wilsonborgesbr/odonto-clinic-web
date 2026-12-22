@@ -35,9 +35,11 @@ import {
   useAtualizarConvenio,
   useInativarConvenio,
   useReativarConvenio,
+  useRecarregarConvenio,
   useSalvarTabelaConvenio,
 } from '../../services/convenioService';
 import { TabelaValoresConvenio } from '../../components/convenios/TabelaValoresConvenio';
+import { AcoesTabelaValores } from '../../components/convenios/AcoesTabelaValores';
 import {
   camposParaItens,
   errosPorProcedimento,
@@ -298,7 +300,33 @@ const ConvenioForm = ({
   const [errosTabela, setErrosTabela] = useState<Record<string, string>>({});
   // Convênio novo já gravado quando só a tabela falhou: o próximo envio atualiza em vez de criar de novo.
   const [idGravado, setIdGravado] = useState(initial?.id);
+  // Tabela como está no servidor: base do reajuste e do aviso de alterações não salvas
+  const [tabelaGravada, setTabelaGravada] = useState({
+    itens: initial?.tabelaValores ?? [],
+    vigencia: initial?.tabelaVigenteDesde ?? '',
+    por: initial?.tabelaAlteradaPor ?? null,
+    em: initial?.tabelaAlteradaEm ?? null,
+  });
   const salvarTabelaM = useSalvarTabelaConvenio();
+  const recarregarConvenio = useRecarregarConvenio();
+  // 409 de alteração simultânea: traz a tabela do servidor para o formulário e mostra a mensagem
+  const recarregarTabela = async (id: string, mensagem?: string) => {
+    try {
+      const atual = await recarregarConvenio(id);
+      setCampos(tabelaParaCampos(atual.tabelaValores));
+      setVigencia(atual.tabelaVigenteDesde ?? '');
+      setTabelaGravada({
+        itens: atual.tabelaValores ?? [],
+        vigencia: atual.tabelaVigenteDesde ?? '',
+        por: atual.tabelaAlteradaPor ?? null,
+        em: atual.tabelaAlteradaEm ?? null,
+      });
+      setErrosTabela({});
+    } catch {
+      // Sem a releitura, fica o que está na tela; a mensagem abaixo orienta a tentar de novo
+    }
+    if (mensagem) setGlobalError(mensagem);
+  };
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -349,6 +377,10 @@ const ConvenioForm = ({
         try {
           await salvarTabelaM.mutateAsync({ id: gravado.id, req: { tabelaVigenteDesde: vigenciaEnviada, itens } });
         } catch (err) {
+          if (err instanceof ApiError && err.status === 409) {
+            await recarregarTabela(gravado.id, `Os dados do convênio foram salvos, mas a tabela de valores não. ${err.friendlyMessage()}`);
+            return;
+          }
           const fe = err instanceof ApiError ? err.fieldErrors() : {};
           const { porProcedimento, outros } = errosPorProcedimento(fe, itens);
           setErrosTabela({ ...porProcedimento, ...(fe.tabelaVigenteDesde ? { tabelaVigenteDesde: fe.tabelaVigenteDesde } : {}) });
@@ -561,6 +593,27 @@ const ConvenioForm = ({
         erros={errosTabela}
         origens={origensTabela.filter((o) => o.id !== idGravado)}
         desabilitado={submitting}
+        acoes={
+          <AcoesTabelaValores
+            alvo={idGravado ? { tipo: 'convenio', id: idGravado } : null}
+            itensGravados={tabelaGravada.itens}
+            vigenciaAtual={tabelaGravada.vigencia || null}
+            alteradaPor={tabelaGravada.por}
+            alteradaEm={tabelaGravada.em}
+            pendente={!mesmaTabela(camposParaItens(campos).itens, tabelaGravada.itens) || vigencia !== tabelaGravada.vigencia}
+            onConflito={() => idGravado && void recarregarTabela(idGravado)}
+            onReajustado={(r) => {
+              setCampos(tabelaParaCampos(r.itens));
+              setVigencia(r.tabelaVigenteDesde ?? '');
+              setTabelaGravada({
+                itens: r.itens,
+                vigencia: r.tabelaVigenteDesde ?? '',
+                por: r.convenio?.tabelaAlteradaPor ?? null,
+                em: r.convenio?.tabelaAlteradaEm ?? null,
+              });
+            }}
+          />
+        }
       />
 
       <section>

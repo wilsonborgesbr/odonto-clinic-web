@@ -502,6 +502,8 @@ export interface Convenio {
   tabelaDePrecos?: string;
   /** Só leitura (contrato-tabela-convenio, seção 1): muda só por PUT /tabela-valores. */
   tabelaVigenteDesde?: string | null;
+  tabelaAlteradaPor?: string | null;
+  tabelaAlteradaEm?: string | null;
   tabelaValores?: ItemTabelaConvenio[];
   /** Dias entre o atendimento e o vencimento da conta do convênio (0 a 365). Nulo vale 30. */
   prazoRecebimentoDias?: number | null;
@@ -584,6 +586,31 @@ export interface ValorSugeridoDTO {
 /** GET e PUT /api/clinica/tabela-valores-particular (seção 8). */
 export interface TabelaParticularDTO {
   tabelaVigenteDesde: string | null;
+  itens: ItemTabelaConvenio[];
+  /** Quem gravou a tabela por último e quando (seção 9.2); nulos em tabela gravada antes disso. */
+  tabelaAlteradaPor?: string | null;
+  tabelaAlteradaEm?: string | null;
+}
+
+/** POST .../tabela-valores/reajuste (seção 9.1). `simular: true` devolve a prévia sem gravar. */
+export interface ReajusteTabelaRequest {
+  percentual: number;
+  especialidade?: EspecialidadeEnum;
+  tabelaVigenteDesde?: string;
+  simular: boolean;
+}
+
+/** Versão anterior de uma tabela (seção 9.2): resumo da lista e, no detalhe, os itens. */
+export interface VersaoTabelaResumo {
+  id: string;
+  vigenteDesde: string | null;
+  vigenteAte: string | null;
+  quantidadeItens: number;
+  alteradaPor: string | null;
+  alteradaEm: string | null;
+}
+
+export interface VersaoTabelaDetalhe extends VersaoTabelaResumo {
   itens: ItemTabelaConvenio[];
 }
 

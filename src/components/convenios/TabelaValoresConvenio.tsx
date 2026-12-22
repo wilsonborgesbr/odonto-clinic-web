@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import {
@@ -32,6 +33,8 @@ interface TabelaValoresConvenioProps {
   ajuda?: string;
   /** Começa aberto (ex.: tela própria da tabela). */
   abertoInicial?: boolean;
+  /** Ações sobre a tabela gravada (reajuste e histórico), logo abaixo da orientação. */
+  acoes?: ReactNode;
 }
 
 const MODOS: { valor: ModoCopiaTabela; rotulo: string }[] = [
@@ -51,6 +54,7 @@ export const TabelaValoresConvenio = ({
   titulo = 'Tabela de valores',
   ajuda = 'Informe apenas os procedimentos com valor acordado. Os demais terão o valor informado na ficha do paciente.',
   abertoInicial = false,
+  acoes,
 }: TabelaValoresConvenioProps) => {
   const [aberto, setAberto] = useState(() => abertoInicial || Object.keys(erros).length > 0 || preenchidos(campos) > 0);
   // Erro novo (do cliente ou do servidor) reabre o bloco
@@ -95,6 +99,7 @@ export const TabelaValoresConvenio = ({
       {aberto && (
         <div className="space-y-4 border-t border-bokka-border px-3.5 pb-4 pt-3">
           <p className="text-xs text-bokka-ink-3">{ajuda}</p>
+          {acoes}
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Vigente desde"

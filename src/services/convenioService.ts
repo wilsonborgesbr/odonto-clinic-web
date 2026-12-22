@@ -67,8 +67,20 @@ export const useSalvarTabelaConvenio = () => {
       qc.invalidateQueries({ queryKey: convenioKeys.all });
       // Valor sugerido e procedimentos leem a tabela
       qc.invalidateQueries({ queryKey: procedimentoKeys.all });
+      // Gravar com nova vigência guarda a versão anterior no histórico
+      qc.invalidateQueries({ queryKey: TABELA_VALORES_RAIZ });
     },
   });
+};
+
+/** Raiz das consultas de histórico das tabelas (tabelaValoresService); aqui para não criar import circular. */
+export const TABELA_VALORES_RAIZ = ['tabela-valores'] as const;
+
+/** Lê o convênio de novo no servidor, sem cache: usado depois de um 409 de alteração simultânea da tabela. */
+export const useRecarregarConvenio = () => {
+  const qc = useQueryClient();
+  return (id: string) =>
+    qc.fetchQuery({ queryKey: convenioKeys.detail(id), queryFn: () => convenioService.buscarPorId(id), staleTime: 0 });
 };
 
 export const useInativarConvenio = () => {
