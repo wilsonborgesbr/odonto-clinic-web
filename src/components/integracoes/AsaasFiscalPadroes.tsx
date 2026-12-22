@@ -222,7 +222,7 @@ export const AsaasFiscalPadroes = ({ padroes, ajudaCodigoServico }: AsaasFiscalP
       {/* ============ Serviço municipal ============ */}
       <fieldset className="space-y-2 min-w-0">
         <legend className="text-sm font-medium text-bokka-ink-2 mb-1.5">
-          Serviço municipal<span className="text-bokka-danger ml-0.5">*</span>
+          Serviço municipal<span className="text-bokka-danger-ink ml-0.5">*</span>
         </legend>
 
         {manual ? (

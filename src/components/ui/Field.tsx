@@ -31,7 +31,7 @@ export const FieldWrap = ({
     {label && (
       <label htmlFor={id} className="text-sm font-medium text-bokka-ink-2">
         {label}
-        {required && <span className="text-bokka-danger ml-0.5">*</span>}
+        {required && <span className="text-bokka-danger-ink ml-0.5">*</span>}
       </label>
     )}
     {children}
