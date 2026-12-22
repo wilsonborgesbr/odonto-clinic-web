@@ -173,12 +173,13 @@ export const TabelaValoresConvenio = ({
           ) : (
             grupos.map((g) => (
               <div key={g.especialidade}>
-                <div className="mb-1.5 hidden grid-cols-[1fr_9rem_8rem] gap-2 text-xs font-semibold uppercase tracking-wide text-bokka-ink-3 sm:grid">
-                  <span>{g.rotulo}</span>
+                {/* Especialidade em destaque (cor principal, negrito); Valor e Código TUSS continuam discretos */}
+                <div className="mb-1.5 hidden grid-cols-[1fr_9rem_8rem] items-end gap-2 text-xs font-semibold uppercase tracking-wide text-bokka-ink-3 sm:grid">
+                  <span className="text-sm font-bold text-bokka-ink">{g.rotulo}</span>
                   <span>Valor</span>
                   <span>Código TUSS</span>
                 </div>
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-bokka-ink-3 sm:hidden">{g.rotulo}</p>
+                <p className="mb-1.5 text-sm font-bold uppercase tracking-wide text-bokka-ink sm:hidden">{g.rotulo}</p>
                 <ul className="divide-y divide-bokka-border">
                   {g.procedimentos.map((p) => {
                     const c = campos[p];

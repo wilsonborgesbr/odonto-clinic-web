@@ -101,7 +101,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
 
   const end = v.endereco ?? {};
   return (
-    <form onSubmit={(e) => void salvar(e)} className="space-y-4" noValidate>
+    <form onSubmit={(e) => void salvar(e)} className="max-w-5xl space-y-4" noValidate>
       {erroGeral && (
         <div role="alert" className="rounded-md border border-bokka-danger/20 bg-bokka-danger-soft px-3 py-2 text-sm text-bokka-danger-ink">
           {erroGeral}
@@ -110,6 +110,9 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       <GrupoOpcoes legenda="Tipo de cadastro" opcoes={TIPOS} valor={v.tipoPessoa} onValor={(t) => set('tipoPessoa', t)} desabilitado={salvarM.isPending} />
       {erros.tipoPessoa && <p className="text-xs font-medium text-bokka-danger-ink">{erros.tipoPessoa}</p>}
       <LogoClinicaPainel />
+      {/* Fileiras de 6 colunas: PJ = Nome 4 + Código 2 | Razão 4 + CNPJ 2 | Telefone 3 + E-mail 3;
+          PF = Nome 4 + Código 2 | CPF 3 + Telefone 3 | E-mail 6; endereço = CEP 2 + Logradouro 4 |
+          Número 1 + Complemento 2 + Bairro 3 | Cidade 4 + UF 2 */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Input
           label={pf ? 'Nome do consultório' : 'Nome da clínica'}
@@ -142,7 +145,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           value={v.emailContato ?? ''}
           onChange={(x) => set('emailContato', x)}
           error={erros.emailContato}
-          containerClassName="sm:col-span-3"
+          containerClassName={pf ? 'sm:col-span-6' : 'sm:col-span-3'}
         />
         <CepInput label="CEP" value={end.cep ?? ''} onChange={(x) => setEnd('cep', x)} error={erros['endereco.cep']} containerClassName="sm:col-span-2" />
         <Input label="Logradouro" value={end.logradouro ?? ''} onChange={(e) => setEnd('logradouro', e.target.value)} error={erros['endereco.logradouro']} containerClassName="sm:col-span-4" />

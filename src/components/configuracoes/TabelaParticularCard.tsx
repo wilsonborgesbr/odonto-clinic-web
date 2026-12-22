@@ -68,7 +68,7 @@ const Formulario = ({ tabela }: { tabela: TabelaParticularDTO }) => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="max-w-5xl space-y-3">
       {erroGeral && (
         <div className="rounded-md border border-bokka-danger/20 bg-bokka-danger-soft px-3 py-2 text-sm text-bokka-danger-ink">{erroGeral}</div>
       )}

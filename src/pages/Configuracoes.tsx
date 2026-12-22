@@ -98,7 +98,7 @@ export const Configuracoes = () => {
     );
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Configurações</h1>
         <p className="text-sm text-bokka-ink-3 mt-1">
