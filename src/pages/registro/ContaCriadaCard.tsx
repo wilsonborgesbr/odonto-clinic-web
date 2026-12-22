@@ -31,7 +31,7 @@ export const ContaCriadaCard = ({ email, codigo }: { email: string; codigo: stri
         <span className="text-sm font-semibold text-bokka-ink-2">Código da sua clínica</span>
         <b className="font-mono text-[17px] text-bokka-ink [overflow-wrap:anywhere]">{codigo}</b>
         <small className="text-sm leading-[1.45] text-bokka-ink-3">
-          Anote: você usa esse código para entrar, junto com o e-mail e a senha.
+          Identifica a sua clínica no Bokka. Para entrar, basta o e-mail e a senha.
         </small>
       </div>
       <Link to="/" replace className={`${botaoPrincipal} group mt-6 bg-bokka-primary hover:bg-bokka-primary-hover no-underline`}>

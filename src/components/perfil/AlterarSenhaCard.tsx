@@ -17,7 +17,7 @@ type Campo = 'senhaAtual' | 'novaSenha' | 'confirmacao';
 const PROTECOES: [string, string][] = [
   ['Senha atual obrigatória', 'impede que outra pessoa troque a senha em um computador compartilhado.'],
   ['Limite de tentativas', 'após 5 tentativas incorretas em 15 minutos, a alteração fica bloqueada por alguns minutos.'],
-  ['Outras sessões encerradas', 'os demais dispositivos precisam entrar novamente com a nova senha. Esta sessão continua ativa.'],
+  ['Vale para todas as suas clínicas', 'a conta é uma só: as sessões abertas em outros dispositivos e nas outras clínicas são encerradas. Esta sessão continua ativa.'],
   ['Aviso por e-mail', 'enviado assim que a senha muda. Links de redefinição pendentes deixam de valer.'],
   ['Esqueceu a senha atual?', 'saia da conta e use "Esqueci minha senha" na tela de entrada.'],
 ];
@@ -83,7 +83,7 @@ export const AlterarSenhaCard = () => {
 
   return (
     <Card>
-      <CardHeader title="Alterar senha" subtitle="Informe a senha atual e escolha uma nova senha de acesso." />
+      <CardHeader title="Alterar senha" subtitle="Informe a senha atual e escolha uma nova senha. Ela vale para todas as suas clínicas." />
       <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={(e) => void enviar(e)} className="space-y-4" noValidate>
         {erroGeral && (

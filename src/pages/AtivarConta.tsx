@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Building2, Lock, WifiOff } from 'lucide-react';
 import { AuthShell, PainelEstado } from '../components/AuthShell';
 import { MedidorForcaSenha } from '../components/MedidorForcaSenha';
@@ -10,7 +10,6 @@ import { Input } from '../components/ui/Field';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
-import { comCodigo } from '../lib/clinicaStorage';
 import { SENHA_MIN_CARACTERES } from '../lib/utils';
 import { useValidarConvite } from '../services/authService';
 
@@ -21,13 +20,16 @@ const MSG_FALHA = 'Não foi possível ativar sua conta. Tente novamente.';
 const falhaDeServidor = (err: unknown) =>
   !(err instanceof ApiError) || err.status === 0 || err.status === 429 || err.status >= 500;
 
-/** Tela pública do convite: a pessoa cria a primeira senha e já entra no sistema. */
+/**
+ * Tela pública do convite. Sem conta no Bokka, a pessoa cria a senha; com conta (docs/contrato-conta-unica.md,
+ * seção 5), confirma com a senha que já usa e a clínica passa a fazer parte da mesma conta. Em ambos, já entra.
+ * Links antigos com ?c= continuam valendo: o código é ignorado.
+ */
 export const AtivarConta = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, ativarConta } = useAuth();
   const token = params.get('token')?.trim() || null;
-  const codigoUrl = params.get('c')?.trim().toLowerCase() ?? '';
 
   const [senha, setSenha] = useState('');
   const [confirmacao, setConfirmacao] = useState('');
@@ -42,7 +44,7 @@ export const AtivarConta = () => {
   // Ao ativar, entrar na conta limpa o cache: sem pausar, a consulta refaria com o convite já consumido.
   const conviteQ = useValidarConvite(token, !salvando);
   const convite = conviteQ.data;
-  const codigo = (convite?.clinicaCodigo ?? codigoUrl).toLowerCase();
+  const contaExistente = convite?.contaExistente === true;
   const primeiroNome = convite?.nomeUsuario?.trim().split(/\s+/)[0];
   const conviteValido = !!token && !conviteRejeitado && (salvando || convite?.valido === true);
 
@@ -51,29 +53,33 @@ export const AtivarConta = () => {
     if (!token || salvando) return;
     setErroGeral(null);
 
-    const novos = {
-      senha:
-        senha.length < SENHA_MIN_CARACTERES
-          ? `Use pelo menos ${SENHA_MIN_CARACTERES} caracteres.`
-          : senha.length > SENHA_MAX_CARACTERES
-            ? `Use no máximo ${SENHA_MAX_CARACTERES} caracteres.`
-            : undefined,
-      confirmacao: confirmacao !== senha ? 'As senhas não coincidem.' : undefined,
-    };
+    // Conta existente: só confere se a senha foi digitada (quem decide se está certa é o servidor)
+    const novos = contaExistente
+      ? { senha: senha ? undefined : 'Informe a senha da sua conta.', confirmacao: undefined }
+      : {
+          senha:
+            senha.length < SENHA_MIN_CARACTERES
+              ? `Use pelo menos ${SENHA_MIN_CARACTERES} caracteres.`
+              : senha.length > SENHA_MAX_CARACTERES
+                ? `Use no máximo ${SENHA_MAX_CARACTERES} caracteres.`
+                : undefined,
+          confirmacao: confirmacao !== senha ? 'As senhas não coincidem.' : undefined,
+        };
     setErros(novos);
     if (novos.senha || novos.confirmacao) return;
 
     setSalvando(true);
     try {
-      await ativarConta({ token, novaSenha: senha });
+      await ativarConta(contaExistente ? { token, senha } : { token, novaSenha: senha });
       // Trocou de conta sem passar pelo login: recarrega para não sobrar em memória nada da pessoa anterior.
       if (isAuthenticated) window.location.replace('/');
       else navigate('/', { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) {
         const porCampo = err.fieldErrors();
-        if (porCampo.novaSenha) {
-          setErros({ senha: porCampo.novaSenha });
+        const erroSenha = porCampo.novaSenha ?? porCampo.senha;
+        if (erroSenha) {
+          setErros({ senha: erroSenha });
         } else {
           // 400 também é "convite já usado/vencido": confere o convite antes de culpar a senha.
           const novamente = await conviteQ.refetch();
@@ -124,7 +130,7 @@ export const AtivarConta = () => {
         >
           Não foi possível verificar o convite agora. Confira sua conexão e tente novamente em instantes.
         </PainelEstado>
-        <VoltarLogin codigo={codigo} />
+        <VoltarLogin />
       </AuthShell>
     );
   }
@@ -140,7 +146,7 @@ export const AtivarConta = () => {
               type="button"
               fullWidth
               size="lg"
-              onClick={() => navigate(comCodigo('/login', codigo))}
+              onClick={() => navigate('/login')}
             >
               Ir para o login
             </Button>
@@ -164,15 +170,22 @@ export const AtivarConta = () => {
       }
       focusKey="formulario"
     >
-      {codigo && (
+      {convite?.clinicaNome && (
         <div className="flex justify-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-bokka-surface-3 px-3 py-1 text-xs font-medium text-bokka-ink-2 max-w-full">
             <Building2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate" title={codigo}>
-              Código da clínica: <b className="font-semibold text-bokka-ink">{codigo}</b>
+            <span className="truncate font-semibold text-bokka-ink" title={convite.clinicaNome}>
+              {convite.clinicaNome}
             </span>
           </span>
         </div>
+      )}
+
+      {contaExistente && (
+        <p className="rounded-md bg-bokka-primary-soft px-3 py-2 text-sm text-bokka-ink-2">
+          Este e-mail já tem uma conta no Bokka. Informe a senha que você já usa para incluir esta clínica na sua conta.
+          A senha não será alterada.
+        </p>
       )}
 
       {isAuthenticated && !salvando && (
@@ -192,50 +205,81 @@ export const AtivarConta = () => {
           </div>
         )}
 
-        <div>
-          <Input
-            label="Crie sua senha"
-            type={verSenha ? 'text' : 'password'}
-            required
-            autoComplete="new-password"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            error={erros.senha}
-            aria-invalid={!!erros.senha}
-            aria-describedby={idMedidor}
-            leadingIcon={<Lock className="w-4 h-4" strokeWidth={1.75} />}
-            trailingIcon={<MostrarSenha visivel={verSenha} onToggle={() => setVerSenha((v) => !v)} />}
-          />
-          <MedidorForcaSenha senha={senha} id={idMedidor} />
-        </div>
+        {contaExistente ? (
+          <div>
+            <Input
+              label="Senha da sua conta Bokka"
+              type={verSenha ? 'text' : 'password'}
+              required
+              autoFocus
+              autoComplete="current-password"
+              value={senha}
+              onChange={(e) => {
+                setSenha(e.target.value);
+                setErros({});
+              }}
+              error={erros.senha}
+              aria-invalid={!!erros.senha}
+              leadingIcon={<Lock className="w-4 h-4" strokeWidth={1.75} />}
+              trailingIcon={<MostrarSenha visivel={verSenha} onToggle={() => setVerSenha((v) => !v)} />}
+            />
+            <div className="mt-2 flex justify-end">
+              <Link
+                to="/recuperar-senha"
+                className="text-sm font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div>
+              <Input
+                label="Crie sua senha"
+                type={verSenha ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                error={erros.senha}
+                aria-invalid={!!erros.senha}
+                aria-describedby={idMedidor}
+                leadingIcon={<Lock className="w-4 h-4" strokeWidth={1.75} />}
+                trailingIcon={<MostrarSenha visivel={verSenha} onToggle={() => setVerSenha((v) => !v)} />}
+              />
+              <MedidorForcaSenha senha={senha} id={idMedidor} />
+            </div>
 
-        <Input
-          label="Confirme sua senha"
-          type={verConfirmacao ? 'text' : 'password'}
-          required
-          autoComplete="new-password"
-          value={confirmacao}
-          onChange={(e) => setConfirmacao(e.target.value)}
-          onBlur={() =>
-            setErros((a) => ({
-              ...a,
-              confirmacao: confirmacao && confirmacao !== senha ? 'As senhas não coincidem.' : undefined,
-            }))
-          }
-          error={erros.confirmacao}
-          aria-invalid={!!erros.confirmacao}
-          leadingIcon={<Lock className="w-4 h-4" strokeWidth={1.75} />}
-          trailingIcon={
-            <MostrarSenha visivel={verConfirmacao} onToggle={() => setVerConfirmacao((v) => !v)} />
-          }
-        />
+            <Input
+              label="Confirme sua senha"
+              type={verConfirmacao ? 'text' : 'password'}
+              required
+              autoComplete="new-password"
+              value={confirmacao}
+              onChange={(e) => setConfirmacao(e.target.value)}
+              onBlur={() =>
+                setErros((a) => ({
+                  ...a,
+                  confirmacao: confirmacao && confirmacao !== senha ? 'As senhas não coincidem.' : undefined,
+                }))
+              }
+              error={erros.confirmacao}
+              aria-invalid={!!erros.confirmacao}
+              leadingIcon={<Lock className="w-4 h-4" strokeWidth={1.75} />}
+              trailingIcon={
+                <MostrarSenha visivel={verConfirmacao} onToggle={() => setVerConfirmacao((v) => !v)} />
+              }
+            />
+          </>
+        )}
 
         <Button type="submit" loading={salvando} fullWidth size="lg">
-          Ativar conta e entrar
+          {contaExistente ? 'Confirmar e entrar' : 'Ativar conta e entrar'}
         </Button>
       </form>
 
-      <VoltarLogin codigo={codigo} />
+      <VoltarLogin />
     </AuthShell>
   );
 };

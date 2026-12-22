@@ -3,7 +3,7 @@ import type { ContaRecemCriada } from '../../lib/assinatura';
 
 /**
  * Vindo do cadastro com "Assinar agora", a pessoa pula o cartão "Conta criada": o que ele dizia (e-mail de confirmação e
- * código da clínica, que ela usa para entrar) aparece aqui, ao lado dos dados de cobrança.
+ * código da clínica) aparece aqui, ao lado dos dados de cobrança.
  */
 export const ContaCriadaAviso = ({ conta }: { conta: ContaRecemCriada }) => (
   <section
@@ -21,7 +21,7 @@ export const ContaCriadaAviso = ({ conta }: { conta: ContaRecemCriada }) => (
     <div className="mt-3 rounded-xl border border-bokka-border bg-bokka-surface px-3.5 py-2.5">
       <p className="text-xs font-semibold text-bokka-ink-3">Código da sua clínica</p>
       <p className="font-mono text-base font-semibold text-bokka-ink [overflow-wrap:anywhere]">{conta.codigo}</p>
-      <p className="mt-0.5 text-xs text-bokka-ink-3">Anote: você usa esse código para entrar, junto com o e-mail e a senha.</p>
+      <p className="mt-0.5 text-xs text-bokka-ink-3">Identifica a sua clínica no Bokka. Para entrar, basta o e-mail e a senha.</p>
     </div>
   </section>
 );

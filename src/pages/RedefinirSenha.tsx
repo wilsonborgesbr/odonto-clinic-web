@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Building2, CheckCircle2, Lock, Mail } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, Mail } from 'lucide-react';
 import { AuthShell, PainelEstado } from '../components/AuthShell';
 import { CodigoRecuperacao } from '../components/CodigoRecuperacao';
 import { MedidorForcaSenha } from '../components/MedidorForcaSenha';
@@ -10,7 +10,6 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Field';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ApiError } from '../lib/api';
-import { comCodigo, lerClinicaSalva } from '../lib/clinicaStorage';
 import {
   guardarTicketRecuperacao,
   lerTicketRecuperacao,
@@ -23,17 +22,16 @@ import type { ValidarCodigoRecuperacaoResponseDTO } from '../types';
 
 const MSG_FALHA = 'Não foi possível salvar a nova senha. Tente novamente.';
 
+/** Conta única: a nova senha vale para todas as clínicas da conta. Links antigos com ?c= abrem normalmente (código ignorado). */
 export const RedefinirSenha = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token')?.trim() || null;
-  const codigoUrl = params.get('c')?.trim().toLowerCase() ?? '';
 
   // Sem token na URL a pessoa usa o código de 6 dígitos: o ticket que ele devolve (5 min, uso único) faz o
   // papel do token e vive só em memória. Pode ter vindo da tela "Confira seu e-mail" ou ser digitado aqui.
   const [sessao, setSessao] = useState<SessaoRecuperacao | null>(() => (token ? null : lerTicketRecuperacao()));
   const [emailCodigo, setEmailCodigo] = useState('');
-  const [clinicaDigitada, setClinicaDigitada] = useState(() => codigoUrl || lerClinicaSalva());
   const [ticketRejeitado, setTicketRejeitado] = useState(false);
   const credencial = token ?? sessao?.ticket ?? null;
 
@@ -50,9 +48,6 @@ export const RedefinirSenha = () => {
   const [tokenRejeitado, setTokenRejeitado] = useState(false);
   const [concluido, setConcluido] = useState(false);
 
-  const clinicaNome = validarQ.data?.clinicaNome;
-  const codigo = (validarQ.data?.clinicaCodigo ?? sessao?.clinicaCodigo ?? codigoUrl).toLowerCase();
-
   const validando = !!token && validarQ.isLoading;
   const linkValido = !!token && !tokenRejeitado && validarQ.data?.valido === true;
 
@@ -60,12 +55,7 @@ export const RedefinirSenha = () => {
     valor && valor !== base ? 'As senhas não coincidem.' : undefined;
 
   const codigoAceito = (r: ValidarCodigoRecuperacaoResponseDTO) => {
-    guardarTicketRecuperacao({
-      ticket: r.ticket,
-      nomeUsuario: r.nomeUsuario,
-      clinicaNome: r.clinicaNome,
-      clinicaCodigo: r.clinicaCodigo,
-    });
+    guardarTicketRecuperacao({ ticket: r.ticket, nomeUsuario: r.nomeUsuario });
     setTicketRejeitado(false);
     setSessao(lerTicketRecuperacao());
   };
@@ -127,13 +117,13 @@ export const RedefinirSenha = () => {
           tom="sucesso"
           icone={CheckCircle2}
           acoes={
-            <Button type="button" fullWidth size="lg" onClick={() => navigate(comCodigo('/login', codigo))}>
+            <Button type="button" fullWidth size="lg" onClick={() => navigate('/login')}>
               Ir para o login
             </Button>
           }
         >
-          Senha redefinida. Acesse o sistema com a nova senha. Um aviso de segurança foi enviado ao e-mail
-          cadastrado.
+          Senha redefinida. Ela vale para todas as suas clínicas, e as sessões abertas foram encerradas. Um aviso de
+          segurança foi enviado ao e-mail cadastrado.
         </PainelEstado>
       </AuthShell>
     );
@@ -153,8 +143,7 @@ export const RedefinirSenha = () => {
   }
 
   if (!token && (!sessao || ticketRejeitado)) {
-    const pedirNovo = () =>
-      navigate(comCodigo('/recuperar-senha', codigo || clinicaDigitada.trim().toLowerCase()));
+    const pedirNovo = () => navigate('/recuperar-senha');
 
     if (ticketRejeitado) {
       return (
@@ -184,7 +173,7 @@ export const RedefinirSenha = () => {
             Por segurança, depois de aceito o código vale por 5 minutos e só pode ser usado uma vez. Peça
             um novo para continuar.
           </PainelEstado>
-          <VoltarLogin codigo={codigo} />
+          <VoltarLogin />
         </AuthShell>
       );
     }
@@ -197,19 +186,9 @@ export const RedefinirSenha = () => {
       >
         <CodigoRecuperacao
           email={emailCodigo}
-          clinicaCodigo={clinicaDigitada}
           onValidado={codigoAceito}
           campos={
             <>
-              <Input
-                label="Código da clínica"
-                autoComplete="organization"
-                value={clinicaDigitada}
-                onChange={(e) => setClinicaDigitada(e.target.value)}
-                placeholder="minhaclinica"
-                hint="Opcional. Informe se você usa mais de uma clínica ou consultório."
-                leadingIcon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
-              />
               <Input
                 label="E-mail"
                 type="email"
@@ -226,13 +205,13 @@ export const RedefinirSenha = () => {
         />
         <div className="flex justify-center">
           <Link
-            to={comCodigo('/recuperar-senha', codigo || clinicaDigitada.trim().toLowerCase())}
+            to="/recuperar-senha"
             className="text-sm font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
           >
             Não recebeu o código? Pedir novo
           </Link>
         </div>
-        <VoltarLogin codigo={codigo} />
+        <VoltarLogin />
       </AuthShell>
     );
   }
@@ -248,7 +227,7 @@ export const RedefinirSenha = () => {
               type="button"
               fullWidth
               size="lg"
-              onClick={() => navigate(comCodigo('/recuperar-senha', codigo))}
+              onClick={() => navigate('/recuperar-senha')}
             >
               Pedir novo link
             </Button>
@@ -257,7 +236,7 @@ export const RedefinirSenha = () => {
           Por segurança, o link de recuperação vale por 30 minutos e só pode ser usado uma vez. Peça um
           novo para continuar.
         </PainelEstado>
-        <VoltarLogin codigo={codigo} />
+        <VoltarLogin />
       </AuthShell>
     );
   }
@@ -265,26 +244,11 @@ export const RedefinirSenha = () => {
   return (
     <AuthShell
       title="Criar nova senha"
-      subtitle="Defina uma senha exclusiva para o Bokka."
+      subtitle="Defina uma senha exclusiva para o Bokka. Ela valerá para todas as suas clínicas."
       focusKey="formulario"
     >
-      {sessao && (sessao.nomeUsuario || sessao.clinicaNome) && (
-        <p className="text-center text-sm text-bokka-ink-2">
-          {sessao.nomeUsuario && <span className="font-semibold text-bokka-ink">{sessao.nomeUsuario}</span>}
-          {sessao.nomeUsuario && sessao.clinicaNome && ' · '}
-          {sessao.clinicaNome}
-        </p>
-      )}
-
-      {clinicaNome && (
-        <div className="flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-bokka-surface-3 px-3 py-1 text-xs font-medium text-bokka-ink-2 max-w-full">
-            <Building2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate" title={clinicaNome}>
-              {clinicaNome}
-            </span>
-          </span>
-        </div>
+      {(sessao?.nomeUsuario ?? validarQ.data?.nomeUsuario) && (
+        <p className="text-center text-sm font-semibold text-bokka-ink">{sessao?.nomeUsuario ?? validarQ.data?.nomeUsuario}</p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -335,7 +299,7 @@ export const RedefinirSenha = () => {
         </Button>
       </form>
 
-      <VoltarLogin codigo={codigo} />
+      <VoltarLogin />
     </AuthShell>
   );
 };

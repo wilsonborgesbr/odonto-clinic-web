@@ -344,7 +344,7 @@ export interface UsuarioDTO {
   statusConta?: StatusConta;
   funcionarioId?: string;
   dentistaId?: string;
-  /** Só o proprietário precisa confirmar o e-mail; ausente = nada a confirmar. */
+  /** false = e-mail ainda não confirmado (cadastro do dono ou troca de e-mail da conta); ausente = nada a confirmar. */
   emailConfirmado?: boolean;
   createdAt?: string;
   preferences?: UsuarioPreferencesDTO;
@@ -785,9 +785,8 @@ export interface Procedimento {
 // DTOs
 // ==========================================
 
+/** Conta única (docs/contrato-conta-unica.md): só e-mail e senha; o código da clínica não existe mais no login. */
 export interface LoginRequestDTO {
-  /** Opcional: sem ele, o backend acha a clínica pelo e-mail + senha. */
-  clinicaCodigo?: string;
   email: string;
   password: string;
 }
@@ -818,6 +817,13 @@ export interface ClinicaOpcaoDTO {
   id: string;
   codigo: string;
   nome: string;
+  /** Versão do logotipo (null sem logotipo): vai no ?v= de GET /auth/clinicas/{id}/logotipo. */
+  logotipoAtualizadoEm?: string | null;
+}
+
+/** GET /auth/minhas-clinicas: só vínculos ativos em clínicas ativas; `atual` marca a clínica da sessão. */
+export interface MinhaClinicaDTO extends ClinicaOpcaoDTO {
+  atual: boolean;
 }
 
 /** Login com a mesma senha em mais de uma clínica: o usuário escolhe onde entrar. */
@@ -840,7 +846,6 @@ export interface MensagemDTO {
 
 export interface RecuperarSenhaRequestDTO {
   email: string;
-  clinicaCodigo?: string;
 }
 
 /** Espelha TipoTokenAuthEnum do backend. */
@@ -858,18 +863,23 @@ export interface ValidarTokenResponseDTO {
   clinicaCodigo?: string;
   /** Só no convite (ATIVACAO_CONTA): quem convidou. */
   nomeConvidante?: string;
+  /** Só no convite: o e-mail já tem conta no Bokka (a pessoa confirma com a senha atual em vez de criar uma). */
+  contaExistente?: boolean;
 }
 
-/** POST /auth/ativar-conta: define a primeira senha e devolve o JWT (AuthResponseDTO). */
+/**
+ * POST /auth/ativar-conta (devolve o JWT da clínica do convite). Sem conta: `novaSenha` cria a conta.
+ * Com conta: `senha` é a senha atual da conta, que não muda.
+ */
 export interface AtivarContaRequestDTO {
   token: string;
-  novaSenha: string;
+  novaSenha?: string;
+  senha?: string;
 }
 
 /** POST /auth/validar-codigo-recuperacao: `codigo` são exatamente 6 dígitos, sem espaço nem hífen. */
 export interface ValidarCodigoRecuperacaoRequestDTO {
   email: string;
-  clinicaCodigo?: string;
   codigo: string;
 }
 

@@ -6,7 +6,6 @@ import {
   Trash2,
   RotateCcw,
   Mail,
-  KeyRound,
   Shield,
   Check,
   X,
@@ -182,7 +181,7 @@ const FotoOuIniciais = ({ id, versao, nome, destaque }: { id?: string; versao?: 
 };
 
 export const Usuarios = () => {
-  const { user: currentUser, logout } = useAuth();
+  const { user: currentUser } = useAuth();
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<UsuarioDTO | null>(null);
   const [confirmarInativar, setConfirmarInativar] = useState<UsuarioDTO | null>(null);
@@ -431,7 +430,7 @@ export const Usuarios = () => {
             ? 'Informe os dados, o cargo e as permissões de acesso.'
             : formInitial.statusConta === 'PENDENTE_ATIVACAO'
               ? 'Ajuste cargo e permissões. A senha será definida pelo usuário no link de convite.'
-              : 'Ajuste cargo, permissões ou redefina a senha.'
+              : 'Ajuste cargo e permissões. O e-mail e a senha são alterados só pelo próprio usuário.'
         }
         size="xl"
       >
@@ -444,14 +443,7 @@ export const Usuarios = () => {
             }}
             onSubmit={async (payload, id, vinculo) => {
               if (id) {
-                // Trocar a própria senha por aqui encerra todas as sessões, inclusive esta (sem token novo)
-                const encerraSessao = id === currentUser?.id && !!payload.novaSenha;
-                await atualizarM.mutateAsync({ id, payload: { ...payload, ...vinculo }, encerraSessao });
-                if (encerraSessao) {
-                  bokkaToast.success('Senha alterada. Entre novamente com a nova senha.');
-                  logout();
-                  return;
-                }
+                await atualizarM.mutateAsync({ id, payload: { ...payload, ...vinculo } });
                 // Trocar o e-mail de quem está pendente cancela o convite antigo e dispara outro para o novo endereço.
                 const novoConvite =
                   formInitial?.ativo &&
@@ -537,7 +529,6 @@ interface FormPayload {
   permissoes: PermissaoEnum[];
   /** Só vai no payload quando quem edita é proprietário/sócio (os outros não podem mudar; omitir mantém o atual). */
   escopoGoogleCalendar?: EscopoGoogleCalendar;
-  novaSenha?: string;
 }
 
 /** O cadastro escolhido, como o backend espera: ausente mantém o atual, vazio remove. A tela usa no máximo um dos dois. */
@@ -565,7 +556,6 @@ const UsuarioForm = ({
   // Só proprietário e sócio concedem a integração com o Google (o backend também exige).
   const ehDono = atual?.role === 'PROPRIETARIO' || atual?.role === 'SOCIO';
   const [escopo, setEscopo] = useState<EscopoGoogleCalendar>(initial?.escopoGoogleCalendar ?? 'SOMENTE_PROPRIO');
-  const [novaSenha, setNovaSenha] = useState('');
   const [customizando, setCustomizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -577,8 +567,9 @@ const UsuarioForm = ({
     : rolesCriaveis.filter((r) => r !== 'SOCIO' || ehDono || initial?.role === 'SOCIO');
   const roleOptions = rolesVisiveis.map((r) => ({ value: r, label: roleLabel[r] }));
 
-  // Quem ainda não ativou a conta cria a própria senha pelo convite: ninguém define por ela.
-  const podeRedefinirSenha = !!initial && initial.statusConta !== 'PENDENTE_ATIVACAO';
+  // Credenciais só pelo titular (docs/contrato-conta-unica.md, seção 7): o e-mail de quem já ativou a conta não muda
+  // aqui. A exceção é o convite pendente, cujo endereço pode ser corrigido (o convite é reenviado para o novo).
+  const emailTravado = !!initial && initial.statusConta !== 'PENDENTE_ATIVACAO';
 
   // Vínculo com o cadastro. O atual vem só como id: o nome sai da ficha, se quem edita pode vê-la.
   const funcionarioAtualId = initial?.funcionarioId || undefined;
@@ -688,7 +679,6 @@ const UsuarioForm = ({
           role,
           permissoes: Array.from(permissoes),
           escopoGoogleCalendar: ehDono ? escopo : undefined,
-          novaSenha: podeRedefinirSenha && novaSenha ? novaSenha : undefined,
         },
         initial?.id,
         montarVinculo(),
@@ -724,23 +714,18 @@ const UsuarioForm = ({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            readOnly={emailTravado}
+            disabled={emailTravado}
             hint={
-              initial && !podeRedefinirSenha
-                ? 'Ao alterar o e-mail, o convite anterior é cancelado e um novo é enviado.'
-                : undefined
+              emailTravado
+                ? initial?.id === atual?.id
+                  ? 'Altere o seu e-mail e a sua senha em Meu perfil.'
+                  : 'O e-mail e a senha são alterados só pelo próprio usuário, em Meu perfil ou em Esqueci minha senha.'
+                : initial
+                  ? 'Ao alterar o e-mail, o convite anterior é cancelado e um novo é enviado.'
+                  : undefined
             }
           />
-          {podeRedefinirSenha && (
-            <Input
-              label="Nova senha (opcional)"
-              type="password"
-              minLength={6}
-              value={novaSenha}
-              onChange={(e) => setNovaSenha(e.target.value)}
-              placeholder="Deixe em branco para manter"
-              leadingIcon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
-            />
-          )}
           <Select
             label="Vincular a funcionário ou dentista (opcional)"
             value={vinculoId}
@@ -748,7 +733,7 @@ const UsuarioForm = ({
             disabled={!!motivoVinculoTravado || vinculoOptions.length === 1}
             options={vinculoOptions}
             hint={vinculoDica}
-            containerClassName={cn(podeRedefinirSenha && 'sm:col-span-2')}
+            containerClassName="sm:col-span-2"
           />
         </div>
         {!initial && (

@@ -1,14 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { jwtDecode } from 'jwt-decode';
-import {
-  api,
-  FINANCIAL_VISIBILITY_STORAGE_KEY,
-  limparPendenciasDispensado,
-  TOKEN_STORAGE_KEY,
-} from '../lib/api';
+import { api, FINANCIAL_VISIBILITY_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { salvarClinica } from '../lib/clinicaStorage';
+import { limparEstadoDaClinica, salvarUltimaClinica } from '../lib/clinicaStorage';
 import { authService, loginTemToken } from '../services/authService';
 import type {
   AtivarContaRequestDTO,
@@ -28,12 +23,15 @@ interface AuthContextType {
   /** Devolve SELECAO_CLINICA (ainda sem sessão) quando a senha vale em mais de uma clínica. */
   login: (data: LoginRequestDTO) => Promise<LoginResultadoDTO>;
   selecionarClinica: (ticket: string, clinicaId: string) => Promise<void>;
+  /** Troca de clínica sem sair: novo token, cache e estado da clínica anterior apagados. Quem chama navega para /. */
+  trocarClinica: (clinicaId: string) => Promise<void>;
   registerClinica: (data: RegisterClinicaRequestDTO) => Promise<void>;
   /** Aceita o convite com a primeira senha e já entra. */
   ativarConta: (data: AtivarContaRequestDTO) => Promise<void>;
   logout: () => void;
   updateName: (name: string) => Promise<void>;
-  updateEmail: (email: string) => Promise<void>;
+  /** Troca o e-mail da conta (exige a senha atual); o token novo substitui o atual e as outras sessões caem. */
+  updateEmail: (email: string, senhaAtual: string) => Promise<void>;
   /** Nome novo da clínica no topo depois de salvar os dados (o token só muda no próximo login). */
   atualizarNomeClinica: (nome: string) => void;
   /** Troca o token da sessão atual (alteração de senha: as outras sessões deixam de valer). */
@@ -49,6 +47,7 @@ interface JwtClaims {
   name?: string;
   email?: string;
   userId?: string;
+  contaId?: string | null;
   clinicaId?: string;
   clinicaCodigo?: string;
   clinicaNome?: string;
@@ -102,8 +101,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // O cache guarda dados da sessão anterior, até de outra clínica: nada dele vale para quem está entrando.
     queryClient.clear();
     localStorage.setItem(TOKEN_STORAGE_KEY, jwt);
-    // Lembra a clínica de quem entrou sem digitar o código (pré-preenche o próximo login)
-    salvarClinica(decodeUser(jwt)?.clinicaCodigo);
+    // Destaca a última clínica na próxima tela "Escolha a clínica"
+    salvarUltimaClinica(decodeUser(jwt)?.clinicaId);
     setToken(jwt);
   }, []);
 
@@ -124,21 +123,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [iniciarSessao],
   );
 
-  const registerClinica = useCallback(async (payload: RegisterClinicaRequestDTO) => {
-    const { data } = await api.post<AuthResponseDTO>('/auth/register-clinica', payload);
-    if (data.token) {
-      queryClient.clear();
-      localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
-      setToken(data.token);
-    }
-  }, []);
+  const trocarClinica = useCallback(
+    async (clinicaId: string) => {
+      const { token: jwt } = await authService.trocarClinica(clinicaId);
+      if (!jwt) return;
+      limparEstadoDaClinica();
+      iniciarSessao(jwt);
+    },
+    [iniciarSessao],
+  );
+
+  const registerClinica = useCallback(
+    async (payload: RegisterClinicaRequestDTO) => {
+      const { data } = await api.post<AuthResponseDTO>('/auth/register-clinica', payload);
+      if (!data.token) return;
+      // Quem já tem conta pode criar mais uma clínica: a sessão anterior (outra clínica) não deixa rastro
+      limparEstadoDaClinica();
+      iniciarSessao(data.token);
+    },
+    [iniciarSessao],
+  );
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     // Evita que a preferência de visibilidade financeira do usuário que saiu "vaze"
     // (via flash visual) para o próximo usuário que logar neste mesmo navegador.
     localStorage.removeItem(FINANCIAL_VISIBILITY_STORAGE_KEY);
-    limparPendenciasDispensado();
+    limparEstadoDaClinica();
     queryClient.clear();
     setToken(null);
     setUser(null);
@@ -148,6 +159,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     async (payload: AtivarContaRequestDTO) => {
       const { token: jwt } = await authService.ativarConta(payload);
       if (!jwt) return;
+      limparEstadoDaClinica();
       // O link abre em qualquer sessão: se havia outra pessoa logada, as preferências dela saem junto.
       logout();
       iniciarSessao(jwt);
@@ -179,10 +191,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const updateEmail = useCallback(
-    async (email: string) => {
+    async (email: string, senhaAtual: string) => {
       const { data } = await api.put<AuthResponseDTO>('/auth/profile', {
         name: user?.name ?? '',
         email,
+        senhaAtual,
       });
       if (data.token) {
         localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
@@ -209,6 +222,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       isAuthenticated: !!token,
       login,
       selecionarClinica,
+      trocarClinica,
       registerClinica,
       ativarConta,
       logout,
@@ -218,7 +232,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       trocarToken,
       hasPermissao,
     }),
-    [user, token, login, selecionarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, atualizarNomeClinica, trocarToken, hasPermissao],
+    [user, token, login, selecionarClinica, trocarClinica, registerClinica, ativarConta, logout, updateName, updateEmail, atualizarNomeClinica, trocarToken, hasPermissao],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

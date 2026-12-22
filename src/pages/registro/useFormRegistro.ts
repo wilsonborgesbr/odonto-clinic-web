@@ -29,7 +29,13 @@ export interface InicioRegistro {
   modo: Modo;
   plano: PlanoAssinatura;
   ciclo: CicloAssinatura;
+  /** E-mail já digitado no login (conta sem clínica ativa que vai criar a própria). */
+  email?: string;
+  /** Veio do login com a senha conferida: o e-mail já tem conta, então o cadastro pede a senha dela. */
+  contaExistente?: boolean;
 }
+
+const MSG_SENHA_CONTA = 'Informe a senha da sua conta Bokka.';
 
 /**
  * Estado e regras do formulário de cadastro: validação por campo, checagem ao vivo do código e envio. No modo "assinar",
@@ -42,7 +48,7 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
   const [modo, setModo] = useState<Modo>(inicio.modo);
   const [plano, setPlano] = useState<PlanoAssinatura>(inicio.plano);
   const [ciclo, setCiclo] = useState<CicloAssinatura>(inicio.ciclo);
-  const [v, setV] = useState<Valores>(VALORES_INICIAIS);
+  const [v, setV] = useState<Valores>(() => ({ ...VALORES_INICIAIS, email: inicio.email ?? '' }));
   const [erros, setErros] = useState<Erros>({});
   const [resumo, setResumo] = useState('');
   const [codigoEditado, setCodigoEditado] = useState(false);
@@ -52,8 +58,15 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
   const [criada, setCriada] = useState<{ email: string; codigo: string } | null>(null);
   const refs = useRef<Partial<Record<Campo, HTMLInputElement | null>>>({});
 
+  /**
+   * E-mail com conta no Bokka (docs/contrato-conta-unica.md, seção 6): a clínica só é criada com a senha dessa conta.
+   * Então o campo vira "Senha da sua conta Bokka", sem confirmação (não é uma senha nova).
+   */
+  const [contaExistente, setContaExistente] = useState(inicio.contaExistente === true);
   const estadoCodigo = useChecagemCodigo(v.codigo, codigoRecusado);
-  const campos = camposDo(modo);
+  const campos = camposDo(modo).filter((c) => !(contaExistente && c === 'senha2'));
+  const regraDoForm = (campo: Campo, valores: Valores) =>
+    contaExistente && campo === 'senha' ? (valores.senha ? '' : MSG_SENHA_CONTA) : regra(campo, valores);
 
   const mudaModo = (novo: Modo) => {
     setModo(novo);
@@ -66,11 +79,16 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
     campo === 'codigo' && !erros.codigo && estadoCodigo === 'ocupado' ? MSG_CODIGO_OCUPADO : erros[campo];
 
   const valida = (campo: Campo, valores: Valores) =>
-    setErros((e) => ({ ...e, [campo]: regra(campo, valores) || undefined }));
+    setErros((e) => ({ ...e, [campo]: regraDoForm(campo, valores) || undefined }));
 
   const muda = (campo: Campo, valor: string) => {
     const novos = { ...v, [campo]: valor };
     setV(novos);
+    // Outro e-mail pode não ter conta: volta a pedir uma senha nova (o servidor avisa de novo se tiver)
+    if (campo === 'email' && contaExistente && valor.trim().toLowerCase() !== v.email.trim().toLowerCase()) {
+      setContaExistente(false);
+      setErros((e) => ({ ...e, senha: undefined }));
+    }
     // Enquanto corrige, o erro some assim que o campo fica certo
     if (erros[campo]) valida(campo, novos);
     if (campo === 'senha' && novos.senha2 && erros.senha2) valida('senha2', novos);
@@ -102,7 +120,7 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
   const confere = (): boolean => {
     const novos: Erros = {};
     for (const c of campos) {
-      const msg = regra(c, v) || (c === 'codigo' && estadoCodigo === 'ocupado' ? MSG_CODIGO_OCUPADO : '');
+      const msg = regraDoForm(c, v) || (c === 'codigo' && estadoCodigo === 'ocupado' ? MSG_CODIGO_OCUPADO : '');
       if (msg) novos[c] = msg;
     }
     setErros(novos);
@@ -131,7 +149,13 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
     }
     const doForm: Erros = {};
     const outros: string[] = [];
-    for (const [chave, msg] of Object.entries(err.fieldErrors())) {
+    const porCampo = err.fieldErrors();
+    // 400 em adminPassword = o e-mail já tem conta e a senha não confere: dali em diante é a senha da conta
+    if (err.status === 400 && porCampo.adminPassword) {
+      setContaExistente(true);
+      setV((atual) => ({ ...atual, senha: '', senha2: '' }));
+    }
+    for (const [chave, msg] of Object.entries(porCampo)) {
       const campo = DO_SERVIDOR[chave];
       if (campo) doForm[campo] = msg;
       else outros.push(msg);
@@ -195,5 +219,5 @@ export const useFormRegistro = (inicio: InicioRegistro) => {
   };
 
   return { v, erroDe, estadoCodigo, resumo, enviando, criada, muda, mudaCodigo, sai, enviar, registrar,
-    modo, mudaModo, plano, setPlano, ciclo, setCiclo };
+    modo, mudaModo, plano, setPlano, ciclo, setCiclo, contaExistente };
 };

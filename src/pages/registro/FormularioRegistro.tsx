@@ -130,16 +130,27 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
       )}
       <CampoTexto
         {...ligado('senha')}
-        rotulo="Crie uma senha"
-        dica="Pelo menos 6 caracteres."
+        rotulo={form.contaExistente ? 'Senha da sua conta Bokka' : 'Crie uma senha'}
+        dica={
+          form.contaExistente ? (
+            <>
+              A nova clínica ficará na sua conta atual, com o mesmo e-mail e a mesma senha.{' '}
+              <Link to="/recuperar-senha" className="font-semibold text-bokka-link hover:underline">
+                Esqueci minha senha
+              </Link>
+            </>
+          ) : (
+            'Pelo menos 6 caracteres.'
+          )
+        }
         type={mostrarSenha ? 'text' : 'password'}
-        autoComplete="new-password"
-        minLength={6}
+        autoComplete={form.contaExistente ? 'current-password' : 'new-password'}
+        minLength={form.contaExistente ? undefined : 6}
         recuoDireita="pr-[100px]"
         adorno={
           <button
             type="button"
-            aria-controls="senha senha2"
+            aria-controls={form.contaExistente ? 'senha' : 'senha senha2'}
             onClick={() => setMostrarSenha((m) => !m)}
             className="absolute top-1 right-1 sm:top-0.5 sm:right-0.5 h-11 px-3.5 border-0 rounded-lg bg-transparent cursor-pointer hover:bg-bokka-primary-soft"
           >
@@ -148,12 +159,14 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
           </button>
         }
       />
-      <CampoTexto
-        {...ligado('senha2')}
-        rotulo="Confirme a senha"
-        type={mostrarSenha ? 'text' : 'password'}
-        autoComplete="new-password"
-      />
+      {!form.contaExistente && (
+        <CampoTexto
+          {...ligado('senha2')}
+          rotulo="Confirme a senha"
+          type={mostrarSenha ? 'text' : 'password'}
+          autoComplete="new-password"
+        />
+      )}
 
       <BotaoEnviar enviando={form.enviando} modo={form.modo} />
 

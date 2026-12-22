@@ -130,7 +130,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           error={erros.nome}
           containerClassName="sm:col-span-4"
         />
-        <Input label="Código de acesso" value={v.codigo ?? ''} readOnly disabled hint="Usado no login. Não pode ser alterado." containerClassName="sm:col-span-2" />
+        <Input label="Código de acesso" value={v.codigo ?? ''} readOnly disabled hint="Identificador da clínica no Bokka. Não pode ser alterado." containerClassName="sm:col-span-2" />
         {pf ? (
           <CpfInput label="CPF" value={v.cpf ?? ''} onChange={(x) => set('cpf', x)} error={erros.cpf} containerClassName="sm:col-span-3" />
         ) : (

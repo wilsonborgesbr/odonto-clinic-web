@@ -31,7 +31,7 @@ export const CampoCodigo = ({ valor, erro, estado, onValor, onSair, registrar }:
       maxLength={40}
       recuoDireita="pr-[46px]"
       livre={estado === 'livre'}
-      dica="Você usa para entrar. De 4 a 40 letras, números ou hífens."
+      dica="Identifica a clínica no Bokka. De 4 a 40 letras, números ou hífens."
       ocultarDica={ocupaLinha}
       adorno={
         <span className="absolute top-1/2 right-3.5 w-5 h-5 -translate-y-1/2 pointer-events-none" aria-hidden="true">

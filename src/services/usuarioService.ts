@@ -20,12 +20,12 @@ export interface CriarUsuarioPayload {
 
 export interface AtualizarUsuarioPayload {
   name: string;
+  /** Só muda em convite pendente; de quem já ativou a conta, o servidor recusa e-mail diferente (só o titular troca). */
   email: string;
   role: RoleEnum;
   permissoes?: PermissaoEnum[];
   /** Ausente mantém o atual; para quem não é proprietário/sócio, mudar o valor dá 403. */
   escopoGoogleCalendar?: EscopoGoogleCalendar;
-  novaSenha?: string;
   /** Cadastro vinculado: ausente mantém o atual, vazio remove. */
   funcionarioId?: string;
   dentistaId?: string;
@@ -154,10 +154,9 @@ export const useCriarUsuario = () => {
 export const useAtualizarUsuario = () => {
   const qc = useQueryClient();
   return useMutation({
-    // encerraSessao: o dono trocou a própria senha aqui; o token atual deixa de valer, então nada é recarregado
-    mutationFn: ({ id, payload }: { id: string; payload: AtualizarUsuarioPayload; encerraSessao?: boolean }) =>
-      usuarioService.atualizar(id, payload),
-    onSuccess: (_d, { encerraSessao }) => (encerraSessao ? undefined : qc.invalidateQueries({ queryKey: usuarioKeys.all })),
+    // A senha não muda mais por aqui (só o titular, em Meu perfil): a sessão nunca cai ao salvar
+    mutationFn: ({ id, payload }: { id: string; payload: AtualizarUsuarioPayload }) => usuarioService.atualizar(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: usuarioKeys.all }),
     // Mesmo motivo da criação: o vínculo escolhido pode não estar mais livre.
     onError: () => qc.invalidateQueries({ queryKey: usuarioKeys.vinculos() }),
   });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { cicloDaUrl, planoDaUrl } from '../lib/assinatura';
 import { ContaCriadaCard } from './registro/ContaCriadaCard';
@@ -19,11 +19,15 @@ export const Registro = () => {
   // Quem já chega logado vai para o início; depois de criar a conta (que já entra logada) a página continua aberta
   const [logadoAoAbrir] = useState(isAuthenticated);
   const [params] = useSearchParams();
+  // O login sem clínica ativa manda o e-mail pelo estado da navegação (nunca pela URL)
+  const { state } = useLocation() as { state: { email?: unknown; contaExistente?: unknown } | null };
   const [planoDoSite] = useState(() => planoDaUrl(params.get('plano')));
   const [inicio] = useState(() => ({
     modo: params.get('modo') === 'assinar' ? ('assinar' as const) : ('teste' as const),
     plano: planoDoSite ?? 'PRO',
     ciclo: cicloDaUrl(params.get('ciclo')) ?? 'MENSAL',
+    email: typeof state?.email === 'string' ? state.email : undefined,
+    contaExistente: state?.contaExistente === true,
   }));
   const form = useFormRegistro(inicio);
 

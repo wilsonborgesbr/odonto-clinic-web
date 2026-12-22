@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu as MenuIcon, User as UserIcon, LogOut, ChevronDown, Settings, CreditCard } from 'lucide-react';
+import { Menu as MenuIcon, User as UserIcon, LogOut, ChevronDown, Settings, CreditCard, ArrowLeftRight } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from './ui/Avatar';
@@ -8,6 +8,8 @@ import { useMigrarFotoLocal, useMinhaFoto } from '../services/fotoPerfilService'
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationsPanel } from './NotificationsPanel';
 import { SeletorTema } from './SeletorTema';
+import { BotaoTrocarClinica } from './TrocarClinica';
+import { useTrocaDeClinica } from '../hooks/useTrocaDeClinica';
 import type { RoleEnum } from '../types';
 import { useTermoClinica } from '../hooks/useTermoClinica';
 
@@ -33,6 +35,8 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
   const fotoQ = useMinhaFoto();
   // Foto antiga guardada só no navegador: vai uma vez para o servidor
   useMigrarFotoLocal();
+  // Conta com 2 ou mais clínicas: troca sem sair (docs/contrato-conta-unica.md)
+  const troca = useTrocaDeClinica();
 
   return (
     <header className="h-16 bg-bokka-surface border-b border-bokka-border sticky top-0 z-20 shrink-0">
@@ -46,7 +50,9 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
           <MenuIcon className="w-5 h-5" />
         </button>
 
-        <div className="min-w-0 flex-1" />
+        <div className="flex min-w-0 flex-1">
+          {troca.disponivel && <BotaoTrocarClinica abrir={troca.abrir} nomeClinica={user?.clinicaNome} />}
+        </div>
 
         <GlobalSearch />
 
@@ -142,6 +148,21 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
                     )}
                   </Menu.Item>
                 )}
+                {troca.disponivel && (
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        type="button"
+                        onClick={troca.abrir}
+                        className={`w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md ${
+                          active ? 'bg-bokka-primary-soft text-bokka-primary-text' : 'text-bokka-ink-2'
+                        }`}
+                      >
+                        <ArrowLeftRight className="w-4 h-4" strokeWidth={1.75} /> Trocar clínica
+                      </button>
+                    )}
+                  </Menu.Item>
+                )}
                 <div className="h-px bg-bokka-border my-1" />
                 <Menu.Item>
                   {({ active }) => (
@@ -166,6 +187,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
           </Transition>
         </Menu>
       </div>
+      {troca.tela}
     </header>
   );
 };

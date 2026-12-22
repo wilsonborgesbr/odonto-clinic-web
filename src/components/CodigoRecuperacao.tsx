@@ -17,10 +17,9 @@ const MSG_FALHA = 'Não foi possível validar agora. Tente novamente em instante
 
 interface CodigoRecuperacaoProps {
   email: string;
-  clinicaCodigo?: string;
   /** Chamado com o ticket quando o código é aceito. O ticket não é guardado aqui. */
   onValidado: (r: ValidarCodigoRecuperacaoResponseDTO) => void;
-  /** Campos extras dentro do formulário, acima do código (ex.: e-mail e clínica na tela de redefinição). */
+  /** Campos extras dentro do formulário, acima do código (ex.: o e-mail na tela de redefinição). */
   campos?: ReactNode;
   /** Mostrado abaixo do erro quando o código pode ter vencido (ex.: o botão "Enviar novamente"). */
   ajudaVencido?: ReactNode;
@@ -34,7 +33,6 @@ interface CodigoRecuperacaoProps {
  */
 export const CodigoRecuperacao = ({
   email,
-  clinicaCodigo,
   onValidado,
   campos,
   ajudaVencido,
@@ -69,7 +67,6 @@ export const CodigoRecuperacao = ({
     try {
       const r = await validarM.mutateAsync({
         email: normalizeEmail(email),
-        clinicaCodigo: clinicaCodigo?.trim().toLowerCase() || undefined,
         codigo: limpo,
       });
       if (r.valido && r.ticket) {

@@ -22,12 +22,16 @@ import type {
 export const loginTemToken = (r: LoginResultadoDTO): r is AuthResponseDTO => 'token' in r;
 
 export const authService = {
-  /** Sem `clinicaCodigo`, o backend procura a clínica pelo e-mail + senha; pode devolver SELECAO_CLINICA. */
+  /** Só e-mail e senha: 1 clínica devolve o token; 2 ou mais, SELECAO_CLINICA; nenhuma ativa, 403. */
   login: async (credenciais: LoginRequestDTO) =>
     (await api.post<LoginResultadoDTO>('/auth/login', credenciais)).data,
 
   selecionarClinica: async (payload: SelecionarClinicaRequestDTO) =>
     (await api.post<AuthResponseDTO>('/auth/login/selecionar-clinica', payload)).data,
+
+  /** Com a sessão: token da outra clínica da mesma conta, sem pedir senha. 404 se o vínculo não vale mais. */
+  trocarClinica: async (clinicaId: string) =>
+    (await api.post<AuthResponseDTO>('/auth/trocar-clinica', { clinicaId })).data,
 
   /** Sempre 200 com a mesma mensagem, exista ou não a conta (anti-enumeração). */
   recuperarSenha: async (payload: RecuperarSenhaRequestDTO) =>
@@ -47,13 +51,17 @@ export const authService = {
   redefinirSenha: async (payload: RedefinirSenhaRequestDTO) =>
     (await api.post<MensagemDTO | undefined>('/auth/redefinir-senha', payload)).data,
 
-  /** Aceita o convite: grava a primeira senha, consome o token e devolve o JWT. */
+  /** Aceita o convite (senha nova ou a senha da conta existente), consome o token e devolve o JWT. */
   ativarConta: async (payload: AtivarContaRequestDTO) =>
     (await api.post<AuthResponseDTO>('/auth/ativar-conta', payload)).data,
 
   /** Consome o token: só pode ser chamado uma vez por link. */
   confirmarEmail: async (token: string) =>
     (await api.post<ConfirmarEmailResponseDTO | undefined>('/auth/confirmar-email', { token })).data,
+
+  /** Pública: resposta ao aviso de exclusão por inatividade (docs/contrato-conta-unica.md, seção 4). 400 = link inválido. */
+  manterConta: async (token: string) =>
+    (await api.post<MensagemDTO>('/auth/manter-conta', { token })).data,
 
   /** Exige JWT do dono; o backend limita a quantidade de pedidos (429). */
   reenviarConfirmacao: async () =>
@@ -68,6 +76,7 @@ export const authKeys = {
   all: ['auth'] as const,
   validarToken: (token: string, tipo: TipoTokenAuth) => [...authKeys.all, 'validar-token', tipo, token] as const,
   confirmarEmail: (token: string) => [...authKeys.all, 'confirmar-email', token] as const,
+  manterConta: (token: string) => [...authKeys.all, 'manter-conta', token] as const,
   clinicaDisponivel: (codigo: string) => [...authKeys.all, 'clinica-disponivel', codigo] as const,
 };
 
@@ -127,6 +136,23 @@ export const useConfirmarEmail = (token: string | null) => {
   });
 };
 
+/**
+ * O link é de uso único: consulta (e não mutação) com cache infinito, para que montar a tela duas vezes (StrictMode,
+ * voltar no navegador) não gaste o link e mostre "inválido" logo depois do sucesso. Mesmo desenho da confirmação de e-mail.
+ */
+export const useManterConta = (token: string | null) =>
+  useQuery({
+    queryKey: authKeys.manterConta(token ?? ''),
+    queryFn: () => authService.manterConta(token ?? ''),
+    enabled: !!token,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    throwOnError: false,
+  });
+
 export const useRecuperarSenha = () =>
   useMutation({ mutationFn: authService.recuperarSenha });
 
@@ -145,6 +171,16 @@ export interface AlterarMinhaSenhaRequest {
   novaSenha: string;
   confirmacao: string;
 }
+
+/**
+ * Exclusão a pedido (docs/contrato-conta-unica.md, seção 4): 400 em senhaAtual, 409 para proprietário de clínica ativa.
+ * Com sucesso, a conta deixa de existir: quem chama encerra a sessão.
+ */
+export const useExcluirMinhaConta = () =>
+  useMutation({
+    mutationFn: async (senhaAtual: string) =>
+      (await api.post<MensagemDTO>('/auth/excluir-conta', { senhaAtual })).data,
+  });
 
 export const useAlterarMinhaSenha = () =>
   useMutation({

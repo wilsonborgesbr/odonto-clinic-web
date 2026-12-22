@@ -11,8 +11,6 @@ const VALIDADE_MS = 5 * 60_000;
 export interface SessaoRecuperacao {
   ticket: string;
   nomeUsuario?: string;
-  clinicaNome?: string;
-  clinicaCodigo?: string;
   expiraEm: number;
 }
 

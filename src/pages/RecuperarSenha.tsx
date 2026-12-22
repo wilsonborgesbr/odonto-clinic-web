@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Building2, KeyRound, Mail, MailCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { KeyRound, Mail, MailCheck } from 'lucide-react';
 import { AuthShell, PainelEstado } from '../components/AuthShell';
 import { CodigoRecuperacao } from '../components/CodigoRecuperacao';
+import { VoltarLogin } from '../components/VoltarLogin';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Field';
 import { ApiError } from '../lib/api';
-import { lerClinicaSalva } from '../lib/clinicaStorage';
 import { guardarTicketRecuperacao } from '../lib/ticketRecuperacao';
 import { normalizeEmail, validateEmail } from '../lib/utils';
 import { useRecuperarSenha } from '../services/authService';
@@ -16,24 +16,9 @@ const ESPERA_REENVIO_S = 60;
 const MSG_LIMITE = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
 const MSG_FALHA = 'Não foi possível enviar agora. Tente novamente em instantes.';
 
-const VoltarLogin = ({ codigo }: { codigo: string }) => (
-  <div className="flex justify-center">
-    <Link
-      to={`/login${codigo ? `?c=${encodeURIComponent(codigo)}` : ''}`}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-bokka-primary-text hover:text-bokka-primary-text-hover"
-    >
-      <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      Voltar para o login
-    </Link>
-  </div>
-);
-
+/** Conta única: um e-mail só, sem o código da clínica (links antigos com ?c= abrem normalmente, sem usar o código). */
 export const RecuperarSenha = () => {
-  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [clinicaCodigo, setClinicaCodigo] = useState(
-    () => params.get('c')?.trim() || lerClinicaSalva(),
-  );
   const [email, setEmail] = useState('');
   const [erroEmail, setErroEmail] = useState<string | undefined>();
   const [erro, setErro] = useState<string | null>(null);
@@ -43,8 +28,6 @@ export const RecuperarSenha = () => {
   // Cada envio gera um código novo e invalida o anterior: o campo recomeça vazio.
   const [envios, setEnvios] = useState(0);
   const recuperarM = useRecuperarSenha();
-
-  const codigoLimpo = clinicaCodigo.trim().toLowerCase();
 
   // Contagem regressiva do "Enviar novamente" (sem aria-live: não fala a cada segundo)
   useEffect(() => {
@@ -56,10 +39,7 @@ export const RecuperarSenha = () => {
   const enviar = async () => {
     setErro(null);
     try {
-      await recuperarM.mutateAsync({
-        email: normalizeEmail(email),
-        clinicaCodigo: codigoLimpo || undefined,
-      });
+      await recuperarM.mutateAsync({ email: normalizeEmail(email) });
       setEnviado(true);
       setEnvios((n) => n + 1);
       setRestante(ESPERA_REENVIO_S);
@@ -70,14 +50,8 @@ export const RecuperarSenha = () => {
 
   // O ticket vai só para a memória do app (nunca URL ou storage) e a tela de redefinição o recolhe de lá.
   const codigoValidado = (r: ValidarCodigoRecuperacaoResponseDTO) => {
-    guardarTicketRecuperacao({
-      ticket: r.ticket,
-      nomeUsuario: r.nomeUsuario,
-      clinicaNome: r.clinicaNome,
-      clinicaCodigo: r.clinicaCodigo,
-    });
-    const clinica = (r.clinicaCodigo ?? codigoLimpo).toLowerCase();
-    navigate(`/redefinir-senha${clinica ? `?c=${encodeURIComponent(clinica)}` : ''}`);
+    guardarTicketRecuperacao({ ticket: r.ticket, nomeUsuario: r.nomeUsuario });
+    navigate('/redefinir-senha');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -131,7 +105,6 @@ export const RecuperarSenha = () => {
             <CodigoRecuperacao
               key={envios}
               email={email}
-              clinicaCodigo={codigoLimpo}
               onValidado={codigoValidado}
               autoFocus
               ajudaVencido={
@@ -150,7 +123,7 @@ export const RecuperarSenha = () => {
             </Button>
           )}
         </div>
-        <VoltarLogin codigo={codigoLimpo} />
+        <VoltarLogin />
       </AuthShell>
     );
   }
@@ -158,7 +131,7 @@ export const RecuperarSenha = () => {
   return (
     <AuthShell
       title="Recuperar senha"
-      subtitle="Informe seu e-mail e enviaremos um link para criar uma nova senha."
+      subtitle="Informe seu e-mail e enviaremos um link para criar uma nova senha. Ela valerá para todas as suas clínicas."
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {erro && (
@@ -169,16 +142,6 @@ export const RecuperarSenha = () => {
             {erro}
           </div>
         )}
-
-        <Input
-          label="Código da clínica"
-          autoComplete="organization"
-          value={clinicaCodigo}
-          onChange={(e) => setClinicaCodigo(e.target.value)}
-          placeholder="minhaclinica"
-          hint="Opcional. Se você usa mais de uma clínica ou consultório, informe o código para localizar o cadastro certo."
-          leadingIcon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
-        />
 
         <Input
           label="E-mail"
@@ -199,7 +162,7 @@ export const RecuperarSenha = () => {
         </Button>
       </form>
 
-      <VoltarLogin codigo={codigoLimpo} />
+      <VoltarLogin />
     </AuthShell>
   );
 };
