@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
@@ -38,6 +38,12 @@ const useBloqueioPorAssinatura = () => {
   return { liberada, foraDaAssinatura: assinaturaQ.data?.bloqueada === true && !ehRotaDeAssinatura(pathname) };
 };
 
+const CarregandoPagina = () => (
+  <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-label="Carregando a página">
+    <div className="h-8 w-8 animate-spin rounded-full border-3 border-bokka-primary border-t-transparent" />
+  </div>
+);
+
 export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { liberada, foraDaAssinatura } = useBloqueioPorAssinatura();
@@ -58,7 +64,11 @@ export const AppLayout = () => {
                 <EmailNaoConfirmadoBanner />
                 {/* Bloqueada, a consulta de pendências só voltaria 402: o aviso espera o resumo e nem monta */}
                 {liberada && <PendenciasBanner />}
-                <Outlet />
+                {/* Suspense aqui, não só em volta das rotas: o topo e o menu (com a foto do usuário) aparecem
+                    sem esperar o código da página, que chega depois */}
+                <Suspense fallback={<CarregandoPagina />}>
+                  <Outlet />
+                </Suspense>
               </>
             )}
           </div>

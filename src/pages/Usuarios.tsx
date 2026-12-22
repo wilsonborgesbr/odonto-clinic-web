@@ -159,11 +159,14 @@ const statusBadge: Record<StatusUsuario, { tone: 'success' | 'warning' | 'neutra
   INATIVO: { tone: 'neutral', label: 'Inativo' },
 };
 
-/** Foto do usuário (servidor) ou, sem foto (fotoAtualizadaEm null) ou enquanto carrega, as iniciais. */
+/** Foto do usuário (servidor); enquanto ela chega, círculo neutro; sem foto (fotoAtualizadaEm null), as iniciais. */
 const FotoOuIniciais = ({ id, versao, nome, destaque }: { id?: string; versao?: string | null; nome?: string | null; destaque: boolean }) => {
   const fotoQ = useFotoUsuario(id, versao);
   if (fotoQ.data) {
     return <img src={fotoQ.data} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />;
+  }
+  if (versao && fotoQ.isPending) {
+    return <div className="h-11 w-11 shrink-0 rounded-full bg-bokka-surface-3 motion-safe:animate-pulse" aria-hidden="true" />;
   }
   return (
     <div

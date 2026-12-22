@@ -97,6 +97,7 @@ export const AvatarCadastro = ({ tipo, id, versao, name, size, ring, className, 
   return (
     <Avatar
       remoteSrc={fotoQ.data}
+      carregando={!!versao && fotoQ.isPending}
       name={name}
       size={size}
       ring={ring}

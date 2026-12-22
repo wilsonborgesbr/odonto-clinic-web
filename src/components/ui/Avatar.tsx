@@ -83,6 +83,8 @@ interface AvatarProps {
   accept?: string;
   /** Rótulo acessível do seletor de arquivo. */
   rotuloArquivo?: string;
+  /** Há foto e ela ainda está chegando: círculo neutro no lugar das iniciais, sem a troca brusca iniciais → foto. */
+  carregando?: boolean;
 }
 
 export const Avatar = ({
@@ -98,6 +100,7 @@ export const Avatar = ({
   enviando = false,
   accept = 'image/*',
   rotuloArquivo,
+  carregando = false,
 }: AvatarProps) => {
   const podeEditar = !!editable && (!!photoKey || !!onFileSelect);
   const photo = usePhoto(photoKey);
@@ -137,6 +140,12 @@ export const Avatar = ({
             ring && RING_CLASSES,
             className,
           )}
+        />
+      ) : carregando ? (
+        <span
+          role="img"
+          aria-label={name || 'Avatar'}
+          className={cn('block rounded-full shrink-0 bg-bokka-surface-3 motion-safe:animate-pulse', sizeClasses[size], ring && RING_CLASSES, className)}
         />
       ) : (
         <span

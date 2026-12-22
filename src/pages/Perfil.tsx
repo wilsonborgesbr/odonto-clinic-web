@@ -182,6 +182,7 @@ export const Perfil = () => {
           <div className="shrink-0 self-start sm:self-auto">
             <Avatar
               remoteSrc={fotoQ.data}
+              carregando={fotoQ.carregando}
               name={user?.name || user?.email}
               size="2xl"
               editable

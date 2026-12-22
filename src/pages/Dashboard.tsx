@@ -251,7 +251,7 @@ export const Dashboard = () => {
       {/* Cabeçalho + Perfil compacto */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Avatar remoteSrc={minhaFotoQ.data} name={user?.name || user?.email} size="lg" />
+          <Avatar remoteSrc={minhaFotoQ.data} carregando={minhaFotoQ.carregando} name={user?.name || user?.email} size="lg" />
           <div>
             <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
               {user?.name ? `${getGreeting()}, ${user.name}` : getGreeting()}

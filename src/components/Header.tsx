@@ -57,7 +57,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
         {/* Menu do perfil */}
         <Menu as="div" className="relative">
           <Menu.Button className="flex items-center gap-2 bg-bokka-surface border border-bokka-border rounded-full p-1 sm:pl-1 sm:pr-3 sm:py-1 hover:shadow-sm transition-shadow">
-            <Avatar remoteSrc={fotoQ.data} name={user?.name || user?.email} size="sm" />
+            <Avatar remoteSrc={fotoQ.data} carregando={fotoQ.carregando} name={user?.name || user?.email} size="sm" />
             <div className="hidden sm:block text-left leading-tight max-w-[220px]">
               <div className="text-xs font-semibold text-bokka-ink truncate">
                 {user?.name?.split(' ').slice(0, 2).join(' ') || 'Usuário'}
@@ -81,6 +81,7 @@ export const Header = ({ onToggleSidebar }: HeaderProps) => {
               <div className="p-4 flex items-center gap-3 border-b border-bokka-border bg-bokka-surface-2">
                 <Avatar
                   remoteSrc={fotoQ.data}
+                  carregando={fotoQ.carregando}
                   name={user?.name || user?.email}
                   size="md"
                 />

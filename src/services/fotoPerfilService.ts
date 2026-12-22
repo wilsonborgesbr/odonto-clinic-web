@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, api } from '../lib/api';
@@ -36,24 +36,50 @@ export const buscarImagem = async (rota: string): Promise<string | null> => {
 /** Endereço da imagem com a versão (fotoAtualizadaEm): foto nova, endereço novo, sem imagem velha no cache. */
 export const comVersao = (rota: string, versao?: string | null) => (versao ? `${rota}?v=${encodeURIComponent(versao)}` : rota);
 
+// Última versão da minha foto vista neste navegador: no recarregamento, a foto é pedida junto com o /me, sem esperá-lo
+const chaveVersao = (userId: string) => `bokka:foto-versao:${userId}`;
+const lerVersaoSalva = (userId: string | undefined): string | null => {
+  if (!userId) return null;
+  try {
+    return localStorage.getItem(chaveVersao(userId));
+  } catch {
+    return null;
+  }
+};
+const gravarVersao = (userId: string, versao: string | null) => {
+  try {
+    if (versao) localStorage.setItem(chaveVersao(userId), versao);
+    else localStorage.removeItem(chaveVersao(userId));
+  } catch {
+    // Sem localStorage: a foto só espera o /me
+  }
+};
+
 /**
  * Minha foto: o /me diz se há foto (fotoAtualizadaEm). Sem foto, nenhum GET da imagem; com foto, o endereço leva a versão.
- * `temFoto` fica undefined enquanto o /me não chega.
+ * Enquanto o /me não chega, vale a última versão vista neste navegador (o /me confirma ou troca).
+ * `temFoto` fica undefined enquanto o /me não chega; `carregando` indica foto a caminho (o avatar mostra um círculo neutro).
  */
 export const useMinhaFoto = () => {
   const { user } = useAuth();
+  const userId = user?.id;
   const meQ = useUsuarioMe({ enabled: !!user });
-  const versao = meQ.data?.fotoAtualizadaEm ?? null;
+  const salva = useMemo(() => lerVersaoSalva(userId), [userId]);
+  const carregou = meQ.isSuccess;
+  const versao = carregou ? (meQ.data.fotoAtualizadaEm ?? null) : salva;
+  useEffect(() => {
+    if (carregou && userId) gravarVersao(userId, versao);
+  }, [carregou, userId, versao]);
   const q = useQuery({
     queryKey: fotoPerfilKeys.minha(versao),
     queryFn: () => buscarImagem(comVersao(ROTA_MINHA, versao)),
     enabled: !!user && !!versao,
     staleTime: Infinity,
   });
-  const carregou = meQ.isSuccess;
   return {
-    data: carregou ? (versao ? (q.data ?? null) : null) : null,
+    data: versao ? (q.data ?? null) : null,
     temFoto: carregou ? !!versao : undefined,
+    carregando: !!versao && q.isPending,
     isError: meQ.isError || q.isError,
   };
 };
