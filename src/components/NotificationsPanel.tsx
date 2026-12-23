@@ -449,7 +449,7 @@ export const NotificationsPanel = () => {
         aria-label={`Notificações${unreadCount ? `: ${unreadCount} não lidas` : ''}`}
         onClick={() => (open ? setOpen(false) : openPanel())}
         className={cn(
-          'relative w-10 h-10 rounded-full border border-bokka-border flex items-center justify-center transition-colors',
+          'alvo-toque shrink-0 w-10 h-10 rounded-full border border-bokka-border flex items-center justify-center transition-colors',
           open
             ? 'bg-bokka-primary text-white border-bokka-primary'
             : 'bg-bokka-surface text-bokka-ink-2 hover:bg-bokka-surface-3',

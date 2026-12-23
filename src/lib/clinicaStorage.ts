@@ -3,7 +3,7 @@ import { PREF_COMPARAR, PREF_METRICA, PREF_PERIODO } from './produtividade';
 
 /**
  * Conta única (docs/contrato-conta-unica.md): o login não pede mais o código da clínica.
- * Fica só a última clínica acessada (pelo id), para destacá-la na tela "Escolha a clínica".
+ * Fica só a última clínica acessada (pelo id), para destacá-la na tela "Escolha onde deseja entrar".
  * Links antigos com ?c= continuam abrindo as telas: o parâmetro é ignorado.
  */
 const ULTIMA_CLINICA_KEY = 'bokka:ultimaClinicaId';

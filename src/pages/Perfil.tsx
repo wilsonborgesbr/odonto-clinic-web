@@ -3,7 +3,7 @@ import { Trash2, Mail, User as UserIcon, Shield, Building2, Lock, LogOut, Pencil
 import { AlterarEmailModal } from '../components/perfil/AlterarEmailModal';
 import { AlterarSenhaCard } from '../components/perfil/AlterarSenhaCard';
 import { ExcluirContaModal } from '../components/perfil/ExcluirContaModal';
-import { useTrocaDeClinica } from '../hooks/useTrocaDeClinica';
+import { ROTULO_TROCAR_LOCAL, useTrocaDeClinica } from '../hooks/useTrocaDeClinica';
 import { Abas } from '../components/ui/Abas';
 import { useTermoClinica } from '../hooks/useTermoClinica';
 import { Avatar } from '../components/ui/Avatar';
@@ -127,7 +127,8 @@ export const Perfil = () => {
   };
 
   const papel = roleLabel[user?.role ?? 'DENTISTA'];
-  const estabelecimento = user?.clinicaNome || user?.clinicaCodigo;
+  // Só o nome: o código da clínica não aparece para o cliente
+  const estabelecimento = user?.clinicaNome;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -302,15 +303,15 @@ export const Perfil = () => {
             label="Cargo"
             value={roleLabel[user?.role ?? 'DENTISTA']}
           />
-          {(user?.clinicaNome || user?.clinicaCodigo) && (
+          {user?.clinicaNome && (
             <InfoRow
               icon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
               label={troca.disponivel ? `${Termo} atual` : Termo}
-              value={user.clinicaNome || user.clinicaCodigo || ''}
+              value={user.clinicaNome}
               acao={
                 troca.disponivel ? (
                   <Button type="button" size="sm" variant="secondary" className="mt-2" onClick={troca.abrir}>
-                    Trocar clínica ({troca.total} na sua conta)
+                    {ROTULO_TROCAR_LOCAL}
                   </Button>
                 ) : undefined
               }

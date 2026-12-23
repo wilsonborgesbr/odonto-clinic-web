@@ -6,7 +6,6 @@ import type { Endereco } from '../types';
 export type TipoPessoaClinica = 'PF' | 'PJ';
 
 export interface DadosClinica {
-  codigo?: string;
   tipoPessoa: TipoPessoaClinica;
   nome: string;
   razaoSocial?: string | null;

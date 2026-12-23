@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { NOME_PLANO, mascararDocumento } from '../../lib/assinatura';
 import { cn } from '../../lib/utils';
-import { CampoCodigo } from './CampoCodigo';
 import { CampoTexto } from './CampoTexto';
 import { EscolhaPlano, ModoInicio, PlanoEscolhido } from './TopoCadastro';
 import { botaoPrincipal, linkLegal } from './estiloRegistro';
@@ -33,7 +32,7 @@ const BotaoEnviar = ({ enviando, modo }: { enviando: Enviando; modo: Modo }) => 
       />
     )}
     <span className="font-semibold text-[16.5px]">
-      {enviando === 'verificando' ? 'Verificando o código…' : enviando === 'criando' ? 'Criando sua conta…' : ROTULO_ENVIAR[modo]}
+      {enviando === 'criando' ? 'Criando sua conta…' : ROTULO_ENVIAR[modo]}
     </span>
     {!enviando && (
       <ArrowRight
@@ -47,6 +46,15 @@ const BotaoEnviar = ({ enviando, modo }: { enviando: Enviando; modo: Modo }) => 
 
 /** Formulário do cadastro: modo, plano (para assinar), campos, senha com "Mostrar", envio e aviso legal. */
 export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoSite: PlanoAssinatura | null }) => {
+  const refResumo = useRef<HTMLParagraphElement>(null);
+  // Erro sem campo para focar (409, 400 neutro do servidor): o aviso fica no topo, longe do botão; rola até ele.
+  // Com campo inválido o foco já vai para o campo, e a tela não pula.
+  useEffect(() => {
+    const el = refResumo.current;
+    if (!el || document.activeElement?.getAttribute('aria-invalid') === 'true') return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' });
+  }, [form.resumo]);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const { v, erroDe, muda, sai, registrar } = form;
   // Ao enviar de verdade, as senhas voltam a ficar ocultas
@@ -71,7 +79,7 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
       className="pt-5 sm:px-11 sm:pt-6 sm:pb-9"
     >
       {form.resumo && (
-        <p role="alert" className="mt-0 mb-5 px-4 py-3 rounded-[10px] bg-bokka-danger-soft text-bokka-danger-ink text-[15px] font-semibold">
+        <p ref={refResumo} role="alert" className="mt-0 mb-5 px-4 py-3 rounded-[10px] bg-bokka-danger-soft text-bokka-danger-ink text-[15px] font-semibold">
           {form.resumo}
         </p>
       )}
@@ -86,6 +94,9 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
       <CampoTexto
         {...ligado('email')}
         rotulo="E-mail"
+        // Outro local na própria conta: o e-mail é o da conta logada
+        readOnly={form.novoLocal}
+        dica={form.novoLocal ? 'E-mail da sua conta Bokka.' : undefined}
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -108,14 +119,6 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
         type="text"
         autoComplete="organization"
         autoCapitalize="words"
-      />
-      <CampoCodigo
-        valor={v.codigo}
-        erro={erroDe('codigo')}
-        estado={form.estadoCodigo}
-        onValor={form.mudaCodigo}
-        onSair={() => sai('codigo')}
-        registrar={registrar('codigo')}
       />
       {form.modo === 'assinar' && (
         <CampoTexto

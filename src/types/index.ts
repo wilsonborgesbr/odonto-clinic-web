@@ -289,8 +289,6 @@ export interface User {
   name?: string;
   email?: string;
   password?: string;
-  /** Código legível da clínica (ex.: "odontosocorro") — vem do JWT. */
-  clinicaCodigo?: string;
   /** Nome da clínica, quando o JWT trouxer a claim clinicaNome (usado nos relatórios exportados). */
   clinicaNome?: string;
   /** ID interno da clínica (ObjectId Mongo). */
@@ -301,7 +299,6 @@ export interface User {
 
 export interface Clinica {
   id?: string;
-  codigo: string;
   nome: string;
   cnpj?: string;
   telefone?: string;
@@ -791,8 +788,8 @@ export interface LoginRequestDTO {
   password: string;
 }
 
+/** O código da clínica é gerado e guardado só no backend (docs/contrato-conta-unica.md, seção 6). */
 export interface RegisterClinicaRequestDTO {
-  clinicaCodigo: string;
   clinicaNome: string;
   cnpj?: string;
   telefone?: string;
@@ -803,11 +800,6 @@ export interface RegisterClinicaRequestDTO {
   adminPassword: string;
 }
 
-/** GET /auth/clinica-disponivel: só diz se o código está livre. */
-export interface ClinicaDisponivelDTO {
-  disponivel: boolean;
-}
-
 export interface AuthResponseDTO {
   token: string;
   emailConfirmado?: boolean;
@@ -815,7 +807,6 @@ export interface AuthResponseDTO {
 
 export interface ClinicaOpcaoDTO {
   id: string;
-  codigo: string;
   nome: string;
   /** Versão do logotipo (null sem logotipo): vai no ?v= de GET /auth/clinicas/{id}/logotipo. */
   logotipoAtualizadoEm?: string | null;
@@ -860,7 +851,6 @@ export interface ValidarTokenResponseDTO {
   valido: boolean;
   nomeUsuario?: string;
   clinicaNome?: string;
-  clinicaCodigo?: string;
   /** Só no convite (ATIVACAO_CONTA): quem convidou. */
   nomeConvidante?: string;
   /** Só no convite: o e-mail já tem conta no Bokka (a pessoa confirma com a senha atual em vez de criar uma). */
@@ -889,7 +879,6 @@ export interface ValidarCodigoRecuperacaoResponseDTO {
   ticket: string;
   nomeUsuario?: string;
   clinicaNome?: string;
-  clinicaCodigo?: string;
 }
 
 export interface RedefinirSenhaRequestDTO {

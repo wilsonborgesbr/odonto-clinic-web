@@ -13,12 +13,12 @@ import { loginTemToken } from '../services/authService';
 import type { SelecaoClinicaDTO } from '../types';
 
 const MSG_SELECAO_EXPIRADA = 'A seleção expirou. Digite sua senha novamente.';
-const MSG_SELECAO_FALHOU = 'Não foi possível acessar esta clínica. Tente novamente.';
+const MSG_SELECAO_FALHOU = 'Não foi possível entrar neste local.';
 const MSG_SEM_ACESSO = 'Você não tem acesso ativo a nenhuma clínica.';
 
 /**
  * Login da conta única (docs/contrato-conta-unica.md): só e-mail e senha. Com 1 clínica entra direto; com 2 ou mais,
- * tela cheia "Escolha a clínica"; sem vínculo ativo, aviso com o caminho para criar a própria clínica.
+ * tela cheia "Escolha onde deseja entrar"; sem vínculo ativo, aviso com o caminho para criar a própria clínica.
  * Links antigos com ?c= continuam abrindo esta tela: o código é ignorado.
  */
 export const Login = () => {
@@ -214,6 +214,7 @@ export const Login = () => {
         onEscolher={(id) => void escolherClinica(id)}
         onSair={sairDaSelecao}
         rotuloSair="Entrar com outra conta"
+        email={normalizeEmail(email)}
       />
     </AuthShell>
   );

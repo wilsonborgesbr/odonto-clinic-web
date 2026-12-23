@@ -30,7 +30,7 @@ export const useMinhasClinicas = () => {
 };
 
 /**
- * Logotipo da clínica na tela "Escolha a clínica". No login vai o ticket da seleção (ainda não há sessão);
+ * Logotipo da clínica na tela "Escolha onde deseja entrar". No login vai o ticket da seleção (ainda não há sessão);
  * com a sessão, o token. Sem logotipo (404) ou com qualquer falha, null: o cartão mostra as iniciais.
  */
 export const useLogotipoClinica = (clinicaId: string, versao: string | null | undefined, ticket?: string) =>

@@ -93,10 +93,8 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       'endereco.cep': validateCep(v.endereco?.cep),
     });
     if (avisarCampos(novos)) return;
-    // O código de acesso não vai no PUT; PF não guarda CNPJ e razão social, PJ não guarda CPF
-    const { codigo: _codigo, ...resto } = v;
-    void _codigo;
-    const corpo: DadosClinica = pf ? { ...resto, cnpj: null, razaoSocial: null } : { ...resto, cpf: null };
+    // PF não guarda CNPJ e razão social, PJ não guarda CPF
+    const corpo: DadosClinica = pf ? { ...v, cnpj: null, razaoSocial: null } : { ...v, cpf: null };
     try {
       const salvo = await salvarM.mutateAsync(omitirVazios(corpo));
       atualizarNomeClinica(salvo.nome);
@@ -117,9 +115,10 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       <GrupoOpcoes legenda="Tipo de cadastro" opcoes={TIPOS} valor={v.tipoPessoa} onValor={(t) => set('tipoPessoa', t)} desabilitado={salvarM.isPending} />
       {erros.tipoPessoa && <p className="text-xs font-medium text-bokka-danger-ink">{erros.tipoPessoa}</p>}
       <LogoClinicaPainel />
-      {/* Fileiras de 6 colunas: PJ = Nome 4 + Código 2 | Razão 4 + CNPJ 2 | Telefone 3 + E-mail 3;
-          PF = Nome 4 + Código 2 | CPF 3 + Telefone 3 | E-mail 6; endereço = CEP 2 + Logradouro 4 |
-          Número 1 + Complemento 2 + Bairro 3 | Cidade 4 + UF 2 */}
+      {/* Fileiras de 6 colunas: PJ = Nome 6 | Razão 4 + CNPJ 2 | Telefone 3 + E-mail 3;
+          PF = Nome 6 | CPF 3 + Telefone 3 | E-mail 6; endereço = CEP 2 + Logradouro 4 |
+          Número 1 + Complemento 2 + Bairro 3 | Cidade 4 + UF 2.
+          O código da clínica fica só no backend. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Input
           label={pf ? 'Nome do consultório' : 'Nome da clínica'}
@@ -128,9 +127,8 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           value={v.nome}
           onChange={(e) => set('nome', e.target.value)}
           error={erros.nome}
-          containerClassName="sm:col-span-4"
+          containerClassName="sm:col-span-6"
         />
-        <Input label="Código de acesso" value={v.codigo ?? ''} readOnly disabled hint="Identificador da clínica no Bokka. Não pode ser alterado." containerClassName="sm:col-span-2" />
         {pf ? (
           <CpfInput label="CPF" value={v.cpf ?? ''} onChange={(x) => set('cpf', x)} error={erros.cpf} containerClassName="sm:col-span-3" />
         ) : (

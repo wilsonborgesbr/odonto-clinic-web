@@ -357,7 +357,7 @@ export const GlobalSearch = () => {
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-2 hover:bg-bokka-surface-3 shrink-0"
+        className="alvo-toque md:hidden w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-2 hover:bg-bokka-surface-3 shrink-0"
         aria-label="Buscar"
       >
         <Search className="w-5 h-5" strokeWidth={2} />

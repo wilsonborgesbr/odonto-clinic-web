@@ -115,7 +115,6 @@ export interface DadosCobranca {
 export interface ContaRecemCriada {
   cobranca: DadosCobranca;
   email: string;
-  codigo: string;
 }
 
 export const rotaPagamento = (plano: PlanoAssinatura, ciclo: CicloAssinatura) =>

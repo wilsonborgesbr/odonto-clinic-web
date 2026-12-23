@@ -8,11 +8,11 @@ import type { Campo } from './validacaoRegistro';
 const campoInput =
   'w-full h-[52px] sm:h-12 px-3.5 rounded-[10px] border bg-bokka-surface transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none';
 
-const bordaInput = (invalido: boolean, livre: boolean) =>
+const bordaInput = (invalido: boolean) =>
   invalido
     ? 'border-bokka-danger-ink shadow-[0_0_0_1px_var(--color-bokka-danger-ink)] focus:shadow-[0_0_0_1px_var(--color-bokka-danger-ink),0_0_0_4px_rgb(185_28_28/0.14)]'
     : cn(
-        livre ? 'border-bokka-success-ink' : 'border-bokka-field-edge hover:border-bokka-ink-3',
+        'border-bokka-field-edge hover:border-bokka-ink-3',
         'focus:border-bokka-primary focus:shadow-[0_0_0_1px_var(--color-bokka-primary),0_0_0_4px_rgb(42_107_242/0.18)]',
       );
 
@@ -38,15 +38,10 @@ export interface CampoTextoProps extends InputNativo {
   onSair: () => void;
   registrar: (el: HTMLInputElement | null) => void;
   dica?: ReactNode;
-  /** Esconde a dica enquanto outra linha (status do código) ocupa o lugar dela. */
-  ocultarDica?: boolean;
-  /** Linha extra abaixo do campo, antes da dica (status do código). */
-  status?: ReactNode;
   /** Ícone ou botão posicionado dentro do campo. */
   adorno?: ReactNode;
   /** Espaço à direita reservado para o adorno. */
   recuoDireita?: string;
-  livre?: boolean;
   primeiro?: boolean;
 }
 
@@ -60,11 +55,8 @@ export const CampoTexto = ({
   onSair,
   registrar,
   dica,
-  ocultarDica = false,
-  status,
   adorno,
   recuoDireita,
-  livre = false,
   primeiro = false,
   ...nativo
 }: CampoTextoProps) => {
@@ -87,13 +79,12 @@ export const CampoTexto = ({
           aria-invalid={erro ? true : undefined}
           aria-describedby={descricao || undefined}
           style={{ outline: 'none' }}
-          className={cn(campoInput, recuoDireita, bordaInput(!!erro, livre))}
+          className={cn(campoInput, recuoDireita, bordaInput(!!erro))}
         />
         {adorno}
       </div>
-      {status}
       {dica && (
-        <p id={`${campo}-dica`} className={cn('m-0 text-sm leading-[1.45] text-bokka-ink-3', ocultarDica && 'hidden')}>
+        <p id={`${campo}-dica`} className="m-0 text-sm leading-[1.45] text-bokka-ink-3">
           {dica}
         </p>
       )}

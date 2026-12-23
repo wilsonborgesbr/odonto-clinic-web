@@ -578,3 +578,30 @@ button:disabled {
 .bokka-marca-escuro { display: none; }
 :root[data-theme="dark"] .bokka-marca-claro { display: none; }
 :root[data-theme="dark"] .bokka-marca-escuro { display: block; }
+
+/* "Escolha onde deseja entrar" (components/EscolhaClinica.tsx). Foco do teclado: no celular, anel de 3px na linha;
+   a partir de sm o anel vai no quadro (classes do componente) e o botão em si fica sem contorno. Fica aqui porque o
+   *:focus-visible global, fora de camada, venceria as utilities do Tailwind. */
+.escolha-local:focus-visible,
+.escolha-novo:focus-visible {
+  outline: 3px solid var(--color-bokka-focus);
+  outline-offset: 2px;
+}
+/* Tablet e PC: com um local sob o mouse ou no foco do teclado, os demais esmaecem. O mouse só conta com ponteiro
+   que paira; no celular a tela é lista e nada esmaece. */
+@media (min-width: 40rem) {
+  .escolha-local:focus-visible,
+  .escolha-novo:focus-visible {
+    outline: none;
+  }
+  @media (hover: hover) {
+    .escolha-vitrine:has(.escolha-local:not(:disabled):hover) .escolha-local:not(:hover) .escolha-placa {
+      opacity: 0.6;
+      filter: saturate(0.6);
+    }
+  }
+  .escolha-vitrine:has(.escolha-local:focus-visible) .escolha-local:not(:focus-visible) .escolha-placa {
+    opacity: 0.6;
+    filter: saturate(0.6);
+  }
+}

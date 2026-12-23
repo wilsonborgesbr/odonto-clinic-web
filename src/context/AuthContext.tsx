@@ -49,7 +49,6 @@ interface JwtClaims {
   userId?: string;
   contaId?: string | null;
   clinicaId?: string;
-  clinicaCodigo?: string;
   clinicaNome?: string;
   role?: RoleEnum;
   permissoes?: PermissaoEnum[];
@@ -63,7 +62,6 @@ const decodeUser = (token: string): User | null => {
       email: decoded.email || decoded.sub || undefined,
       name: decoded.name || undefined,
       clinicaId: decoded.clinicaId,
-      clinicaCodigo: decoded.clinicaCodigo,
       clinicaNome: decoded.clinicaNome,
       role: decoded.role,
       permissoes: decoded.permissoes ?? [],
@@ -101,7 +99,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // O cache guarda dados da sessão anterior, até de outra clínica: nada dele vale para quem está entrando.
     queryClient.clear();
     localStorage.setItem(TOKEN_STORAGE_KEY, jwt);
-    // Destaca a última clínica na próxima tela "Escolha a clínica"
+    // Destaca a última clínica na próxima tela "Escolha onde deseja entrar"
     salvarUltimaClinica(decodeUser(jwt)?.clinicaId);
     setToken(jwt);
   }, []);

@@ -69,6 +69,5 @@ export const useExportacao = () => {
   return { gerando, exportar };
 };
 
-/** Nome da clínica para os relatórios: vem da sessão (claim clinicaNome); sem ele, usa o código. */
-export const nomeDaClinica = (user: User | null | undefined): string | undefined =>
-  user?.clinicaNome ?? (user?.clinicaCodigo ? `Clínica ${user.clinicaCodigo}` : undefined);
+/** Nome da clínica para os relatórios: vem da sessão (claim clinicaNome). O código da clínica não aparece para o cliente. */
+export const nomeDaClinica = (user: User | null | undefined): string | undefined => user?.clinicaNome || undefined;

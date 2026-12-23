@@ -13,21 +13,29 @@ import { useFormRegistro } from './registro/useFormRegistro';
  * POST /auth/register-clinica ficar na origem certa: a conta nasce logada e "Abrir o Bokka" entra direto. Com "Assinar
  * agora" a conta nasce igual (em teste) e segue para /assinatura com o plano escolhido.
  * Aceita ?plano=start|pro|master, ?ciclo=mensal|anual e ?modo=assinar (links do site).
+ * Logado, só abre pelo cartão "Cadastrar outra clínica ou consultório" da vitrine (estado novoLocal): o outro local
+ * fica na mesma conta, com o nome e o e-mail dela e a senha conferida pelo servidor.
  */
 export const Registro = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   // Quem já chega logado vai para o início; depois de criar a conta (que já entra logada) a página continua aberta
   const [logadoAoAbrir] = useState(isAuthenticated);
   const [params] = useSearchParams();
-  // O login sem clínica ativa manda o e-mail pelo estado da navegação (nunca pela URL)
-  const { state } = useLocation() as { state: { email?: unknown; contaExistente?: unknown } | null };
+  // O login sem clínica ativa manda o e-mail pelo estado da navegação (nunca pela URL); a vitrine só avisa que é
+  // outro local na própria conta, e o nome e o e-mail vêm da sessão (o estado da navegação não é confiável para isso)
+  const { state } = useLocation() as {
+    state: { email?: unknown; contaExistente?: unknown; novoLocal?: unknown } | null;
+  };
+  const [novoLocal] = useState(() => isAuthenticated && state?.novoLocal === true && !!user?.email);
   const [planoDoSite] = useState(() => planoDaUrl(params.get('plano')));
   const [inicio] = useState(() => ({
     modo: params.get('modo') === 'assinar' ? ('assinar' as const) : ('teste' as const),
     plano: planoDoSite ?? 'PRO',
     ciclo: cicloDaUrl(params.get('ciclo')) ?? 'MENSAL',
-    email: typeof state?.email === 'string' ? state.email : undefined,
-    contaExistente: state?.contaExistente === true,
+    email: novoLocal ? user?.email : typeof state?.email === 'string' ? state.email : undefined,
+    nome: novoLocal ? user?.name : undefined,
+    contaExistente: novoLocal || state?.contaExistente === true,
+    novoLocal,
   }));
   const form = useFormRegistro(inicio);
 
@@ -40,12 +48,12 @@ export const Registro = () => {
     };
   }, [titulo]);
 
-  if (logadoAoAbrir) return <Navigate to="/" replace />;
+  if (logadoAoAbrir && !novoLocal) return <Navigate to="/" replace />;
 
   return (
-    <MolduraRegistro>
+    <MolduraRegistro voltarAoSistema={novoLocal}>
       {form.criada ? (
-        <ContaCriadaCard email={form.criada.email} codigo={form.criada.codigo} />
+        <ContaCriadaCard email={form.criada.email} novoLocal={novoLocal} />
       ) : (
         <>
           <FaixaTeste modo={form.modo} />

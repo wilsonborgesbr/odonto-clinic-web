@@ -8,8 +8,8 @@ const ehTexto = (v: unknown): v is string => typeof v === 'string';
 
 const ehContaRecemCriada = (v: unknown): v is ContaRecemCriada => {
   if (typeof v !== 'object' || v === null) return false;
-  const { cobranca, email, codigo } = v as Record<string, unknown>;
-  if (!ehTexto(email) || !ehTexto(codigo) || typeof cobranca !== 'object' || cobranca === null) return false;
+  const { cobranca, email } = v as Record<string, unknown>;
+  if (!ehTexto(email) || typeof cobranca !== 'object' || cobranca === null) return false;
   const c = cobranca as Record<string, unknown>;
   return ehTexto(c.nome) && ehTexto(c.cpfCnpj) && ehTexto(c.email) && ehTexto(c.telefone);
 };
