@@ -15,7 +15,7 @@ const MSG_FALHA = 'Não foi possível entrar neste local.';
 
 /**
  * Abre a vitrine de locais com a sessão (sem senha). Usado no topo e em Meu perfil. Com 1 local só, mostra o local
- * atual e, para o proprietário, o cartão "Cadastrar outra clínica ou consultório" (que também aparece com 2 ou mais).
+ * atual e, para o proprietário ou sócio, o cartão "Cadastrar outra clínica ou consultório" (que também aparece com 2 ou mais).
  */
 export const useTrocaDeClinica = () => {
   const { trocarClinica, user } = useAuth();
@@ -46,10 +46,11 @@ export const useTrocaDeClinica = () => {
     }
   };
 
-  // Cadastro de outro local na mesma conta: só quem assina (proprietário da clínica ou dentista autônomo).
-  // O cadastro pede a senha da conta (POST /auth/register-clinica com conta existente).
+  // Cadastro de outro local na mesma conta: proprietário (clínica ou dentista autônomo) e sócio. O novo local tem
+  // assinatura própria e quem cadastra vira o proprietário dele. O cadastro pede a senha da conta
+  // (POST /auth/register-clinica com conta existente).
   const cadastrarOutro =
-    user?.role === 'PROPRIETARIO'
+    user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO'
       ? () => {
           setAberta(false);
           // Nome e e-mail o cadastro lê da sessão

@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 const ROTULO_CADASTRAR_LOCAL = 'Cadastrar outra clínica ou consultório';
 
 /**
- * Último item da vitrine aberta pelo topo (nunca no login), só para o proprietário: leva ao cadastro de outro local
+ * Último item da vitrine aberta pelo topo (nunca no login), só para o proprietário ou sócio: leva ao cadastro de outro local
  * na mesma conta. Tracejado e discreto: linha no celular, quadro com o + no centro a partir de sm. A borda usa o token
  * de borda de campo (contraste de 3:1 com o fundo nos dois temas).
  */

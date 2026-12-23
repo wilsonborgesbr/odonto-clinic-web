@@ -25,7 +25,7 @@ interface EscolhaClinicaProps {
   rotuloSair: string;
   /** E-mail da conta, discreto no rodapé. */
   email?: string;
-  /** Cartão "Cadastrar outra clínica ou consultório" no fim da lista: só pelo topo e só para o proprietário. */
+  /** Cartão "Cadastrar outra clínica ou consultório" no fim da lista: só pelo topo e só para o proprietário ou sócio. */
   onCadastrar?: () => void;
 }
 

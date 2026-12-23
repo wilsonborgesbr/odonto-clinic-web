@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Info } from 'lucide-react';
 import { NOME_PLANO, mascararDocumento } from '../../lib/assinatura';
 import { cn } from '../../lib/utils';
 import { CampoTexto } from './CampoTexto';
@@ -12,6 +12,9 @@ import type { Enviando, useFormRegistro } from './useFormRegistro';
 import type { PlanoAssinatura } from '../../types';
 
 type Form = ReturnType<typeof useFormRegistro>;
+
+/** Cadastro de outro local pela conta logada: o que muda para quem cadastra. */
+const AVISO_NOVO_LOCAL = 'O novo local terá assinatura própria e dados separados. Você será o proprietário.';
 
 const ROTULO_ENVIAR: Record<Modo, string> = { teste: 'Começar teste grátis', assinar: 'Continuar para o pagamento' };
 
@@ -81,6 +84,12 @@ export const FormularioRegistro = ({ form, planoDoSite }: { form: Form; planoDoS
       {form.resumo && (
         <p ref={refResumo} role="alert" className="mt-0 mb-5 px-4 py-3 rounded-[10px] bg-bokka-danger-soft text-bokka-danger-ink text-[15px] font-semibold">
           {form.resumo}
+        </p>
+      )}
+      {form.novoLocal && (
+        <p className="mt-0 mb-5 flex items-start gap-2.5 rounded-[10px] border border-bokka-info/30 bg-bokka-info-soft px-4 py-3 text-[15px] leading-snug text-bokka-info-ink">
+          <Info className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{AVISO_NOVO_LOCAL}</span>
         </p>
       )}
       <ModoInicio modo={form.modo} onModo={form.mudaModo} />
