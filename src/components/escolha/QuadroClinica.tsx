@@ -1,41 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, Loader2 } from 'lucide-react';
+import { iniciaisDaClinica, logotipoCabeNaPlacaDoCelular, tomDaClinica } from '../../lib/placaClinica';
 import { cn } from '../../lib/utils';
 import { useLogotipoClinica } from '../../services/contaClinicaService';
 import type { OpcaoClinica } from './OpcaoLocal';
-
-// Cor fixa por local: fundo e tinta do mesmo tom
-const TONS = [
-  { fundo: 'bg-bokka-tone-1', tinta: 'text-bokka-tone-1-ink' },
-  { fundo: 'bg-bokka-tone-2', tinta: 'text-bokka-tone-2-ink' },
-  { fundo: 'bg-bokka-tone-3', tinta: 'text-bokka-tone-3-ink' },
-  { fundo: 'bg-bokka-tone-4', tinta: 'text-bokka-tone-4-ink' },
-  { fundo: 'bg-bokka-tone-5', tinta: 'text-bokka-tone-5-ink' },
-  { fundo: 'bg-bokka-tone-6', tinta: 'text-bokka-tone-6-ink' },
-];
-// Palavras que não distinguem um local do outro (e conectivos): ficam fora das iniciais
-const GENERICAS = new Set([
-  'clinica', 'clinicas', 'consultorio', 'consultorios', 'odontologia', 'odontologica', 'odontologico', 'odonto',
-  'centro', 'dr', 'dra', 'de', 'da', 'do', 'das', 'dos', 'e',
-]);
-const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-/** Até duas iniciais das palavras que identificam o local, sem o que está entre parênteses. */
-const iniciaisDaClinica = (nome: string) => {
-  const palavras = nome
-    .replace(/\([^)]*\)/g, ' ')
-    .split(/[\s.\-·]+/)
-    .filter((p) => /\p{L}/u.test(p));
-  const significativas = palavras.filter((p) => !GENERICAS.has(semAcento(p)));
-  const base = significativas.length ? significativas : palavras;
-  return base
-    .slice(0, 2)
-    .map((p) => p.match(/\p{L}/u)?.[0] ?? '')
-    .join('')
-    .toLocaleUpperCase('pt-BR');
-};
-
-const tom = (id: string) => TONS[([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0) >>> 0) % TONS.length];
 
 const PLACA = 'grid size-12 place-items-center overflow-hidden rounded-xl sm:size-full sm:rounded-none';
 
@@ -45,29 +13,43 @@ const PLACA = 'grid size-12 place-items-center overflow-hidden rounded-xl sm:siz
  */
 export const QuadroClinica = ({ clinica, ticket, entrando }: { clinica: OpcaoClinica; ticket?: string; entrando: boolean }) => {
   const logoQ = useLogotipoClinica(clinica.id, clinica.logotipoAtualizadoEm, ticket);
-  const cor = tom(clinica.id);
+  const cor = tomDaClinica(clinica.id);
+  // Proporção do logotipo, medida ao carregar: acima de 2:1, a placa do celular mostra as iniciais
+  const [medida, setMedida] = useState<{ src: string; cabe: boolean } | null>(null);
+  const largoDemais = !!logoQ.data && medida?.src === logoQ.data && !medida.cabe;
+  const iniciais = (classe?: string) => (
+    <span
+      className={cn(
+        PLACA,
+        'bg-bokka-surface text-lg font-bold leading-none tracking-tight shadow-md ring-1 ring-bokka-border',
+        'sm:bg-transparent sm:text-[calc(var(--tile)_*_0.28)] sm:shadow-none sm:ring-0',
+        cor.tinta,
+        classe,
+      )}
+    >
+      {iniciaisDaClinica(clinica.nome)}
+    </span>
+  );
   let placa: ReactNode;
   if (logoQ.data) {
+    const src = logoQ.data;
     placa = (
-      <span className={cn(PLACA, 'bg-white shadow-md ring-1 ring-bokka-border sm:shadow-none sm:ring-0')}>
-        <img src={logoQ.data} alt="" className="max-h-[82%] max-w-[92%] object-contain sm:max-h-[76%] sm:max-w-[86%]" />
-      </span>
+      <>
+        <span className={cn(PLACA, 'bg-white shadow-md ring-1 ring-bokka-border sm:shadow-none sm:ring-0', largoDemais && 'max-sm:hidden')}>
+          <img
+            src={src}
+            alt=""
+            onLoad={(e) => setMedida({ src, cabe: logotipoCabeNaPlacaDoCelular(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) })}
+            className="max-h-[82%] max-w-[92%] object-contain sm:max-h-[76%] sm:max-w-[86%]"
+          />
+        </span>
+        {largoDemais && iniciais('sm:hidden')}
+      </>
     );
   } else if (clinica.logotipoAtualizadoEm && logoQ.isPending) {
     placa = <span className={cn(PLACA, 'bg-bokka-surface-3 motion-safe:animate-pulse')} aria-hidden="true" />;
   } else {
-    placa = (
-      <span
-        className={cn(
-          PLACA,
-          'bg-bokka-surface text-lg font-bold leading-none tracking-tight shadow-md ring-1 ring-bokka-border',
-          'sm:bg-transparent sm:text-[calc(var(--tile)_*_0.28)] sm:shadow-none sm:ring-0',
-          cor.tinta,
-        )}
-      >
-        {iniciaisDaClinica(clinica.nome)}
-      </span>
-    );
+    placa = iniciais();
   }
 
   return (

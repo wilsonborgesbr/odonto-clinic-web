@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../lib/api';
+import { contaClinicaKeys } from './contaClinicaService';
 
 // Logotipo da clínica nos PDFs (docs/contrato-logo-clinica.md). Guardado como data URL, com as medidas da imagem.
 const ROTA = '/api/clinica/logo';
@@ -65,7 +66,9 @@ export const useEnviarLogoClinica = () => {
       corpo.append('arquivo', arquivo, arquivo.type === 'image/jpeg' ? 'logotipo.jpg' : 'logotipo.png');
       await api.put(ROTA, corpo, { headers: { 'Content-Type': 'multipart/form-data' } });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: logoClinicaKeys.all }),
+    // A lista de locais da conta traz a versão do logotipo: sem atualizar, a escolha do local mostraria o antigo
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: logoClinicaKeys.all }), qc.invalidateQueries({ queryKey: contaClinicaKeys.all })]),
   });
 };
 
@@ -75,6 +78,9 @@ export const useRemoverLogoClinica = () => {
     mutationFn: async () => {
       await api.delete(ROTA);
     },
-    onSuccess: () => qc.setQueryData(logoClinicaKeys.all, null),
+    onSuccess: () => {
+      qc.setQueryData(logoClinicaKeys.all, null);
+      return qc.invalidateQueries({ queryKey: contaClinicaKeys.all });
+    },
   });
 };
