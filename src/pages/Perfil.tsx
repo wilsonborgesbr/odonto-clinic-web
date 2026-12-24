@@ -167,7 +167,7 @@ export const Perfil = () => {
             <p className="text-xs text-bokka-ink-3 mt-2">
               {fotoQ.isError
                 ? 'Não foi possível carregar a foto. As iniciais são exibidas até a próxima tentativa.'
-                : 'Clique na foto para alterar. PNG, JPEG ou WebP; a imagem é reduzida automaticamente antes do envio.'}
+                : 'Clique na foto para trocar.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
