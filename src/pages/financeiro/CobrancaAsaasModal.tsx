@@ -19,6 +19,7 @@ import { contaReceberKeys } from '../../services/financeiroService';
 import { invalidarRelatoriosFinanceiros } from '../../services/relatorioService';
 import type { ContaReceber, TipoCobrancaAsaas } from '../../types';
 import { CobrancaAsaasDetalhe } from './CobrancaAsaasDetalhe';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 /** Texto e botão de cada forma de cobrança, no passo de gerar. */
 const FORMAS: Record<TipoCobrancaAsaas, { ajuda: string; botao: string }> = {
@@ -58,6 +59,7 @@ interface CobrancaAsaasConteudoProps {
  * crédito. Não mexe na conta: a baixa vem do webhook quando o Asaas confirma o pagamento.
  */
 export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro }: CobrancaAsaasConteudoProps) => {
+  const termo = useTermoClinica();
   const qc = useQueryClient();
   const contaId = conta?.id ?? null;
   const cobrancaQ = useCobrancaAsaas(contaId);
@@ -149,7 +151,7 @@ export const CobrancaAsaasConteudo = ({ conta, nomePaciente, onCorrigirCadastro 
           <p className="border-t border-bokka-border pt-4 text-sm text-bokka-ink-2 text-pretty">
             A conta voltou a ter saldo em aberto. É possível gerar uma nova cobrança para esse valor.
             {c.status === 'CONTESTADA' &&
-              ' Se a clínica vencer a disputa enquanto a nova cobrança estiver em aberto, ela é cancelada de forma automática.'}
+              ` Se ${termo.aTermo} vencer a disputa enquanto a nova cobrança estiver em aberto, ela é cancelada de forma automática.`}
           </p>
         )}
         {encerrada && (

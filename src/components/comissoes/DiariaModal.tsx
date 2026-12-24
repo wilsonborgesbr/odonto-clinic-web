@@ -23,6 +23,7 @@ import { Modal } from '../ui/Modal';
 import { bokkaToast } from '../ui/Toast';
 import { CalendarioDiarias } from './CalendarioDiarias';
 import { AlertaAcao } from './PartesComissao';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 export type AlvoDiaria = { modo: 'novo'; dentistaId?: string } | { modo: 'editar'; diaria: DiariaDentista };
 
@@ -56,6 +57,7 @@ const LIMITE_OBSERVACAO = 200;
 
 /** Lançamento manual ou edição de uma diária de atendimento (seção 26). A data e o dentista não mudam na edição. */
 export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClose }: DiariaModalProps) => {
+  const termo = useTermoClinica();
   const editando = alvo?.modo === 'editar' ? alvo.diaria : null;
   const hoje = useMemo(() => hojeBrasilIso(), []);
   const [dentistaId, setDentistaId] = useState(
@@ -204,7 +206,7 @@ export const DiariaModal = ({ alvo, dentistas, podeMudarValor, mascarado, onClos
       subtitle={
         editando
           ? `${editando.dentistaNome} · ${dataBr(editando.data)}`
-          : 'Dias de atendimento do dentista na clínica.'
+          : `Dias de atendimento do dentista ${termo.naTermo}.`
       }
       footer={
         <>

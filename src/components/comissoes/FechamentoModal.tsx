@@ -25,6 +25,7 @@ import { Modal } from '../ui/Modal';
 import { Skeleton } from '../ui/Skeleton';
 import { bokkaToast } from '../ui/Toast';
 import { AlertaAcao, ListaAjustes, TabelaItensComissao } from './PartesComissao';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const TOM_STATUS: Record<StatusFechamentoComissao, BadgeTone> = {
   FECHADO: 'warning',
@@ -72,6 +73,7 @@ interface FechamentoModalProps {
 /** Um fechamento: resumo, histórico, ajustes em destaque, itens congelados e as ações de pagar e cancelar. */
 export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
   const { user } = useAuth();
+  const termo = useTermoClinica();
   const { visible, toggleVisible, pronto } = useFinancialVisibility();
   const mascarado = !visible || !pronto;
   const hoje = useMemo(() => hojeBrasilIso(), []);
@@ -279,7 +281,7 @@ export const FechamentoModal = ({ id, onClose }: FechamentoModalProps) => {
                   formato,
                   financeiro: true,
                   descricao: 'do fechamento',
-                  montarRelatorio: () => montarRelatorioFechamento(f, nomeDaClinica(user)),
+                  montarRelatorio: () => montarRelatorioFechamento(f, nomeDaClinica(user), termo),
                   nomeArquivo: (ext) =>
                     `bokka-fechamento-comissoes-${f.periodoInicio}-a-${f.periodoFim}-${f.id.slice(-6)}.${ext}`,
                 })

@@ -23,6 +23,7 @@ import {
 import { ApiError } from '../../lib/api';
 import { cn, formatCpf, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Paciente, PacienteListagemDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +43,7 @@ const useDebounce = <T,>(value: T, delay = 350): T => {
 };
 
 export const PacientesPage = () => {
+  const termo = useTermoClinica();
   const [pagina, setPagina] = useState(0);
   const [busca, setBusca] = useState('');
   const buscaDebounced = useDebounce(busca);
@@ -184,7 +186,7 @@ export const PacientesPage = () => {
             description={
               buscaDebounced
                 ? 'Tente outro termo de busca.'
-                : 'Cadastre o primeiro paciente da sua clínica.'
+                : `Cadastre o primeiro paciente ${termo.daSuaTermo}.`
             }
             action={
               !buscaDebounced && (
@@ -348,7 +350,7 @@ export const PacientesPage = () => {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={formInitial?.id ? 'Editar paciente' : 'Novo paciente'}
-        subtitle={formInitial?.id ? 'Atualize os dados do paciente.' : 'Cadastre um novo paciente na clínica.'}
+        subtitle={formInitial?.id ? 'Atualize os dados do paciente.' : `Cadastre um novo paciente ${termo.naTermo}.`}
         size="xl"
       >
         <PacienteForm

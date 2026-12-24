@@ -4,6 +4,7 @@ import { deCentavos, paraCentavos, somarReais } from './dinheiro';
 import { dataBr } from './produtividade';
 import { nomeProcLabel } from './procedimentoLabels';
 import { NAO_SE_APLICA, inteiro, moeda, rotuloPeriodo } from './relatorios';
+import { FRASES_CLINICA, type FrasesTermo } from './termoClinica';
 import type {
   AjusteComissao,
   AjusteComissaoProcedimentoRequest,
@@ -95,9 +96,9 @@ export const SEM_DENTISTA = 'Sem dentista vinculado';
 
 export const PACIENTE_NAO_INFORMADO = 'Paciente não informado';
 
-export const origemDoItem = (i: ItemComissao): string =>
+export const origemDoItem = (i: ItemComissao, t: FrasesTermo = FRASES_CLINICA): string =>
   i.disputaGanha
-    ? 'Contestação revertida a favor da clínica'
+    ? `Contestação revertida a favor ${t.doTermo}`
     : i.tipo === 'DIARIA' && i.tipoDiaria
       ? `${NOME_TIPO_ITEM.DIARIA} (${NOME_TIPO_DIARIA[i.tipoDiaria].toLowerCase()})`
       : NOME_TIPO_ITEM[i.tipo];
@@ -115,14 +116,14 @@ export const NOME_MODELO: Record<ModeloRemuneracao, string> = {
   MISTO: 'Diária mais percentual ou valor fixo',
 };
 
-export const EXPLICACAO_MODELO: Record<ModeloRemuneracao, string> = {
+export const explicacaoModelo = (t: FrasesTermo): Record<ModeloRemuneracao, string> => ({
   NENHUM: 'Sem comissão e sem diária.',
-  PERCENTUAL: 'Percentual sobre os procedimentos, conforme a base de cálculo da clínica.',
+  PERCENTUAL: `Percentual sobre os procedimentos, conforme a base de cálculo ${t.doTermo}.`,
   DIARIA: 'Valor fixo por dia de atendimento (diária inteira ou meia diária), sem comissão sobre procedimentos.',
   MISTO:
     'Diária por dia de atendimento e, opcionalmente, percentual ou valor fixo por procedimento.',
-  VALOR_FIXO: 'Valor fixo em reais por procedimento, conforme a base de cálculo da clínica.',
-};
+  VALOR_FIXO: `Valor fixo em reais por procedimento, conforme a base de cálculo ${t.doTermo}.`,
+});
 
 export const NOME_TIPO_DIARIA: Record<TipoDiaria, string> = { INTEIRA: 'Diária inteira', MEIA: 'Meia diária' };
 
@@ -579,14 +580,14 @@ export const montarRelatorioComissoes = (
   };
 };
 
-const linhaItem = (i: ItemComissao): CelulaRelatorio[] =>
+const linhaItem = (i: ItemComissao, t: FrasesTermo): CelulaRelatorio[] =>
   i.tipo === 'DIARIA'
-    ? ['Diária', i.data, NA, origemDoItem(i), NA, NA, NA, i.valorComissao]
+    ? ['Diária', i.data, NA, origemDoItem(i, t), NA, NA, NA, i.valorComissao]
     : [
         'Item',
         i.data,
         i.pacienteNome ?? PACIENTE_NAO_INFORMADO,
-        origemDoItem(i),
+        origemDoItem(i, t),
         i.valorBase ?? NA,
         i.valorFixoCentavos != null ? valorFixoTexto(i.valorFixoCentavos) : (i.percentual ?? 'Sem percentual'),
         i.origemPercentual ? NOME_ORIGEM_PERCENTUAL[i.origemPercentual] : '',
@@ -634,6 +635,7 @@ const COLUNAS_ITENS: ColunaRelatorio[] = [
 export const montarRelatorioFechamento = (
   f: FechamentoComissaoDTO,
   nomeClinica: string | undefined,
+  t: FrasesTermo = FRASES_CLINICA,
   agora: Date = new Date(),
 ): RelatorioTabular => {
   const periodo = rotuloPeriodo({ de: f.periodoInicio, ate: f.periodoFim });
@@ -660,7 +662,7 @@ export const montarRelatorioFechamento = (
       { rotulo: 'Valor final', valor: f.valorFinal, tipo: 'moeda' },
     ],
     colunas: COLUNAS_ITENS,
-    linhas: [...(f.itens ?? []).map(linhaItem), ...(f.ajustes ?? []).map(linhaAjuste)],
+    linhas: [...(f.itens ?? []).map((i) => linhaItem(i, t)), ...(f.ajustes ?? []).map(linhaAjuste)],
     total: ['Valor final', null, null, null, f.valorBase, null, null, f.valorFinal],
     orientacao: 'landscape',
     aba: 'Fechamento',

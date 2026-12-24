@@ -34,6 +34,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 import { cn, formatCro, formatPhone, ordenarPorNome, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Dentista, EspecialidadeEnum } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const espLabel: Record<EspecialidadeEnum, string> = {
   CLINICO_GERAL: 'Clínico Geral',
@@ -49,6 +50,7 @@ const espLabel: Record<EspecialidadeEnum, string> = {
 };
 
 export const DentistasPage = () => {
+  const termo = useTermoClinica();
   const [filter, setFilter] = useState<'todos' | 'ativos' | 'inativos'>('todos');
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -194,7 +196,7 @@ export const DentistasPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Dentistas</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Dentistas que atendem na sua clínica.
+            Dentistas que atendem {termo.naSuaTermo}.
           </p>
         </div>
         <Button
@@ -284,7 +286,7 @@ export const DentistasPage = () => {
                 ? 'Nenhum resultado para os critérios informados.'
                 : filter === 'inativos'
                   ? 'Dentistas inativados aparecem aqui e podem ser reativados quando necessário.'
-                  : 'Cadastre o primeiro dentista da sua clínica.'
+                  : `Cadastre o primeiro dentista ${termo.daSuaTermo}.`
             }
             action={
               !search.trim() && filter !== 'inativos' ? (

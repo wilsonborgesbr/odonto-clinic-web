@@ -33,8 +33,10 @@ import { ApiError } from '../../lib/api';
 import { cn, formatCpf, formatPhone, ordenarPorNome, sanitizeEnderecoPayload } from '../../lib/utils';
 import { rotuloCargo } from '../../lib/cargoLabels';
 import type { Funcionario } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 export const FuncionariosPage = () => {
+  const termo = useTermoClinica();
   const [filter, setFilter] = useState<'todos' | 'ativos' | 'inativos'>('todos');
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -159,7 +161,7 @@ export const FuncionariosPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Funcionários</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Recepção, auxiliares e administrativo da sua clínica.
+            Recepção, auxiliares e administrativo {termo.daSuaTermo}.
           </p>
         </div>
         <Button
@@ -249,7 +251,7 @@ export const FuncionariosPage = () => {
                 ? 'Nenhum resultado para os critérios informados.'
                 : filter === 'inativos'
                   ? 'Funcionários inativados aparecem aqui e podem ser reativados quando necessário.'
-                  : 'Cadastre o primeiro funcionário da sua clínica.'
+                  : `Cadastre o primeiro funcionário ${termo.daSuaTermo}.`
             }
             action={
               !search.trim() && filter !== 'inativos' ? (

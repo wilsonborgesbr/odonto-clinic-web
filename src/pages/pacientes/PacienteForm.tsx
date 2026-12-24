@@ -21,6 +21,7 @@ import {
 } from '../../lib/utils';
 import { useConvenios } from '../../services/convenioService';
 import type { Paciente, SexoEnum, TipoPaciente } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 interface PacienteFormProps {
   initial: Paciente | null;
@@ -110,6 +111,7 @@ const iniciar = (initial: Paciente | null): Paciente =>
     : emptyPaciente;
 
 export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFormProps) => {
+  const termo = useTermoClinica();
   const [values, setValues] = useState<Paciente>(() => iniciar(initial));
   const [aviso, setAviso] = useState('');
   const idBloco = useId();
@@ -355,7 +357,7 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
             onChange={(e) => set('profissao', e.target.value)}
           />
           <Select
-            label="Como conheceu a clínica"
+            label={`Como conheceu ${termo.aTermo}`}
             value={values.comoConheceu ?? ''}
             onChange={(e) => {
               const v = e.target.value;

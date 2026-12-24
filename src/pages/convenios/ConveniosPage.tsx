@@ -64,6 +64,7 @@ import {
 } from '../../lib/utils';
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import type { Convenio, NomeProcedimentoEnum, Endereco } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 interface ProcedureGroup {
   label: string;
@@ -680,6 +681,7 @@ const ConvenioForm = ({
 };
 
 export const ConveniosPage = () => {
+  const termo = useTermoClinica();
   const [filter, setFilter] = useState<'todos' | 'ativos' | 'inativos'>(
     'todos',
   );
@@ -827,7 +829,7 @@ export const ConveniosPage = () => {
             Convênios
           </h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Convênios que sua clínica atende.
+            Convênios que {termo.suaTermo} atende.
           </p>
         </div>
         {podeCadastro && (
@@ -903,7 +905,7 @@ export const ConveniosPage = () => {
             description={
               search.trim()
                 ? 'Nenhum resultado para os critérios informados.'
-                : 'Cadastre o primeiro convênio da sua clínica.'
+                : `Cadastre o primeiro convênio ${termo.daSuaTermo}.`
             }
             action={
               !search.trim() && podeCadastro ? (

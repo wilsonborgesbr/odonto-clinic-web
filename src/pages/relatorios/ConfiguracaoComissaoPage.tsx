@@ -25,10 +25,12 @@ import {
 import { usePlanoRelatorios } from '../../services/assinaturaService';
 import { useConfiguracaoComissao, useSalvarBaseComissao } from '../../services/comissaoService';
 import type { BaseComissao, ConfiguracaoComissaoDTO, DentistaComissaoDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const SO_DONO = 'Somente o proprietário ou um sócio pode alterar as comissões.';
 
 const CardBase = ({ config }: { config: ConfiguracaoComissaoDTO }) => {
+  const termo = useTermoClinica();
   const [escolhida, setEscolhida] = useState<BaseComissao>(config.baseComissao);
   const [erro, setErro] = useState<string | null>(null);
   const salvar = useSalvarBaseComissao();
@@ -46,7 +48,7 @@ const CardBase = ({ config }: { config: ConfiguracaoComissaoDTO }) => {
 
   return (
     <Card className="min-w-0 rounded-2xl p-5 lg:p-6" padded={false}>
-      <h2 className="text-base font-semibold text-bokka-ink">Base de cálculo da clínica</h2>
+      <h2 className="text-base font-semibold text-bokka-ink">Base de cálculo {termo.doTermo}</h2>
       <p className="mt-0.5 text-sm text-bokka-ink-3">
         Define quando e sobre qual valor a comissão é gerada, por percentual ou por valor fixo. Aplica-se aos lançamentos ainda não fechados.
       </p>
@@ -130,6 +132,7 @@ const LinhaDentista = ({
 );
 
 export const ConfiguracaoComissaoPage = () => {
+  const termo = useTermoClinica();
   const plano = usePlanoRelatorios();
   const liberado = plano.conhecido && !plano.foraDoPlano;
   const consulta = useConfiguracaoComissao(liberado);
@@ -192,7 +195,7 @@ export const ConfiguracaoComissaoPage = () => {
             </p>
             <div className="mt-4">
               {config.dentistas.length === 0 ? (
-                <p className="py-6 text-center text-sm text-bokka-ink-3">Nenhum dentista cadastrado na clínica.</p>
+                <p className="py-6 text-center text-sm text-bokka-ink-3">Nenhum dentista cadastrado {termo.naTermo}.</p>
               ) : (
                 <ul className="divide-y divide-bokka-border">
                   {config.dentistas.map((d) => (

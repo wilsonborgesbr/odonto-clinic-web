@@ -1,5 +1,6 @@
 import type { CelulaRelatorio, ColunaRelatorio, ItemResumo, RelatorioTabular } from './exportacao';
 import { rotuloPeriodo, textoComparacao } from './relatorios';
+import { FRASES_CLINICA, type FrasesTermo } from './termoClinica';
 import type { IndicadoresAgenda, ProdutividadeDentistaRelatorio, RelatorioProdutividadeDentistasDTO } from '../types';
 
 /** Cadastro do dentista que não existe mais. */
@@ -28,6 +29,7 @@ const indicadores = (i: IndicadoresAgenda): CelulaRelatorio[] => [
 export const montarRelatorioProdutividadeDentistas = (
   d: RelatorioProdutividadeDentistasDTO,
   nomeClinica: string | undefined,
+  t: FrasesTermo = FRASES_CLINICA,
   agora: Date = new Date(),
 ): RelatorioTabular => {
   const comparando = !!d.anterior;
@@ -73,7 +75,7 @@ export const montarRelatorioProdutividadeDentistas = (
   ]);
 
   const total: CelulaRelatorio[] = [
-    'Clínica',
+    t.Termo,
     null,
     ...indicadores(d.totais),
     ...comparacaoDe(d.anterior, d.variacao?.realizadas),
@@ -93,7 +95,7 @@ export const montarRelatorioProdutividadeDentistas = (
     contexto: [
       periodo,
       comparacao,
-      'na clínica, pacientes atendidos contam uma vez só, mesmo quando passaram por mais de um dentista',
+      `${t.naTermo}, pacientes atendidos contam uma vez só, mesmo quando passaram por mais de um dentista`,
     ]
       .filter(Boolean)
       .join(' · '),

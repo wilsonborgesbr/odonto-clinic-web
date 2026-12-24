@@ -16,7 +16,7 @@ import { AsaasConexaoAtual } from './AsaasConexaoAtual';
  * conectar uma nova só no Pro e no Master.
  */
 export const AsaasFinanceiroCard = () => {
-  const { pf } = useTermoClinica();
+  const { daSuaTermo } = useTermoClinica();
   const statusQ = useStatusAsaasFinanceiro();
   const status = statusQ.data;
   const foraDoPlano = useRecursoForaDoPlano('asaasFinanceiro');
@@ -35,7 +35,7 @@ export const AsaasFinanceiroCard = () => {
             </span>
           </div>
           <p className="text-xs text-bokka-ink-3 mt-1 text-pretty">
-            Conecte a conta Asaas {pf ? 'do seu consultório' : 'da sua clínica'} para cobrar pacientes por aqui. Os pagamentos caem
+            Conecte a conta Asaas {daSuaTermo} para cobrar pacientes por aqui. Os pagamentos caem
             direto na sua conta.
           </p>
         </div>

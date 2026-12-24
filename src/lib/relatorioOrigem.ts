@@ -1,6 +1,7 @@
 import type { CelulaRelatorio, ColunaRelatorio, RelatorioTabular } from './exportacao';
 import { COMO_CONHECEU_LABEL } from './pacienteLabels';
 import { rotuloPeriodo } from './relatorios';
+import { FRASES_CLINICA, type FrasesTermo } from './termoClinica';
 import type { CanalOrigemPaciente, RelatorioOrigemPacientesDTO } from '../types';
 
 export const NOME_CANAL: Record<CanalOrigemPaciente, string> = {
@@ -16,12 +17,13 @@ export const origemVazia = (d: RelatorioOrigemPacientesDTO): boolean =>
 export const montarRelatorioOrigem = (
   d: RelatorioOrigemPacientesDTO,
   nomeClinica: string | undefined,
+  t: FrasesTermo = FRASES_CLINICA,
   agora: Date = new Date(),
 ): RelatorioTabular => {
   const periodo = rotuloPeriodo(d.periodo);
   const receita = d.receitaVisivel;
   const colunas: ColunaRelatorio[] = [
-    { titulo: 'Como conheceu a clínica', tipo: 'texto' },
+    { titulo: `Como conheceu ${t.aTermo}`, tipo: 'texto' },
     { titulo: 'Novos pacientes', tipo: 'inteiro' },
     { titulo: '% dos novos', tipo: 'percentual' },
     ...(receita

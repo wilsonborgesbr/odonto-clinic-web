@@ -1,4 +1,5 @@
 import type { BadgeTone } from '../components/ui/Badge';
+import { FRASES_CLINICA, type FrasesTermo } from './termoClinica';
 import type {
   ConexaoGoogleCalendar,
   EscopoGoogleCalendar,
@@ -6,26 +7,25 @@ import type {
   SyncStatusGoogle,
 } from '../types';
 
-/** Texto provisório (rascunho do Backend/Maestro): o Designer ainda pode ajustar. */
-export const ESCOPO: Record<EscopoGoogleCalendar, { titulo: string; descricao: string }> = {
+/** Escopos da sincronização, com o termo do local ("da clínica" ou "do consultório"). */
+export const escoposGoogle = (t: FrasesTermo): Record<EscopoGoogleCalendar, { titulo: string; descricao: string }> => ({
   SOMENTE_PROPRIO: {
     titulo: 'Minha agenda de profissional',
     descricao:
       'Só as consultas do dentista vinculado ao seu usuário, na sua agenda do Google. Seu usuário precisa estar ligado a um dentista ativo.',
   },
   TODOS_DA_CLINICA: {
-    titulo: 'Agenda completa da clínica',
-    descricao:
-      'Todas as consultas da clínica, na sua agenda do Google. Não precisa ser dentista. Para quem organiza a agenda de todos, como a recepção. Só o proprietário ou sócio escolhe quem recebe esse acesso.',
+    titulo: `Agenda completa ${t.doTermo}`,
+    descricao: `Todas as consultas ${t.doTermo}, na sua agenda do Google. Não precisa ser dentista. Para quem organiza a agenda de todos, como a recepção. Só o proprietário ou sócio escolhe quem recebe esse acesso.`,
   },
-};
+});
 
 /** Mensagem do card de Configurações quando `podeConectar` é false (SEM_PERMISSAO e JA_CONECTADO têm tratamento próprio). */
-export const MENSAGEM_BLOQUEIO: Record<Exclude<MotivoBloqueioGoogle, 'SEM_PERMISSAO'>, string> = {
-  SEM_DENTISTA_VINCULADO: 'Peça ao proprietário para liberar "Agenda completa da clínica" para você.',
+export const mensagemBloqueioGoogle = (t: FrasesTermo): Record<Exclude<MotivoBloqueioGoogle, 'SEM_PERMISSAO'>, string> => ({
+  SEM_DENTISTA_VINCULADO: `Peça ao proprietário para liberar "Agenda completa ${t.doTermo}" para você.`,
   DENTISTA_INATIVO: 'O cadastro do dentista vinculado a você está inativo. Fale com o proprietário.',
   JA_CONECTADO: 'Já existe uma conexão ativa para o seu usuário.',
-};
+});
 
 export const SYNC_STATUS: Record<
   SyncStatusGoogle,
@@ -107,7 +107,7 @@ export interface MensagemRetornoGoogle {
 }
 
 /** Códigos que o backend devolve em `?googleCalendar=erro&motivo=...`, agrupados em mensagens amigáveis. */
-export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoogle => {
+export const mensagemRetornoGoogle = (motivo: string | null, t: FrasesTermo = FRASES_CLINICA): MensagemRetornoGoogle => {
   switch (motivo) {
     case 'acesso_negado':
       return {
@@ -124,12 +124,12 @@ export const mensagemRetornoGoogle = (motivo: string | null): MensagemRetornoGoo
     case 'sem_permissao':
       return {
         tom: 'error',
-        texto: 'Seu usuário não tem permissão para esta conexão. Fale com o proprietário da clínica.',
+        texto: `Seu usuário não tem permissão para esta conexão. Fale com o proprietário ${t.doTermo}.`,
       };
     case 'ja_conectado':
       return {
         tom: 'warning',
-        texto: 'Já existe uma conexão ativa para este usuário ou para a agenda geral da clínica.',
+        texto: `Já existe uma conexão ativa para este usuário ou para a agenda geral ${t.doTermo}.`,
       };
     case 'sem_refresh_token':
     case 'escopo_insuficiente':

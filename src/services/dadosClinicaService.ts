@@ -4,9 +4,13 @@ import type { Endereco } from '../types';
 
 // Dados cadastrais da clínica (docs/contrato-perfil-clinica.md). PF: consultório de dentista autônomo; PJ: clínica.
 export type TipoPessoaClinica = 'PF' | 'PJ';
+/** Como chamar o estabelecimento nos textos (contrato v3). O GET manda sempre o termo efetivo; PF é sempre consultório. */
+export type DenominacaoClinica = 'CLINICA' | 'CONSULTORIO';
 
 export interface DadosClinica {
   tipoPessoa: TipoPessoaClinica;
+  /** Só PJ escolhe; em PF o servidor apaga o valor gravado. */
+  denominacao?: DenominacaoClinica | null;
   nome: string;
   razaoSocial?: string | null;
   cnpj?: string | null;

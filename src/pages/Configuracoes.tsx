@@ -19,7 +19,7 @@ import { TabelaParticularCard } from '../components/configuracoes/TabelaParticul
 import { DadosClinicaCard } from '../components/configuracoes/DadosClinicaCard';
 import { useAuth } from '../context/AuthContext';
 import { Abas, type ItemAba } from '../components/ui/Abas';
-import { useTermoClinica } from '../hooks/useTermoClinica';
+import { useTermoClinica, useTermoClinicaPronto } from '../hooks/useTermoClinica';
 import { googleCalendarKeys } from '../services/googleCalendarService';
 import { mensagemRetornoGoogle } from '../lib/googleCalendar';
 import { cn } from '../lib/utils';
@@ -184,15 +184,17 @@ const useRetornoGoogleCalendar = () => {
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
   const tratado = useRef(false);
+  // Espera o termo (clínica ou consultório) chegar: o aviso sai uma vez só
+  const t = useTermoClinicaPronto();
 
   useEffect(() => {
     const resultado = params.get('googleCalendar');
-    if (!resultado || tratado.current) return;
+    if (!resultado || tratado.current || !t) return;
     tratado.current = true;
     if (resultado === 'conectado') {
       bokkaToast.success('Google Agenda conectado.');
     } else {
-      const m = mensagemRetornoGoogle(params.get('motivo'));
+      const m = mensagemRetornoGoogle(params.get('motivo'), t);
       if (m.tom === 'warning') bokkaToast.warning(m.texto, { duration: 9000 });
       else bokkaToast.error(m.texto, { duration: 9000 });
     }
@@ -202,7 +204,7 @@ const useRetornoGoogleCalendar = () => {
     proximo.delete('motivo');
     proximo.set('secao', 'integracoes');
     setParams(proximo, { replace: true });
-  }, [params, setParams, qc]);
+  }, [params, setParams, qc, t]);
 };
 
 // ============ Sub-components ============

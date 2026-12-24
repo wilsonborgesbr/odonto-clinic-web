@@ -13,12 +13,14 @@ import { CartaoStatus } from './CartaoStatus';
 import { FaturasAssinatura } from './FaturasAssinatura';
 import { PlanosAssinatura } from './PlanosAssinatura';
 import type { AssinaturaResumoDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
+import type { FrasesTermo } from '../../lib/termoClinica';
 
-const mensagemCancelamento = (a: AssinaturaResumoDTO) => {
+const mensagemCancelamento = (a: AssinaturaResumoDTO, t: FrasesTermo) => {
   const acessoPago = a.acessoPagoAte && (diasAteData(a.acessoPagoAte) ?? -1) >= 0;
   return acessoPago
     ? `O acesso continua até ${formatDate(a.acessoPagoAte)} e não haverá novas cobranças. Depois disso, será preciso assinar um plano para voltar a usar o Bokka.`
-    : 'O acesso da clínica será encerrado agora e não haverá novas cobranças. Para voltar a usar o Bokka, será preciso assinar um plano.';
+    : `O acesso ${t.doTermo} será encerrado agora e não haverá novas cobranças. Para voltar a usar o Bokka, será preciso assinar um plano.`;
 };
 
 /** Depois de pagar na aba do Asaas, a pessoa volta para esta: relê o status e as faturas na volta. */
@@ -44,6 +46,7 @@ export const AssinaturaPage = () => {
 };
 
 const PaginaAssinatura = () => {
+  const termo = useTermoClinica();
   const assinaturaQ = useAssinatura();
   // Já busca o catálogo junto com o status: os dois aparecem na mesma tela
   usePlanosAssinatura();
@@ -80,7 +83,7 @@ const PaginaAssinatura = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Assinatura</h1>
-        <p className="text-sm text-bokka-ink-3 mt-1">Plano do Bokka, pagamentos e faturas da clínica.</p>
+        <p className="text-sm text-bokka-ink-3 mt-1">Plano do Bokka, pagamentos e faturas {termo.doTermo}.</p>
       </div>
 
       {assinaturaQ.isLoading ? (
@@ -93,7 +96,7 @@ const PaginaAssinatura = () => {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bokka-danger/20 bg-bokka-danger-soft px-5 py-4 text-sm text-bokka-danger-ink"
         >
-          Não foi possível carregar a assinatura da clínica.
+          Não foi possível carregar a assinatura {termo.doTermo}.
           <Button size="sm" variant="secondary" loading={assinaturaQ.isFetching} onClick={() => void assinaturaQ.refetch()}>
             Tentar novamente
           </Button>
@@ -114,7 +117,7 @@ const PaginaAssinatura = () => {
             onClose={() => setConfirmarCancelamento(false)}
             onConfirm={() => void cancelar()}
             title="Cancelar assinatura?"
-            message={mensagemCancelamento(a)}
+            message={mensagemCancelamento(a, termo)}
             confirmLabel="Cancelar assinatura"
             cancelLabel="Manter assinatura"
             danger

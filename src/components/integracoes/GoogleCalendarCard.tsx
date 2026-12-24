@@ -19,13 +19,14 @@ import { AvisoForaDoPlano } from '../AvisoForaDoPlano';
 import { useRecursoForaDoPlano } from '../../services/assinaturaService';
 import {
   ATUALIZACAO_AUTOMATICA,
-  ESCOPO,
-  MENSAGEM_BLOQUEIO,
   SYNC_STATUS,
+  escoposGoogle,
   explicacaoSync,
   formatarUltimaSincronizacao,
+  mensagemBloqueioGoogle,
   urlDeAutorizacaoSegura,
 } from '../../lib/googleCalendar';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 import { cn } from '../../lib/utils';
 import type { ConexaoGoogleCalendar } from '../../types';
 import { Recolhivel } from './Recolhivel';
@@ -36,6 +37,7 @@ import { Recolhivel } from './Recolhivel';
  * direto, ou a escolha entre vários).
  */
 export const GoogleCalendarCard = () => {
+  const t = useTermoClinica();
   const statusQ = useGoogleCalendarStatus();
   const status = statusQ.data;
   // O status responde 200 mesmo fora do plano (para ver e desconectar uma conexão antiga): o plano é checado aqui
@@ -88,7 +90,7 @@ export const GoogleCalendarCard = () => {
           <ConexaoAtual conexao={status.conexao} />
         ) : !status.permitido || status.motivoBloqueio === 'SEM_PERMISSAO' ? (
           <Aviso icone={<Lock className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
-            Seu usuário não tem a permissão da integração com o Google Agenda. Peça ao proprietário da clínica para
+            Seu usuário não tem a permissão da integração com o Google Agenda. Peça ao proprietário {t.doTermo} para
             liberar em Usuários e permissões.
           </Aviso>
         ) : foraDoPlano ? (
@@ -100,7 +102,7 @@ export const GoogleCalendarCard = () => {
         ) : status.podeConectar === false ? (
           <Aviso icone={<Info className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
             {status.motivoBloqueio
-              ? MENSAGEM_BLOQUEIO[status.motivoBloqueio]
+              ? mensagemBloqueioGoogle(t)[status.motivoBloqueio]
               : 'Não é possível conectar o Google Agenda para o seu usuário agora.'}
           </Aviso>
         ) : (
@@ -122,6 +124,7 @@ const CHAVE_COMO_FUNCIONA = 'bokka:gc-como-funciona-visto';
 
 /** Bloco recolhível: aberto na primeira vez que a pessoa vê o card, recolhido depois (conveniência por navegador). */
 const ComoFunciona = () => {
+  const t = useTermoClinica();
   const [abertoInicial] = useState(() => {
     try {
       return localStorage.getItem(CHAVE_COMO_FUNCIONA) === null;
@@ -156,8 +159,8 @@ const ComoFunciona = () => {
         <p>
           <strong className="font-semibold text-bokka-ink">Privacidade:</strong> os eventos levam o nome completo do
           paciente e o procedimento, que são dados de saúde (LGPD, art. 11). Ao conectar, esses dados passam a ficar
-          também na conta Google escolhida, sob as regras e a segurança do Google. Conecte só contas que sigam o sigilo
-          da clínica, com verificação em duas etapas, e não compartilhe essa agenda com quem não deve ver os
+          também na conta Google escolhida, sob as regras e a segurança do Google. Conecte só contas que sigam o sigilo{' '}
+          {t.doTermo}, com verificação em duas etapas, e não compartilhe essa agenda com quem não deve ver os
           pacientes.
         </p>
         {/* Vale enquanto o código gravar na agenda principal ("primary"); apagar se for adotado o calendário dedicado. */}
@@ -294,7 +297,8 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
   const { sincronizar, emAndamento } = useSincronizarAgora(conexao);
   const [confirmar, setConfirmar] = useState(false);
   const st = SYNC_STATUS[conexao.syncStatus] ?? SYNC_STATUS.ERRO_AUTENTICACAO;
-  const escopo = ESCOPO[conexao.escopo];
+  const t = useTermoClinica();
+  const escopo = escoposGoogle(t)[conexao.escopo];
   const ativo = conexao.syncStatus === 'ATIVO';
   const ultima = formatarUltimaSincronizacao(conexao.ultimaSincronizacaoEm);
 

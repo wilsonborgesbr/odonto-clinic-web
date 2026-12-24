@@ -10,6 +10,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../../lib/utils';
 import { cobrancaPaga } from '../../services/asaasFinanceiroService';
 import type { CobrancaAsaasDTO, StatusCobrancaAsaas } from '../../types';
 import { CopiarCodigo } from '../assinatura/CopiarCodigo';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const STATUS_COBRANCA: Record<StatusCobrancaAsaas, { rotulo: string; tom: BadgeTone }> = {
   CRIANDO: { rotulo: 'Gerando', tom: 'info' },
@@ -45,6 +46,7 @@ interface CobrancaAsaasDetalheProps {
 
 /** Cobrança já gerada: situação, Pix (QR e copia e cola), linha digitável ou link do cartão, fatura e "Atualizar". */
 export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: CobrancaAsaasDetalheProps) => {
+  const termo = useTermoClinica();
   const st = STATUS_COBRANCA[c.status] ?? STATUS_DESCONHECIDO;
   const paga = cobrancaPaga(c);
   const gerando = c.status === 'CRIANDO' || c.status === 'INCERTA';
@@ -114,8 +116,8 @@ export const CobrancaAsaasDetalhe = ({ cobranca: c, atualizando, onAtualizar }: 
           <div className="space-y-0.5">
             <p className="font-semibold">O paciente contestou esta compra no cartão.</p>
             <p className="text-pretty">
-              O valor foi retirado da conta a receber enquanto a disputa estiver em andamento, o que pode levar meses. Se a
-              clínica vencer a disputa, o recebimento é restabelecido de forma automática.
+              O valor foi retirado da conta a receber enquanto a disputa estiver em andamento, o que pode levar meses. Se{' '}
+              {termo.aTermo} vencer a disputa, o recebimento é restabelecido de forma automática.
             </p>
           </div>
         </div>

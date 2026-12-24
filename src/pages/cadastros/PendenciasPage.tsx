@@ -16,6 +16,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { usePodeVerPendencias } from '../../hooks/usePodeVerPendencias';
 import { usePendenciasCadastro } from '../../services/cadastroService';
 import type { EntidadePendencia, PendenciaItem } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 interface GrupoConfig {
   titulo: string;
@@ -85,6 +86,7 @@ const ItemLinha = ({ item }: { item: PendenciaItem }) => {
 };
 
 export const PendenciasPage = () => {
+  const termo = useTermoClinica();
   const habilitado = usePodeVerPendencias();
   const q = usePendenciasCadastro({ enabled: habilitado });
 
@@ -142,7 +144,7 @@ export const PendenciasPage = () => {
               className="mb-2 flex items-center gap-2 text-sm font-semibold text-bokka-ink"
             >
               <span className="text-bokka-ink-3">{grupo.icone}</span>
-              {grupo.titulo}
+              {entidade === 'CLINICA' ? termo.Termo : grupo.titulo}
               <span className="rounded-full bg-bokka-warning-soft px-2 py-0.5 text-xs font-semibold text-bokka-warning-ink">
                 {doGrupo.length}
               </span>

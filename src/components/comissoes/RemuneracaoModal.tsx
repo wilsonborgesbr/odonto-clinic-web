@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import { deCentavos, paraCentavos } from '../../lib/dinheiro';
 import {
-  EXPLICACAO_MODELO,
+  explicacaoModelo,
   MENSAGEM_PERCENTUAL,
   MENSAGEM_VALOR_DIARIA,
   MENSAGEM_VALOR_FIXO,
@@ -27,6 +27,7 @@ import { bokkaToast } from '../ui/Toast';
 import { BlocoRegrasComissao } from './BlocoRegrasComissao';
 import { AlertaAcao } from './PartesComissao';
 import { useRegrasEditaveis } from './useRegrasEditaveis';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 interface RemuneracaoModalProps {
   /** null fecha o modal. */
@@ -45,6 +46,7 @@ const TIPOS_MISTO: { valor: TipoCalculoComissao; rotulo: string }[] = [
 
 /** Escolha do modelo de comissão de um dentista, com só os campos do modelo escolhido (seções 25 e 34). */
 export const RemuneracaoModal = ({ dentista, onClose }: RemuneracaoModalProps) => {
+  const termo = useTermoClinica();
   const [modelo, setModelo] = useState<ModeloRemuneracao>(dentista?.modeloRemuneracao ?? 'NENHUM');
   const [percentual, setPercentual] = useState(() => percentualParaCampo(dentista?.percentualComissaoPadrao));
   const [diaria, setDiaria] = useState<number | undefined>(dentista?.valorDiaria ?? undefined);
@@ -149,7 +151,7 @@ export const RemuneracaoModal = ({ dentista, onClose }: RemuneracaoModalProps) =
           }}
           desabilitado={pendente}
         />
-        <p className="text-sm text-bokka-ink-2">{EXPLICACAO_MODELO[modelo]}</p>
+        <p className="text-sm text-bokka-ink-2">{explicacaoModelo(termo)[modelo]}</p>
 
         {modelo === 'MISTO' && (
           <GrupoOpcoes

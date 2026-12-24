@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { ehConsultorio, frasesDoTermo } from '../../lib/termoClinica';
 import { LogoClinicaPainel } from './LogoClinicaPainel';
 import { applyApiError } from '../../lib/formErrors';
 import { coletarErros, omitirVazios, validateCep, validateCnpj, validateCpf, validateEmail, validatePhone } from '../../lib/utils';
-import { useDadosClinica, useSalvarDadosClinica, type DadosClinica, type TipoPessoaClinica } from '../../services/dadosClinicaService';
+import { useDadosClinica, useSalvarDadosClinica, type DadosClinica, type DenominacaoClinica, type TipoPessoaClinica } from '../../services/dadosClinicaService';
 import type { Endereco } from '../../types';
 import { GrupoOpcoes } from '../relatorios/FiltrosRelatorio';
 import { Button } from '../ui/Button';
@@ -15,7 +16,7 @@ import { SkeletonTableRows } from '../ui/Skeleton';
 import { bokkaToast } from '../ui/Toast';
 
 const CAMPOS_API = [
-  'tipoPessoa', 'nome', 'razaoSocial', 'cnpj', 'cpf', 'telefone', 'emailContato',
+  'tipoPessoa', 'denominacao', 'nome', 'razaoSocial', 'cnpj', 'cpf', 'telefone', 'emailContato',
   'endereco.cep', 'endereco.logradouro', 'endereco.numero', 'endereco.complemento', 'endereco.bairro', 'endereco.cidade', 'endereco.estado',
 ] as const;
 
@@ -24,7 +25,15 @@ const TIPOS: { valor: TipoPessoaClinica; rotulo: string }[] = [
   { valor: 'PF', rotulo: 'Pessoa física' },
 ];
 
-/** Dados cadastrais e logotipo (pessoa jurídica: clínica; pessoa física: consultório). Só proprietário ou sócio. */
+const DENOMINACOES: { valor: DenominacaoClinica; rotulo: string }[] = [
+  { valor: 'CLINICA', rotulo: 'Clínica' },
+  { valor: 'CONSULTORIO', rotulo: 'Consultório' },
+];
+
+/**
+ * Dados cadastrais e logotipo. Pessoa física é sempre consultório; pessoa jurídica escolhe entre clínica e consultório
+ * (campo `denominacao`), e o termo escolhido vale nos textos do sistema. Só proprietário ou sócio.
+ */
 export const DadosClinicaCard = () => {
   const dadosQ = useDadosClinica();
   const { doTermo } = useTermoClinica();
@@ -54,6 +63,15 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const pf = v.tipoPessoa === 'PF';
+  // Os textos do formulário seguem a escolha da tela, antes de salvar; o resto do sistema muda ao salvar
+  const t = frasesDoTermo(ehConsultorio(v));
+  // De PF para PJ: volta à escolha gravada se o cadastro já era PJ (troca desfeita antes de salvar); se era PF, começa
+  // em Clínica (em PF o servidor manda CONSULTORIO e apaga a escolha gravada)
+  const denominacaoAoVoltarPj: DenominacaoClinica = inicial.tipoPessoa === 'PJ' ? (inicial.denominacao ?? 'CLINICA') : 'CLINICA';
+  const mudarTipo = (tipo: TipoPessoaClinica) => {
+    setV((a) => ({ ...a, tipoPessoa: tipo, denominacao: tipo === 'PJ' && a.tipoPessoa === 'PF' ? denominacaoAoVoltarPj : a.denominacao }));
+    limparErro('tipoPessoa');
+  };
 
   // Editar um campo tira o erro dele até o próximo envio
   const limparErro = (campo: string) =>
@@ -83,9 +101,8 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setErroGeral(null);
-    const nome = pf ? 'do consultório' : 'da clínica';
     const novos = coletarErros({
-      nome: v.nome.trim() ? undefined : `Informe o nome ${nome}.`,
+      nome: v.nome.trim() ? undefined : `Informe o nome ${t.doTermo}.`,
       cnpj: pf ? undefined : validateCnpj(v.cnpj),
       cpf: pf ? validateCpf(v.cpf) : undefined,
       telefone: validatePhone(v.telefone ?? undefined, { variant: 'servico' }),
@@ -93,12 +110,14 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       'endereco.cep': validateCep(v.endereco?.cep),
     });
     if (avisarCampos(novos)) return;
-    // PF não guarda CNPJ e razão social, PJ não guarda CPF
-    const corpo: DadosClinica = pf ? { ...v, cnpj: null, razaoSocial: null } : { ...v, cpf: null };
+    // PF não guarda CNPJ, razão social nem a escolha do termo; PJ não guarda CPF
+    const corpo: DadosClinica = pf
+      ? { ...v, cnpj: null, razaoSocial: null, denominacao: null }
+      : { ...v, cpf: null, denominacao: v.denominacao ?? 'CLINICA' };
     try {
       const salvo = await salvarM.mutateAsync(omitirVazios(corpo));
       atualizarNomeClinica(salvo.nome);
-      bokkaToast.success(`Dados ${pf ? 'do consultório' : 'da clínica'} salvos.`);
+      bokkaToast.success(`Dados ${frasesDoTermo(ehConsultorio(salvo)).doTermo} salvos.`);
     } catch (err) {
       applyApiError(err, { campos: CAMPOS_API, setErrors: avisarCampos, setGlobalError: setErroGeral });
     }
@@ -112,8 +131,23 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           {erroGeral}
         </div>
       )}
-      <GrupoOpcoes legenda="Tipo de cadastro" opcoes={TIPOS} valor={v.tipoPessoa} onValor={(t) => set('tipoPessoa', t)} desabilitado={salvarM.isPending} />
-      {erros.tipoPessoa && <p className="text-xs font-medium text-bokka-danger-ink">{erros.tipoPessoa}</p>}
+      {/* Cada grupo num bloco: o m-0 do fieldset anularia o espaçamento do formulário */}
+      <div>
+        <GrupoOpcoes legenda="Tipo de cadastro" opcoes={TIPOS} valor={v.tipoPessoa} onValor={mudarTipo} desabilitado={salvarM.isPending} />
+        {erros.tipoPessoa && <p className="mt-1 text-xs font-medium text-bokka-danger-ink">{erros.tipoPessoa}</p>}
+      </div>
+      {!pf && (
+        <div>
+          <GrupoOpcoes
+            legenda="Tipo de estabelecimento"
+            opcoes={DENOMINACOES}
+            valor={v.denominacao ?? 'CLINICA'}
+            onValor={(d) => set('denominacao', d)}
+            desabilitado={salvarM.isPending}
+          />
+          {erros.denominacao && <p className="mt-1 text-xs font-medium text-bokka-danger-ink">{erros.denominacao}</p>}
+        </div>
+      )}
       <LogoClinicaPainel />
       {/* Fileiras de 6 colunas: PJ = Nome 6 | Razão 4 + CNPJ 2 | Telefone 3 + E-mail 3;
           PF = Nome 6 | CPF 3 + Telefone 3 | E-mail 6; endereço = CEP 2 + Logradouro 4 |
@@ -121,7 +155,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           O código da clínica fica só no backend. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
         <Input
-          label={pf ? 'Nome do consultório' : 'Nome da clínica'}
+          label={`Nome ${t.doTermo}`}
           required
           maxLength={120}
           value={v.nome}
@@ -169,7 +203,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
       </div>
       <div className="flex justify-end">
         <Button type="submit" loading={salvarM.isPending}>
-          Salvar dados {pf ? 'do consultório' : 'da clínica'}
+          Salvar dados {t.doTermo}
         </Button>
       </div>
     </form>

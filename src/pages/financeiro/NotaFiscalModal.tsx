@@ -27,6 +27,7 @@ import {
 } from '../../services/notaFiscalAsaasService';
 import type { ContaReceber, NotaFiscalDTO, NotasDaContaDTO } from '../../types';
 import { NotaFiscalDetalhe } from './NotaFiscalDetalhe';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 /** O que a nota usa da conta a receber (na ficha, montada a partir da lista do paciente). */
 export type ContaParaNota = Pick<ContaReceber, 'id' | 'pacienteId' | 'descricao'>;
@@ -176,6 +177,7 @@ interface PreviaNotaFiscalProps {
 }
 
 const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, onReler, onCorrigirCadastro }: PreviaNotaFiscalProps) => {
+  const termo = useTermoClinica();
   const qc = useQueryClient();
   const { user } = useAuth();
   const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
@@ -256,7 +258,7 @@ const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, o
           <div>
             <p className="text-pretty">
               {naoApta && ehDono
-                ? 'A configuração fiscal da clínica ainda não está concluída. Verifique as pendências em Configurações, na seção Notas fiscais.'
+                ? `A configuração fiscal ${termo.doTermo} ainda não está concluída. Verifique as pendências em Configurações, na seção Notas fiscais.`
                 : d.avisoEmissao}
             </p>
             {naoApta && ehDono && (
@@ -349,7 +351,7 @@ const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, o
         maxLength={500}
         rows={2}
         disabled={bloqueada}
-        placeholder={`Em branco, vale a descrição padrão da clínica: "${d.descricaoPadrao}".`}
+        placeholder={`Em branco, vale a descrição padrão ${termo.doTermo}: "${d.descricaoPadrao}".`}
         error={erro?.campo === 'descricao' ? erro.texto : undefined}
       />
       <p className="flex gap-2 text-xs text-bokka-ink-3 -mt-2">
@@ -370,7 +372,7 @@ const PreviaNotaFiscal = ({ dados: d, ultimaComErro, pacienteId, nomePaciente, o
 
       <div className="rounded-xl border border-bokka-border px-4 py-3 space-y-3">
         <p className="text-xs text-bokka-ink-3 text-pretty">
-          Cada nota emitida custa R$ 0,49, debitados da conta Asaas da clínica. A emissão é definitiva: se houver erro,
+          Cada nota emitida custa R$ 0,49, debitados da conta Asaas {termo.doTermo}. A emissão é definitiva: se houver erro,
           será preciso cancelar a nota.
         </p>
         <Button

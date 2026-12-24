@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROTA_ASSINATURA } from '../lib/assinatura';
 import { cn } from '../lib/utils';
+import { useTermoClinica } from '../hooks/useTermoClinica';
 
 interface AvisoForaDoPlanoProps {
   /** Mensagem do backend ("O controle de estoque faz parte do plano Pro. ..."). */
@@ -17,6 +18,7 @@ interface AvisoForaDoPlanoProps {
  * Proprietário e sócio vão para os planos; os outros cargos são orientados a falar com eles.
  */
 export const AvisoForaDoPlano = ({ mensagem, compacto = false, className }: AvisoForaDoPlanoProps) => {
+  const termo = useTermoClinica();
   const { user } = useAuth();
   const podeMudarPlano = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
 
@@ -56,7 +58,7 @@ export const AvisoForaDoPlano = ({ mensagem, compacto = false, className }: Avis
             </Link>
           ) : (
             <p className={cn('text-bokka-ink-3', compacto ? 'mt-2 text-xs' : 'mt-3 text-sm')}>
-              Para mudar de plano, fale com o proprietário ou sócio da clínica.
+              Para mudar de plano, fale com o proprietário ou sócio {termo.doTermo}.
             </p>
           )}
         </div>

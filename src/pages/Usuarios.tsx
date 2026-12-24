@@ -37,7 +37,9 @@ import {
   useGoogleCalendarConexoes,
   useGoogleCalendarStatus,
 } from '../services/googleCalendarService';
-import { ESCOPO, SYNC_STATUS, explicacaoSync } from '../lib/googleCalendar';
+import { SYNC_STATUS, escoposGoogle, explicacaoSync } from '../lib/googleCalendar';
+import { useTermoClinica } from '../hooks/useTermoClinica';
+import type { FrasesTermo } from '../lib/termoClinica';
 import { ApiError } from '../lib/api';
 import { cn, normalizeEmail } from '../lib/utils';
 import { useFotoUsuario } from '../services/fotoPerfilService';
@@ -55,16 +57,16 @@ const roleLabel: Record<RoleEnum, string> = {
   AUXILIAR_CLINICO: 'Auxiliar clínico (ASB/TSB)',
 };
 
-const roleDescricao: Record<RoleEnum, string> = {
+const roleDescricao = (t: FrasesTermo): Record<RoleEnum, string> => ({
   PROPRIETARIO: 'Dono da conta, com acesso a tudo.',
   SOCIO: 'Acesso a tudo, como o proprietário.',
-  ADMINISTRADOR: 'Gerencia a clínica, menos a conexão com o Google Agenda.',
+  ADMINISTRADOR: `Gerencia ${t.aTermo}, menos a conexão com o Google Agenda.`,
   DENTISTA: 'Pacientes, agenda, procedimentos, prontuários.',
   RECEPCIONISTA: 'Cadastro de pacientes, agenda, convênios.',
   FINANCEIRO: 'Somente o Financeiro.',
   ESTOQUISTA: 'Somente controle de estoque.',
   AUXILIAR_CLINICO: 'Apoio ao dentista e estoque.',
-};
+});
 
 const permissaoLabel: Record<PermissaoEnum, string> = {
   DASHBOARD: 'Início',
@@ -495,10 +497,11 @@ const IndicadorGoogle = ({
   configurada: boolean;
   carregado: boolean;
 }) => {
+  const t = useTermoClinica();
   if (!carregado) return null;
   if (conexao) {
     const st = SYNC_STATUS[conexao.syncStatus] ?? SYNC_STATUS.ERRO_AUTENTICACAO;
-    const escopo = ESCOPO[conexao.escopo]?.titulo ?? conexao.escopo;
+    const escopo = escoposGoogle(t)[conexao.escopo]?.titulo ?? conexao.escopo;
     return (
       <span title={`${escopo}${conexao.googleEmail ? ` · ${conexao.googleEmail}` : ''}. ${explicacaoSync(conexao, true)}`}>
         <Badge tone={st.tom} dot>
@@ -556,6 +559,8 @@ const UsuarioForm = ({
   // Só proprietário e sócio concedem a integração com o Google (o backend também exige).
   const ehDono = atual?.role === 'PROPRIETARIO' || atual?.role === 'SOCIO';
   const [escopo, setEscopo] = useState<EscopoGoogleCalendar>(initial?.escopoGoogleCalendar ?? 'SOMENTE_PROPRIO');
+  const t = useTermoClinica();
+  const escopos = escoposGoogle(t);
   const [customizando, setCustomizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -755,7 +760,7 @@ const UsuarioForm = ({
           onChange={(e) => trocarRole(e.target.value as RoleEnum)}
           options={roleOptions}
           disabled={editandoProprietario}
-          hint={roleDescricao[role]}
+          hint={roleDescricao(t)[role]}
         />
       </section>
 
@@ -823,7 +828,7 @@ const UsuarioForm = ({
             <fieldset disabled={!ehDono} aria-describedby="escopo-google-dica">
               <legend className="text-xs font-semibold text-bokka-ink mb-1.5">Google Agenda: quais consultas enviar</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {(Object.keys(ESCOPO) as EscopoGoogleCalendar[]).map((e) => {
+                {(Object.keys(escopos) as EscopoGoogleCalendar[]).map((e) => {
                   const ativo = e === escopo;
                   return (
                     <label
@@ -846,8 +851,8 @@ const UsuarioForm = ({
                         className="mt-1 accent-[var(--color-bokka-primary)]"
                       />
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-bokka-ink">{ESCOPO[e].titulo}</span>
-                        <span className="block text-xs text-bokka-ink-3 mt-0.5">{ESCOPO[e].descricao}</span>
+                        <span className="block text-sm font-medium text-bokka-ink">{escopos[e].titulo}</span>
+                        <span className="block text-xs text-bokka-ink-3 mt-0.5">{escopos[e].descricao}</span>
                       </span>
                     </label>
                   );
@@ -857,7 +862,7 @@ const UsuarioForm = ({
             <p id="escopo-google-dica" className="text-xs text-bokka-ink-3">
               Este usuário poderá sincronizar{' '}
               {escopo === 'TODOS_DA_CLINICA'
-                ? 'todas as consultas da clínica'
+                ? `todas as consultas ${t.doTermo}`
                 : 'as consultas do dentista vinculado a ele'}{' '}
               (com o nome dos pacientes) na própria conta do Google Agenda. A conexão é feita em Configurações. Ao
               retirar a permissão, a sincronização é pausada e os eventos já criados permanecem no Google.

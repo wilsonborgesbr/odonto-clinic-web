@@ -12,6 +12,7 @@ import { FormularioCobranca } from './FormularioCobranca';
 import { PagamentoFatura } from './PagamentoFatura';
 import { ResumoPedido } from './ResumoPedido';
 import { usePedidoPagamento } from './usePedidoPagamento';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const Falha = ({ texto, tentando, onTentar }: { texto: string; tentando: boolean; onTentar: () => void }) => (
   <div
@@ -37,6 +38,7 @@ const Aviso = ({ children }: { children: ReactNode }) => (
  * Fica aberta mesmo com o acesso pausado (AppLayout), porque é por ela que se volta a pagar.
  */
 export const PagamentoPage = () => {
+  const termo = useTermoClinica();
   const { plano, ciclo, conta, escolhe } = usePedidoPagamento();
   const [fatura, setFatura] = useState<CheckoutAssinaturaDTO | null>(null);
   const [confirmado, setConfirmado] = useState(false);
@@ -78,7 +80,7 @@ export const PagamentoPage = () => {
     if (assinaturaQ.isError || !a) {
       return (
         <Falha
-          texto="Não foi possível carregar a assinatura da clínica."
+          texto={`Não foi possível carregar a assinatura ${termo.doTermo}.`}
           tentando={assinaturaQ.isFetching}
           onTentar={() => void assinaturaQ.refetch()}
         />

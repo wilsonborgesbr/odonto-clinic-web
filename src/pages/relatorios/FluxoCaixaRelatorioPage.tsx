@@ -36,6 +36,7 @@ import { cn } from '../../lib/utils';
 import { usePlanoRelatorios } from '../../services/assinaturaService';
 import { useRelatorioFluxoCaixa } from '../../services/relatorioService';
 import type { GranularidadeRelatorio, PontoFluxoCaixa, RelatorioFluxoCaixaDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 const ATALHOS: AtalhoPeriodo[] = [
   'MES_ATUAL',
@@ -177,6 +178,7 @@ const Movimento = ({ dados, mascarado }: { dados: RelatorioFluxoCaixaDTO; mascar
 // ---------------------------------------------------------------- página
 
 export const FluxoCaixaRelatorioPage = () => {
+  const termo = useTermoClinica();
   const { user } = useAuth();
   const { visible, toggleVisible, pronto } = useFinancialVisibility();
   const mascarado = !visible || !pronto;
@@ -334,7 +336,7 @@ export const FluxoCaixaRelatorioPage = () => {
                     <strong className="font-semibold text-bokka-ink">{moeda(cartao.valor, mascarado)}</strong> de{' '}
                     {inteiro(cartao.quantidade)} {cartao.quantidade === 1 ? 'recebimento' : 'recebimentos'} no cartão já
                     {cartao.quantidade === 1 ? ' conta' : ' contam'} nas entradas, mas o Asaas ainda vai creditar. É a
-                    posição de hoje da clínica inteira, não só deste período.
+                    posição de hoje {termo.consultorio ? 'do consultório inteiro' : 'da clínica inteira'}, não só deste período.
                   </NotaRelatorio>
                 )}
 

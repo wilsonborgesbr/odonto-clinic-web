@@ -43,11 +43,13 @@ import {
   primeiraMaiuscula,
 } from '../lib/utils';
 import type { Agendamento } from '../types';
+import { useTermoClinica } from '../hooks/useTermoClinica';
 
 const semanaLabels = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 export const Dashboard = () => {
+  const termo = useTermoClinica();
   const { user, hasPermissao } = useAuth();
   const minhaFotoQ = useMinhaFoto();
 
@@ -450,7 +452,7 @@ export const Dashboard = () => {
                     )}
                     aria-label={
                       hasEvent
-                        ? `Dia ${n}: clínica atendendo. Clique para agendar.`
+                        ? `Dia ${n}: ${termo.termo} atendendo. Clique para agendar.`
                         : `Agendar dia ${n}`
                     }
                   >

@@ -4,12 +4,14 @@ import { Button } from '../../components/ui/Button';
 import { CICLO_ROTULO, NOME_PLANO, STATUS_ASSINATURA, dias, linkDeFaturaSeguro } from '../../lib/assinatura';
 import { cn, formatDate } from '../../lib/utils';
 import type { AssinaturaResumoDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
+import type { FrasesTermo } from '../../lib/termoClinica';
 
 const nomeDoPlano = (a: AssinaturaResumoDTO) =>
   a.plano ? `Plano ${NOME_PLANO[a.plano]}${a.ciclo ? ` (${CICLO_ROTULO[a.ciclo]})` : ''}` : null;
 
 /** Título e explicação de cada status; os prazos já vêm calculados pelo backend. */
-const descrever = (a: AssinaturaResumoDTO): { titulo: string; texto: string } => {
+const descrever = (a: AssinaturaResumoDTO, t: FrasesTermo): { titulo: string; texto: string } => {
   const plano = nomeDoPlano(a);
   switch (a.status) {
     case 'CORTESIA':
@@ -42,7 +44,7 @@ const descrever = (a: AssinaturaResumoDTO): { titulo: string; texto: string } =>
     case 'SUSPENSA':
       return {
         titulo: 'Acesso suspenso',
-        texto: 'O acesso da clínica está suspenso por pendência financeira. Pague a fatura para voltar a usar o sistema.',
+        texto: `O acesso ${t.doTermo} está suspenso por pendência financeira. Pague a fatura para voltar a usar o sistema.`,
       };
     case 'CANCELAMENTO_AGENDADO':
       return {
@@ -63,7 +65,8 @@ interface CartaoStatusProps {
 
 /** Situação da assinatura: status, explicação, atualizar, fatura atual e cancelamento. */
 export const CartaoStatus = ({ assinatura: a, atualizando, onAtualizar, onCancelar }: CartaoStatusProps) => {
-  const { titulo, texto } = descrever(a);
+  const termo = useTermoClinica();
+  const { titulo, texto } = descrever(a, termo);
   const st = STATUS_ASSINATURA[a.status];
   const fatura = a.podeGerenciar && linkDeFaturaSeguro(a.ultimaInvoiceUrl) ? a.ultimaInvoiceUrl : null;
   const faturaUrgente = a.status === 'INADIMPLENTE' || a.status === 'SUSPENSA';
@@ -88,7 +91,7 @@ export const CartaoStatus = ({ assinatura: a, atualizando, onAtualizar, onCancel
           <p className="text-sm text-bokka-ink-2 max-w-2xl text-pretty">{texto}</p>
           {a.bloqueada && !a.podeGerenciar && (
             <p className="text-sm font-semibold text-bokka-ink max-w-2xl text-pretty">
-              Para regularizar, contate o proprietário ou sócio da clínica.
+              Para regularizar, contate o proprietário ou sócio {termo.doTermo}.
             </p>
           )}
         </div>

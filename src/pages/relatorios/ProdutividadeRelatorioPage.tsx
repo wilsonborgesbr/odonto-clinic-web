@@ -38,13 +38,15 @@ import type {
   ProdutividadeDentistaRelatorio,
   VariacaoAgenda,
 } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
+import type { FrasesTermo } from '../../lib/termoClinica';
 
 const ATALHOS: AtalhoPeriodo[] = ['MES_ATUAL', 'MES_PASSADO', 'ULTIMOS_3_MESES', 'ANO_ATUAL', 'PERSONALIZADO'];
 const COMPARACOES: ComparacaoRelatorio[] = ['NENHUM', 'ANTERIOR', 'CUSTOM'];
 
 const TITULO = 'Produtividade';
-const DESCRICAO =
-  'Consultas realizadas, faltas, cancelamentos e comparecimento da clínica e de cada dentista, pela data do agendamento.';
+const descricao = (t: FrasesTermo) =>
+  `Consultas realizadas, faltas, cancelamentos e comparecimento ${t.doTermo} e de cada dentista, pela data do agendamento.`;
 
 const CHAVE_CLINICA = 'clinica';
 
@@ -60,6 +62,7 @@ const ComSelo = ({ valor, selo }: { valor: ReactNode; selo?: ReactNode }) => (
 
 const ComparativoDentistas = () => {
   const { user } = useAuth();
+  const termo = useTermoClinica();
   const plano = usePlanoRelatorios();
   const liberado = plano.conhecido && !plano.foraDoPlano;
   const filtros = useFiltrosRelatorio({ atalhos: ATALHOS, comparacoes: COMPARACOES });
@@ -100,7 +103,7 @@ const ComparativoDentistas = () => {
       titulo: 'Dentista',
       render: (d) =>
         d.dentistaId === CHAVE_CLINICA ? (
-          'Clínica'
+          termo.Termo
         ) : (
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <span className={d.nome == null ? 'italic text-bokka-ink-3' : undefined}>{nomeDentista(d)}</span>
@@ -189,7 +192,7 @@ const ComparativoDentistas = () => {
                 formato,
                 financeiro: false,
                 descricao: 'da produtividade por dentista',
-                montarRelatorio: () => montarRelatorioProdutividadeDentistas(dados, nomeDaClinica(user)),
+                montarRelatorio: () => montarRelatorioProdutividadeDentistas(dados, nomeDaClinica(user), termo),
                 nomeArquivo: (ext) => nomeArquivoRelatorio('produtividade-dentistas', dados.periodo, ext),
               });
             }}
@@ -227,7 +230,7 @@ const ComparativoDentistas = () => {
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                  {indicador('Consultas realizadas', 'realizadas', 'maior', 'Na clínica toda.')}
+                  {indicador('Consultas realizadas', 'realizadas', 'maior', termo.consultorio ? 'No consultório todo.' : 'Na clínica toda.')}
                   {indicador('Faltas', 'faltas', 'menor', 'Pacientes que não compareceram.')}
                   {indicador('Cancelamentos', 'canceladas', 'menor', 'Agendamentos cancelados.')}
                   {indicador('Comparecimento', 'comparecimento', 'maior', 'Realizadas sobre realizadas e faltas.')}
@@ -251,7 +254,7 @@ const ComparativoDentistas = () => {
                         chave={(d) => d.dentistaId}
                         total={{
                           dentistaId: CHAVE_CLINICA,
-                          nome: 'Clínica',
+                          nome: termo.Termo,
                           ativo: true,
                           atual: dados.totais,
                           anterior: dados.anterior,
@@ -263,7 +266,7 @@ const ComparativoDentistas = () => {
                 </Card>
 
                 <NotaRelatorio>
-                  Na linha da clínica, cada paciente atendido conta uma vez só. Por isso o total pode ser menor que a
+                  Na linha {termo.doTermo}, cada paciente atendido conta uma vez só. Por isso o total pode ser menor que a
                   soma dos dentistas, quando o mesmo paciente passou por mais de um. Em aberto são os horários
                   agendados, confirmados ou em atendimento.
                 </NotaRelatorio>
@@ -282,22 +285,25 @@ const ComparativoDentistas = () => {
 
 // ---------------------------------------------------------------- página
 
-export const ProdutividadeRelatorioPage = () => (
-  <div className="space-y-6">
-    <CabecalhoRelatorio titulo={TITULO} descricao={DESCRICAO} />
+export const ProdutividadeRelatorioPage = () => {
+  const termo = useTermoClinica();
+  return (
+    <div className="space-y-6">
+      <CabecalhoRelatorio titulo={TITULO} descricao={descricao(termo)} />
 
-    <section aria-labelledby="titulo-clinica" className="space-y-3">
-      <div>
-        <h2 id="titulo-clinica" className="text-lg font-semibold text-bokka-ink">
-          Visão geral da clínica
-        </h2>
-        <p className="mt-0.5 text-sm text-bokka-ink-2">
-          Uma métrica por vez, com o gráfico do período e a comparação com o período anterior.
-        </p>
-      </div>
-      <ProdutividadeCard />
-    </section>
+      <section aria-labelledby="titulo-clinica" className="space-y-3">
+        <div>
+          <h2 id="titulo-clinica" className="text-lg font-semibold text-bokka-ink">
+            Visão geral {termo.doTermo}
+          </h2>
+          <p className="mt-0.5 text-sm text-bokka-ink-2">
+            Uma métrica por vez, com o gráfico do período e a comparação com o período anterior.
+          </p>
+        </div>
+        <ProdutividadeCard />
+      </section>
 
-    <ComparativoDentistas />
-  </div>
-);
+      <ComparativoDentistas />
+    </div>
+  );
+};

@@ -21,6 +21,7 @@ import { usePlanoRelatorios, usePlanosAssinatura } from '../../services/assinatu
 import { useLogoClinica } from '../../services/logoClinicaService';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
 import type { PermissaoEnum } from '../../types';
+import type { FrasesTermo } from '../../lib/termoClinica';
 
 /** O que o plano sem relatórios avançados (Start) vê de cada relatório. */
 type AcessoNoPlano = 'completo' | 'resumo' | 'bloqueado' | 'parcial';
@@ -43,7 +44,7 @@ interface GrupoCatalogo {
   itens: ItemCatalogo[];
 }
 
-const GRUPOS: GrupoCatalogo[] = [
+const gruposCatalogo = (t: FrasesTermo): GrupoCatalogo[] => [
   {
     id: 'financeiro',
     titulo: 'Financeiro',
@@ -91,7 +92,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/produtividade',
         titulo: 'Produtividade',
-        descricao: 'Consultas realizadas, faltas, cancelamentos e comparecimento, da clínica e de cada dentista.',
+        descricao: `Consultas realizadas, faltas, cancelamentos e comparecimento, ${t.doTermo} e de cada dentista.`,
         icone: CalendarClock,
         permissoes: ['AGENDAMENTOS'],
         noPlanoBasico: 'parcial',
@@ -115,7 +116,7 @@ const GRUPOS: GrupoCatalogo[] = [
       {
         rota: '/relatorios/origem-pacientes',
         titulo: 'Origem de pacientes',
-        descricao: 'Como os pacientes conheceram a clínica: novos pacientes e receita por canal.',
+        descricao: `Como os pacientes conheceram ${t.aTermo}: novos pacientes e receita por canal.`,
         icone: Megaphone,
         permissoes: ['PACIENTES'],
         noPlanoBasico: 'bloqueado',
@@ -166,12 +167,12 @@ export const RelatoriosPage = () => {
   // Atalho para o logotipo nos PDFs: só proprietário ou sócio e só enquanto a clínica não tiver logotipo
   const ehDono = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
   const logoQ = useLogoClinica(ehDono);
-  const { doTermo } = useTermoClinica();
+  const termo = useTermoClinica();
   const plano = usePlanoRelatorios();
   const planos = usePlanosAssinatura().data;
   const basico = !!plano.foraDoPlano;
   const nomeAvancado = planos?.find((p) => p.relatoriosAvancados)?.nome ?? 'Pro';
-  const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => i.permissoes.every(hasPermissao)) })).filter(
+  const grupos = gruposCatalogo(termo).map((g) => ({ ...g, itens: g.itens.filter((i) => i.permissoes.every(hasPermissao)) })).filter(
     (g) => g.itens.length > 0,
   );
 
@@ -187,7 +188,7 @@ export const RelatoriosPage = () => {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-bokka-ink">Relatórios</h1>
         <p className="mt-1 max-w-3xl text-sm text-bokka-ink-3">
-          Números da clínica para acompanhar o caixa, o faturamento, as contas em atraso, a agenda, os pacientes, o
+          Números {termo.doTermo} para acompanhar o caixa, o faturamento, as contas em atraso, a agenda, os pacientes, o
           estoque e as comissões dos dentistas, com exportação em PDF, Excel e CSV.
         </p>
         {ehDono && logoQ.isSuccess && logoQ.data === null && (
@@ -196,7 +197,7 @@ export const RelatoriosPage = () => {
             className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-bokka-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-bokka-focus"
           >
             <ImagePlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            Adicionar o logotipo {doTermo} aos relatórios
+            Adicionar o logotipo {termo.doTermo} aos relatórios
           </Link>
         )}
       </div>

@@ -26,7 +26,7 @@ const passos = (doTermo: string) => [
  * navegador, e sai da memória da mutação (reset) assim que o envio termina.
  */
 export const AsaasConectar = () => {
-  const { doTermo, pf } = useTermoClinica();
+  const { doTermo, daSuaTermo } = useTermoClinica();
   const qc = useQueryClient();
   const conectarM = useConectarAsaasFinanceiro();
   const [chave, setChave] = useState('');
@@ -92,7 +92,7 @@ export const AsaasConectar = () => {
         <div className="space-y-2 text-xs text-bokka-ink-2 leading-relaxed">
           <p>
             <strong className="font-semibold text-bokka-ink">Para que serve a chave:</strong> ela autoriza o Bokka a gerar
-            cobranças (Pix, boleto e cartão) usando a própria conta Asaas {pf ? 'do seu consultório' : 'da sua clínica'}. Sem essa conexão,
+            cobranças (Pix, boleto e cartão) usando a própria conta Asaas {daSuaTermo}. Sem essa conexão,
             o sistema não consegue emitir cobranças para os pacientes.
           </p>
           <p>

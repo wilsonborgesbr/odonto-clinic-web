@@ -18,6 +18,7 @@ import { calcularIdade, formatCpf, formatNascimento, formatPhone, NAO_INFORMADO 
 import { COMO_CONHECEU_LABEL, ESTADO_CIVIL_LABEL } from '../../lib/pacienteLabels';
 import { ResponsavelValor } from './ResponsavelValor';
 import type { Paciente } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 interface InformacoesBasicasPacienteProps {
   paciente: Paciente;
@@ -33,6 +34,7 @@ const icone = (Icone: typeof Mail) => <Icone className="w-4 h-4" strokeWidth={1.
  * convênio, sexo, estado civil, profissão, origem, endereço, responsável e contato de emergência.
  */
 export const InformacoesBasicasPaciente = ({ paciente, convenioNome }: InformacoesBasicasPacienteProps) => {
+  const termo = useTermoClinica();
   const idade = calcularIdade(paciente.dataNascimento);
   const menorDeIdade = idade !== null && idade < 18;
   const temResponsavel = Boolean(paciente.responsavelNome || paciente.responsavelCpf);
@@ -65,7 +67,7 @@ export const InformacoesBasicasPaciente = ({ paciente, convenioNome }: Informaco
       />
       <Linha icon={icone(Briefcase)} label="Profissão" value={paciente.profissao || NAO_INFORMADO} />
       {paciente.comoConheceu && (
-        <Linha icon={icone(Megaphone)} label="Como conheceu a clínica" value={COMO_CONHECEU_LABEL[paciente.comoConheceu]} />
+        <Linha icon={icone(Megaphone)} label={`Como conheceu ${termo.aTermo}`} value={COMO_CONHECEU_LABEL[paciente.comoConheceu]} />
       )}
       <Linha
         icon={icone(MapPin)}

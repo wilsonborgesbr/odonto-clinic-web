@@ -17,6 +17,7 @@ import { cn } from '../../lib/utils';
 import type { AjusteComissao, ItemComissao } from '../../types';
 import { TabelaRelatorio, type ColunaTabela } from '../relatorios/TabelaRelatorio';
 import { Button } from '../ui/Button';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 // ============ ABAS DA SEÇÃO ============
 
@@ -156,6 +157,7 @@ export const TabelaItensComissao = ({
   legenda: string;
 }) => {
   const [limite, setLimite] = useState(PASSO);
+  const termo = useTermoClinica();
   const colunas: ColunaTabela<ItemComissao>[] = [
     {
       id: 'paciente',
@@ -163,7 +165,7 @@ export const TabelaItensComissao = ({
       render: (i) => (i.tipo === 'DIARIA' ? NAO_SE_APLICA : <NomePaciente id={i.pacienteId} nome={i.pacienteNome} />),
     },
     { id: 'data', titulo: 'Data', render: (i) => dataBr(i.data) },
-    { id: 'origem', titulo: 'Origem', render: (i) => origemDoItem(i) },
+    { id: 'origem', titulo: 'Origem', render: (i) => origemDoItem(i, termo) },
     {
       id: 'base',
       titulo: 'Valor base',

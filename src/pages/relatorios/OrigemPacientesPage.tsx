@@ -28,13 +28,15 @@ import {
 import { usePlanoRelatorios } from '../../services/assinaturaService';
 import { useRelatorioOrigemPacientes } from '../../services/relatorioService';
 import type { CanalOrigemRelatorio, RelatorioOrigemPacientesDTO } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
+import type { FrasesTermo } from '../../lib/termoClinica';
 
 const ATALHOS: AtalhoPeriodo[] = ['MES_ATUAL', 'MES_PASSADO', 'ULTIMOS_3_MESES', 'ANO_ATUAL', 'PERSONALIZADO'];
 
 const TITULO = 'Origem de pacientes';
-const DESCRICAO = 'Por onde os pacientes conheceram a clínica: quantos chegaram por canal e quanto cada canal rende.';
+const descricao = (t: FrasesTermo) => `Por onde os pacientes conheceram ${t.aTermo}: quantos chegaram por canal e quanto cada canal rende.`;
 /** Para quem não vê o financeiro: a tela não mostra receita, então o texto não fala dela. */
-const DESCRICAO_SEM_RECEITA = 'Por onde os pacientes conheceram a clínica: quantos pacientes novos chegaram por canal.';
+const descricaoSemReceita = (t: FrasesTermo) => `Por onde os pacientes conheceram ${t.aTermo}: quantos pacientes novos chegaram por canal.`;
 
 /** Linha da tabela; a de total leva a marca. */
 type LinhaTabela = CanalOrigemRelatorio & { total?: boolean };
@@ -94,6 +96,7 @@ const Canais = ({ dados, mascarado }: { dados: RelatorioOrigemPacientesDTO; masc
 
 export const OrigemPacientesPage = () => {
   const { user, hasPermissao } = useAuth();
+  const termo = useTermoClinica();
   const { visible, toggleVisible, pronto } = useFinancialVisibility();
   const mascarado = !visible || !pronto;
   const plano = usePlanoRelatorios();
@@ -138,7 +141,7 @@ export const OrigemPacientesPage = () => {
             formato,
             financeiro: dados.receitaVisivel,
             descricao: 'da origem de pacientes',
-            montarRelatorio: () => montarRelatorioOrigem(dados, nomeDaClinica(user)),
+            montarRelatorio: () => montarRelatorioOrigem(dados, nomeDaClinica(user), termo),
             nomeArquivo: (ext) => nomeArquivoRelatorio('origem-pacientes', dados.periodo, ext),
           });
         }}
@@ -180,7 +183,7 @@ export const OrigemPacientesPage = () => {
 
   return (
     <div className="space-y-5">
-      <CabecalhoRelatorio titulo={TITULO} descricao={textoComReceita ? DESCRICAO : DESCRICAO_SEM_RECEITA} acoes={acoes} />
+      <CabecalhoRelatorio titulo={TITULO} descricao={textoComReceita ? descricao(termo) : descricaoSemReceita(termo)} acoes={acoes} />
 
       {!plano.conhecido ? (
         <EsqueletoRelatorio />
@@ -241,7 +244,7 @@ export const OrigemPacientesPage = () => {
                 </div>
 
                 {!dados.receitaVisivel && (
-                  <NotaRelatorio>A receita por canal aparece para quem tem acesso ao financeiro da clínica.</NotaRelatorio>
+                  <NotaRelatorio>A receita por canal aparece para quem tem acesso ao financeiro {termo.doTermo}.</NotaRelatorio>
                 )}
 
                 <Canais dados={dados} mascarado={mascarado} />

@@ -83,6 +83,7 @@ import type {
   RegistrarRecebimentoRequest,
   StatusFinanceiroEnum,
 } from '../../types';
+import { useTermoClinica } from '../../hooks/useTermoClinica';
 
 // ============ Helpers ============
 
@@ -135,6 +136,7 @@ const SeloNota = ({ nota }: { nota: NotaFiscalDTO | undefined }) => {
 };
 
 export const AuditoriaPage = () => {
+  const termo = useTermoClinica();
   const now = useMemo(() => new Date(), []);
 
   // Queries
@@ -432,7 +434,7 @@ export const AuditoriaPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">Financeiro</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            Controle completo do fluxo de caixa da clínica: receitas, despesas e lucratividade.
+            Controle completo do fluxo de caixa {termo.doTermo}: receitas, despesas e lucratividade.
           </p>
         </div>
         <div className="relative">
