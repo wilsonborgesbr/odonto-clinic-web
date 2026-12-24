@@ -43,3 +43,12 @@ export const PROPORCAO_MAXIMA_PLACA_CELULAR = 2;
 
 export const logotipoCabeNaPlacaDoCelular = (largura: number, altura: number) =>
   altura > 0 && largura / altura <= PROPORCAO_MAXIMA_PLACA_CELULAR;
+
+/**
+ * Logotipo quadrado (largura sobre altura nesta faixa): ocupa o quadro inteiro, sem folga. A faixa é estreita porque o
+ * corte nas bordas vai até 3%; com mais, letras encostadas na borda se perdem. Fora dela, o logotipo aparece inteiro.
+ */
+export const PROPORCAO_QUASE_QUADRADA = { minima: 0.97, maxima: 1.03 } as const;
+
+export const logotipoQuaseQuadrado = (largura: number, altura: number) =>
+  altura > 0 && largura / altura >= PROPORCAO_QUASE_QUADRADA.minima && largura / altura <= PROPORCAO_QUASE_QUADRADA.maxima;

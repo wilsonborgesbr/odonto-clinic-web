@@ -4,6 +4,7 @@ import { dataHoraBrasil } from '../../lib/fusoBrasil';
 import { medidaNoPdf } from '../../lib/logotipoAjuste';
 import { iniciaisDaClinica, logotipoCabeNaPlacaDoCelular, tomDaClinica } from '../../lib/placaClinica';
 import { cn } from '../../lib/utils';
+import { LogotipoNoQuadro } from '../escolha/LogotipoNoQuadro';
 
 const MES_ANO = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
 
@@ -28,6 +29,8 @@ export const PreviasLogotipo = ({ url, w, h, nomeLocal, idLocal }: Props) => {
   const agora = useMemo(() => new Date(), []);
   const cor = tomDaClinica(idLocal);
   const cabeNoCelular = logotipoCabeNaPlacaDoCelular(w, h);
+  // Quadro e placa como na escolha do local (LogotipoNoQuadro); o PDF continua branco
+  const medida = useMemo(() => ({ w, h }), [w, h]);
   const mm = (v: number) => `${v * k}px`;
 
   return (
@@ -73,8 +76,11 @@ export const PreviasLogotipo = ({ url, w, h, nomeLocal, idLocal }: Props) => {
         <p className="mb-2 text-xs font-semibold text-bokka-ink-2">Escolha do local: computador e celular</p>
         <div className="grid items-start gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
           <div className="mx-auto flex w-[152px] flex-col items-center gap-2">
-            <div data-testid="previa-quadro" className="grid aspect-square w-[152px] place-items-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-bokka-border">
-              <img src={url} alt="" className="block max-h-[76%] max-w-[86%] object-contain" />
+            <div
+              data-testid="previa-quadro"
+              className="relative aspect-square w-[152px] overflow-hidden rounded-2xl shadow-sm ring-1 ring-bokka-moldura-logo"
+            >
+              <LogotipoNoQuadro src={url} tamanho="quadro" medida={medida} previa />
             </div>
             <span className="text-center text-sm font-semibold leading-tight text-bokka-ink">{nomeLocal}</span>
           </div>
@@ -82,8 +88,11 @@ export const PreviasLogotipo = ({ url, w, h, nomeLocal, idLocal }: Props) => {
             <div className="flex min-h-[72px] items-center gap-3 overflow-hidden rounded-xl border border-bokka-border bg-bokka-surface pr-3">
               <span className={cn('grid w-[72px] shrink-0 place-items-center self-stretch', cor.fundo)}>
                 {cabeNoCelular ? (
-                  <span data-testid="previa-placa" className="grid size-12 place-items-center overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-bokka-border">
-                    <img src={url} alt="" className="block max-h-[82%] max-w-[92%] object-contain" />
+                  <span
+                    data-testid="previa-placa"
+                    className="relative size-12 overflow-hidden rounded-xl shadow-md ring-1 ring-bokka-moldura-logo"
+                  >
+                    <LogotipoNoQuadro src={url} tamanho="placa" medida={medida} previa />
                   </span>
                 ) : (
                   <span

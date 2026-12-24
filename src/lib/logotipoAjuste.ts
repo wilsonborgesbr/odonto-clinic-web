@@ -218,7 +218,7 @@ export const verificar = (fonte: HTMLCanvasElement, auto: Recorte, recorte: Reco
   }
   itens.push(
     opacos && visiveis / opacos >= 0.04
-      ? { ok: true, titulo: 'Visível no fundo branco', detalhe: 'Os relatórios e a tela de escolha usam fundo branco.' }
+      ? { ok: true, titulo: 'Visível no fundo branco', detalhe: 'Os relatórios em PDF usam fundo branco.' }
       : { ok: false, titulo: 'Claro demais para o fundo branco', detalhe: 'Envie a versão colorida ou escura do logotipo.' },
   );
 

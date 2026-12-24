@@ -22,6 +22,8 @@
 
   --color-bokka-border: #E2E8F0;
   --color-bokka-border-strong: #CBD5E1;
+  /* Contorno do quadro com logotipo na escolha do local: no escuro, claro, para o logotipo escuro não sumir */
+  --color-bokka-moldura-logo: #E2E8F0;
 
   --color-bokka-success: #10B981;
   --color-bokka-success-soft: #D1FAE5;
@@ -247,6 +249,7 @@ body,
   --color-bokka-panel: #111B31;
   --color-bokka-border: #1E2B47;
   --color-bokka-border-strong: #33456B;
+  --color-bokka-moldura-logo: rgb(255 255 255 / 0.22);
   --color-bokka-hover: #17233D;
   --color-bokka-hover-strong: #24345A;
 

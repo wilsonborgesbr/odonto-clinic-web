@@ -1,15 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { iniciaisDaClinica, logotipoCabeNaPlacaDoCelular, tomDaClinica } from '../../lib/placaClinica';
 import { cn } from '../../lib/utils';
 import { useLogotipoClinica } from '../../services/contaClinicaService';
+import { LogotipoNoQuadro } from './LogotipoNoQuadro';
 import type { OpcaoClinica } from './OpcaoLocal';
 
 const PLACA = 'grid size-12 place-items-center overflow-hidden rounded-xl sm:size-full sm:rounded-none';
 
 /**
- * Celular: faixa na cor do local com a placa pequena (logotipo sobre branco ou iniciais).
- * Tablet e PC: o quadro inteiro é a placa (logotipo sobre branco, como no PDF, ou iniciais sobre a cor do local).
+ * Celular: faixa na cor do local com a placa pequena (logotipo ou iniciais).
+ * Tablet e PC: o quadro inteiro é a placa (logotipo ou iniciais sobre a cor do local).
+ * O logotipo ocupa a placa conforme a proporção e a transparência (LogotipoNoQuadro).
  */
 export const QuadroClinica = ({ clinica, ticket, entrando }: { clinica: OpcaoClinica; ticket?: string; entrando: boolean }) => {
   const logoQ = useLogotipoClinica(clinica.id, clinica.logotipoAtualizadoEm, ticket);
@@ -35,13 +37,10 @@ export const QuadroClinica = ({ clinica, ticket, entrando }: { clinica: OpcaoCli
     const src = logoQ.data;
     placa = (
       <>
-        <span className={cn(PLACA, 'bg-white shadow-md ring-1 ring-bokka-border sm:shadow-none sm:ring-0', largoDemais && 'max-sm:hidden')}>
-          <img
-            src={src}
-            alt=""
-            onLoad={(e) => setMedida({ src, cabe: logotipoCabeNaPlacaDoCelular(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) })}
-            className="max-h-[82%] max-w-[92%] object-contain sm:max-h-[76%] sm:max-w-[86%]"
-          />
+        <span
+          className={cn(PLACA, 'relative shadow-md ring-1 ring-bokka-moldura-logo sm:shadow-none sm:ring-0', largoDemais && 'max-sm:hidden')}
+        >
+          <LogotipoNoQuadro src={src} tamanho="responsivo" onMedida={(w, h) => setMedida({ src, cabe: logotipoCabeNaPlacaDoCelular(w, h) })} />
         </span>
         {largoDemais && iniciais('sm:hidden')}
       </>
@@ -57,8 +56,9 @@ export const QuadroClinica = ({ clinica, ticket, entrando }: { clinica: OpcaoCli
       className={cn(
         'escolha-placa relative grid w-[72px] shrink-0 place-items-center transition duration-200',
         cor.fundo,
-        'sm:aspect-square sm:w-full sm:overflow-hidden sm:rounded-2xl sm:shadow-sm sm:ring-1 sm:ring-bokka-border',
-        logoQ.data && 'sm:bg-white',
+        'sm:aspect-square sm:w-full sm:overflow-hidden sm:rounded-2xl sm:shadow-sm sm:ring-1',
+        // Com logotipo, contorno próprio: no tema escuro é claro, para um logotipo escuro não sumir no fundo
+        logoQ.data ? 'sm:ring-bokka-moldura-logo' : 'sm:ring-bokka-border',
         // Mouse (só com ponteiro que paira) ou teclado: o quadro cresce 4% e ganha anel; sem movimento se o sistema pedir
         'sm:group-hover:shadow-md sm:group-hover:outline-2 sm:group-hover:outline-offset-2 sm:group-hover:outline-bokka-focus',
         'sm:group-focus-visible:shadow-md sm:group-focus-visible:outline-3 sm:group-focus-visible:outline-offset-2 sm:group-focus-visible:outline-bokka-focus',
@@ -67,11 +67,6 @@ export const QuadroClinica = ({ clinica, ticket, entrando }: { clinica: OpcaoCli
       )}
     >
       {placa}
-      {clinica.atual && (
-        <span className="absolute right-2 top-2 hidden size-6 place-items-center rounded-full bg-bokka-primary text-white ring-2 ring-white sm:grid">
-          <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
-        </span>
-      )}
       {entrando && (
         <span className="absolute inset-0 grid place-items-center bg-bokka-surface/70 backdrop-blur-[2px]">
           <Loader2 className="size-6 animate-spin text-bokka-primary-text" aria-hidden="true" />
