@@ -6,6 +6,7 @@ import { queryClient } from './lib/queryClient';
 import './index.css';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { zerarRecargasAoAbrir } from './lib/recargaPorArquivo';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -44,3 +45,6 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// O app abriu: uma falha futura de arquivo de /assets pode recarregar a página de novo (script do index.html).
+zerarRecargasAoAbrir();

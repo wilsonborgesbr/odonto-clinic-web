@@ -7,6 +7,7 @@
 import iconeMarca from '../assets/marca/icone-k2-claro.svg';
 import logotipoMarca from '../assets/marca/logotipo-L2-claro.svg';
 import { dataHoraBrasil } from './fusoBrasil';
+import { comGeradorCarregando } from './recargaPorArquivo';
 
 /** A biblioteca de Excel/PDF não pôde ser baixada (sem internet, bloqueio de rede). */
 export class ErroCarregarGerador extends Error {
@@ -16,8 +17,9 @@ export class ErroCarregarGerador extends Error {
   }
 }
 
-const carregar = <T>(importacao: Promise<T>): Promise<T> =>
-  importacao.catch(() => {
+/** A falha já vira mensagem aqui; por isso o script de recarga do index.html não recarrega a página por ela. */
+const carregar = <T>(importar: () => Promise<T>): Promise<T> =>
+  comGeradorCarregando(importar).catch(() => {
     throw new ErroCarregarGerador();
   });
 
@@ -203,7 +205,7 @@ const textoVariacaoXlsx = (r: RelatorioTabular): string =>
     : (r.variacaoComplemento ?? '');
 
 export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
-  const { default: writeExcelFile } = await carregar(import('write-excel-file/browser'));
+  const { default: writeExcelFile } = await carregar(() => import('write-excel-file/browser'));
 
   const formato = (tipo: TipoColuna): string | undefined => {
     if (tipo === 'moeda') return '"R$" #,##0.00';
@@ -350,8 +352,8 @@ const pngDaMarca = (): Promise<string | null> => {
 
 export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   const [{ jsPDF }, { default: autoTable }, marca] = await Promise.all([
-    carregar(import('jspdf')),
-    carregar(import('jspdf-autotable')),
+    carregar(() => import('jspdf')),
+    carregar(() => import('jspdf-autotable')),
     pngDaMarca(),
   ]);
 

@@ -21,6 +21,177 @@
         document.documentElement.style.colorScheme = tema;
       })();
     </script>
+    <!-- Publicação nova com a página aberta (ou aberta no meio da publicação): um arquivo de /assets que não chega.
+         1. Sem internet, ou se o site não responde, nada é feito aqui: a tela sob demanda cai no ErrorBoundary.
+         2. Com o site no ar, recarrega no máximo uma vez até o app abrir (só o main.tsx zera a contagem, ao abrir) e
+            nunca duas vezes pelo mesmo arquivo. Trocar de versão não zera nada: se a publicação alternar entre versões
+            com a entrada faltando, ainda assim há uma recarga só. Assim não há laço, mesmo que a falha se repita.
+         3. Se a recarga já foi usada e o app nem chegou a abrir (#root vazio: o ErrorBoundary não existe sem o React),
+            mostra um aviso com botão e verifica os arquivos que faltaram a cada 10 s, no máximo 18 vezes até o app
+            abrir; quando voltam, recarrega. A conferência busca o arquivo de novo na rede (cache 'reload') e recusa
+            HTML, para substituir no navegador um HTML guardado no lugar do JS.
+         Falhas dos geradores de PDF e Excel são ignoradas: lib/exportacao.ts já as trata com mensagem própria.
+         Fica aqui, e não no main.tsx, porque precisa funcionar também quando o arquivo de entrada falta. -->
+    <script>
+      (function () {
+        var CHAVE = 'bokka:recarga-por-arquivo';
+        var INTERVALO_VERIFICACAO_MS = 10000;
+        var MAXIMO_VERIFICACOES = 18;
+        var falhas = [];
+        var tratando = false;
+        var aviso = null;
+
+        var versaoDaPagina = function () {
+          var entrada = document.querySelector('script[type="module"][src]');
+          return entrada ? entrada.src : '';
+        };
+        // Registro da aba: { recargas, verificacoes, arquivos }. Só o app aberto zera recargas e verificacoes
+        // (lib/recargaPorArquivo.ts); a troca de versão da página não zera nada, para não abrir caminho a um laço.
+        var lerRegistro = function () {
+          var vazio = { recargas: 0, verificacoes: 0, arquivos: [] };
+          try {
+            var salvo = JSON.parse(sessionStorage.getItem(CHAVE) || 'null');
+            var valido =
+              salvo &&
+              typeof salvo.recargas === 'number' &&
+              typeof salvo.verificacoes === 'number' &&
+              Array.isArray(salvo.arquivos);
+            return valido ? salvo : vazio;
+          } catch (e) {
+            return null;
+          }
+        };
+        var gravarRegistro = function (registro) {
+          try {
+            sessionStorage.setItem(CHAVE, JSON.stringify(registro));
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+        var appAberto = function () {
+          var raiz = document.getElementById('root');
+          return !!(raiz && raiz.childNodes.length);
+        };
+
+        var mostrarAviso = function () {
+          if (aviso) return;
+          if (!document.body) {
+            document.addEventListener('DOMContentLoaded', mostrarAviso);
+            return;
+          }
+          var escuro = document.documentElement.getAttribute('data-theme') === 'dark';
+          aviso = document.createElement('div');
+          aviso.id = 'bokka-aviso-atualizacao';
+          aviso.setAttribute('role', 'alert');
+          aviso.style.cssText =
+            'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;' +
+            'font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
+            (escuro ? 'background:#060A13;color:#F1F5F9;' : 'background:#F8FAFC;color:#0B1220;');
+          var caixa = document.createElement('div');
+          caixa.style.cssText = 'max-width:420px;text-align:center;';
+          var titulo = document.createElement('p');
+          titulo.style.cssText = 'margin:0 0 8px;font-size:18px;font-weight:600;line-height:1.4;';
+          titulo.textContent = 'O Bokka está sendo atualizado.';
+          var detalhe = document.createElement('p');
+          detalhe.setAttribute('data-detalhe', '');
+          detalhe.style.cssText = 'margin:0 0 20px;font-size:14px;line-height:1.5;color:' + (escuro ? '#94A3B8' : '#5F6E85') + ';';
+          detalhe.textContent = 'A página será recarregada automaticamente assim que a nova versão estiver disponível.';
+          var botao = document.createElement('button');
+          botao.type = 'button';
+          botao.style.cssText =
+            'padding:10px 20px;border:0;border-radius:12px;background:#2A6BF2;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;cursor:pointer;';
+          botao.textContent = 'Recarregar página';
+          botao.addEventListener('click', function () {
+            window.location.reload();
+          });
+          caixa.appendChild(titulo);
+          caixa.appendChild(detalhe);
+          caixa.appendChild(botao);
+          aviso.appendChild(caixa);
+          document.body.appendChild(aviso);
+        };
+
+        // Com o aviso na tela: confere os arquivos que faltaram e recarrega quando todos responderem.
+        var verificarDepois = function () {
+          setTimeout(function () {
+            var registro = lerRegistro();
+            if (!registro) return;
+            if (!navigator.onLine) return verificarDepois();
+            if (registro.verificacoes >= MAXIMO_VERIFICACOES) {
+              aviso.querySelector('[data-detalhe]').textContent =
+                'Não foi possível concluir a atualização automaticamente. Recarregue a página em alguns instantes.';
+              return;
+            }
+            registro.verificacoes += 1;
+            if (!gravarRegistro(registro)) return;
+            Promise.all(
+              falhas.map(function (url) {
+                return fetch(url, { cache: 'reload' }).then(function (r) {
+                  return r.ok && !/text\/html/i.test(r.headers.get('content-type') || '');
+                });
+              }),
+            ).then(
+              function (respostas) {
+                if (respostas.every(Boolean)) window.location.reload();
+                else verificarDepois();
+              },
+              verificarDepois,
+            );
+          }, INTERVALO_VERIFICACAO_MS);
+        };
+
+        var tratarFalha = function (url) {
+          if (window.bokkaGeradoresCarregando > 0) return;
+          if (url && url.indexOf(window.location.origin + '/assets/') === 0 && falhas.indexOf(url) === -1) falhas.push(url);
+          if (tratando || !navigator.onLine) return;
+          tratando = true;
+          fetch('/', { cache: 'no-store' }).then(
+            function (resposta) {
+              if (!resposta.ok) return;
+              var registro = lerRegistro();
+              if (!registro) return;
+              // Sem endereço (Safari não informa o arquivo): vale uma recarga por versão da página.
+              var arquivo = url || 'sem-endereco ' + versaoDaPagina();
+              if (registro.recargas < 1 && registro.arquivos.indexOf(arquivo) === -1) {
+                registro.recargas += 1;
+                registro.arquivos.push(arquivo);
+                if (gravarRegistro(registro)) window.location.reload();
+                return;
+              }
+              if (!appAberto() && falhas.length) {
+                mostrarAviso();
+                verificarDepois();
+              }
+            },
+            function () {
+              // Site fora do ar ou sem conexão: o ErrorBoundary mostra a página adequada.
+            },
+          );
+        };
+
+        // Tela carregada sob demanda (import dinâmico) que falhou, com as pré-cargas dela.
+        window.addEventListener('vite:preloadError', function (ev) {
+          var mensagem = ev.payload && ev.payload.message ? String(ev.payload.message) : '';
+          var endereco = mensagem.match(/https?:\/\/\S+/);
+          tratarFalha(endereco ? endereco[0] : '');
+        });
+        // Arquivo de entrada, pré-carga dele ou CSS de /assets que falhou. Depois que o app abre, as pré-cargas das
+        // telas também chegam por vite:preloadError, que já sabe ignorar os geradores de PDF e Excel.
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var alvo = ev.target;
+            if (!alvo || (alvo.tagName !== 'SCRIPT' && alvo.tagName !== 'LINK')) return;
+            var url = alvo.src || alvo.href || '';
+            if (url.indexOf(window.location.origin + '/assets/') !== 0) return;
+            if (alvo.tagName === 'LINK' && alvo.rel !== 'stylesheet' && appAberto()) return;
+            tratarFalha(url);
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
