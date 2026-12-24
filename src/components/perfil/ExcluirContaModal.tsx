@@ -12,6 +12,10 @@ import { ApiError } from '../../lib/api';
 import { useExcluirMinhaConta } from '../../services/authService';
 
 const MSG_FALHA = 'Não foi possível excluir a conta. Tente novamente.';
+const MSG_SEM_CONEXAO = 'Sem conexão com a internet. Tente novamente quando a conexão voltar.';
+// Falha do servidor ou resposta perdida: o pedido pode ter sido registrado, e a rotina diária conclui a exclusão.
+const MSG_INCERTA =
+  'Não foi possível confirmar a exclusão. Tente novamente: se o pedido já tiver sido registrado, a conta será excluída automaticamente no dia seguinte.';
 
 /**
  * Exclusão da conta a pedido (docs/contrato-conta-unica.md, seção 4). Confirmação forte: explica o efeito, exige marcar
@@ -42,8 +46,14 @@ export const ExcluirContaModal = ({ open, onClose }: { open: boolean; onClose: (
     e.preventDefault();
     if (excluirM.isPending || !ciente) return;
     setErroGeral(null);
+    setErroSenha(undefined);
     if (!senha) {
       setErroSenha('Informe a sua senha atual.');
+      return;
+    }
+    // Sem rede nada é enviado. Sem este corte, o React Query pausaria o envio e o faria sozinho quando a rede voltasse.
+    if (!navigator.onLine) {
+      setErroGeral(MSG_SEM_CONEXAO);
       return;
     }
     try {
@@ -61,7 +71,13 @@ export const ExcluirContaModal = ({ open, onClose }: { open: boolean; onClose: (
         setErroSenha(err.fieldErrors().senhaAtual);
         return;
       }
-      setErroGeral(err instanceof ApiError ? err.friendlyMessage() || MSG_FALHA : MSG_FALHA);
+      if (!(err instanceof ApiError)) {
+        setErroGeral(MSG_FALHA);
+        return;
+      }
+      // Status 0 é resposta perdida ou tempo esgotado; 5xx traz só a mensagem genérica do servidor.
+      const incerto = err.status === 0 || err.status >= 500;
+      setErroGeral(incerto ? MSG_INCERTA : err.friendlyMessage() || MSG_FALHA);
     }
   };
 
@@ -111,7 +127,7 @@ export const ExcluirContaModal = ({ open, onClose }: { open: boolean; onClose: (
           <span>Esta ação não pode ser desfeita.</span>
         </div>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-bokka-ink-2">
-          <li>O seu e-mail, a sua senha e a sua foto serão apagados do Bokka.</li>
+          <li>O seu e-mail, a sua senha e a sua foto de perfil serão apagados do sistema.</li>
           <li>O seu acesso a todas as clínicas será encerrado.</li>
           <li>Os registros que você criou continuam com cada clínica.</li>
         </ul>
