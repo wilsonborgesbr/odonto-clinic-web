@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
-import { CepInput, CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
+import { CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
 import { CampoFotoCadastro } from '../../components/fotos/CampoFotoCadastro';
 import { useFotoPendente } from '../../hooks/useFotoPendente';
 import { applyApiError } from '../../lib/formErrors';
@@ -16,6 +16,7 @@ import {
   validatePhone,
 } from '../../lib/utils';
 import type { Dentista, SexoEnum, EspecialidadeEnum } from '../../types';
+import { CampoCep } from '../../components/endereco/CampoCep';
 
 // UFs do Brasil (27 = 26 estados + DF) — usado no seletor do CRO
 const UFS = [
@@ -106,6 +107,8 @@ export const DentistaForm = ({ initial, fotoId, onSubmit, onCancel }: DentistaFo
 
   const set = <K extends keyof Dentista>(k: K, v: Dentista[K]) =>
     setValues((prev) => ({ ...prev, [k]: v }));
+
+  const refNumero = useRef<HTMLInputElement>(null);
 
   const setEnd = (k: keyof NonNullable<Dentista['endereco']>, v: string) =>
     setValues((prev) => ({
@@ -298,10 +301,12 @@ export const DentistaForm = ({ initial, fotoId, onSubmit, onCancel }: DentistaFo
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">Endereço</h3>
         <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <CepInput
-            label="CEP"
+          <CampoCep
             value={values.endereco?.cep ?? ''}
             onChange={(v) => setEnd('cep', v)}
+            endereco={values.endereco}
+            aoPreencher={setEnd}
+            refNumero={refNumero}
             error={errors['endereco.cep']}
             containerClassName="sm:col-span-2"
           />
@@ -312,6 +317,7 @@ export const DentistaForm = ({ initial, fotoId, onSubmit, onCancel }: DentistaFo
             containerClassName="sm:col-span-4"
           />
           <Input
+            ref={refNumero}
             label="Número"
             value={values.endereco?.numero ?? ''}
             onChange={(e) => setEnd('numero', e.target.value)}

@@ -1,8 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { UserRound } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { CepInput, CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
+import { CpfInput, EmailInput, Input, PhoneInput, Select } from '../../components/ui/Field';
 import { CampoFotoCadastro } from '../../components/fotos/CampoFotoCadastro';
 import { useFotoPendente } from '../../hooks/useFotoPendente';
 import { applyApiError } from '../../lib/formErrors';
@@ -22,6 +22,7 @@ import {
 import { useConvenios } from '../../services/convenioService';
 import type { Paciente, SexoEnum, TipoPaciente } from '../../types';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { CampoCep } from '../../components/endereco/CampoCep';
 
 interface PacienteFormProps {
   initial: Paciente | null;
@@ -143,6 +144,8 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
 
   const set = <K extends keyof Paciente>(k: K, v: Paciente[K]) =>
     setValues((prev) => ({ ...prev, [k]: v }));
+
+  const refNumero = useRef<HTMLInputElement>(null);
 
   const setEnd = (k: keyof NonNullable<Paciente['endereco']>, v: string) =>
     setValues((prev) => ({
@@ -409,10 +412,12 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
       <section>
         <h3 className="text-sm font-semibold text-bokka-ink mb-3">Endereço</h3>
         <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <CepInput
-            label="CEP"
+          <CampoCep
             value={values.endereco?.cep ?? ''}
             onChange={(v) => setEnd('cep', v)}
+            endereco={values.endereco}
+            aoPreencher={setEnd}
+            refNumero={refNumero}
             error={errors['endereco.cep']}
             containerClassName="sm:col-span-2"
           />
@@ -423,6 +428,7 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
             containerClassName="sm:col-span-4"
           />
           <Input
+            ref={refNumero}
             label="Número"
             value={values.endereco?.numero ?? ''}
             onChange={(e) => setEnd('numero', e.target.value)}

@@ -68,6 +68,7 @@ const SECOES: SecaoLegal[] = [
       'Em todos esses casos, o Asaas administra por conta própria os dados que recebe e responde pelo tratamento que realiza, conforme a legislação aplicável e a política de privacidade dele. A prefeitura recebe os dados da nota fiscal por força da legislação tributária.',
       'Com autoridades, quando houver obrigação legal ou ordem judicial.',
       'Com o Google, somente se o usuário autorizar a integração com o Google Calendar. Nesse caso, são enviados apenas os dados de agenda necessários para criar e atualizar os eventos (título, data, horário e descrição do compromisso). Dados de prontuário, odontograma e financeiros nunca são enviados ao Google.',
+      'Com os serviços públicos de consulta de CEP ViaCEP e, se ele estiver indisponível, BrasilAPI, quando o CEP é digitado no cadastro de pacientes, profissionais, funcionários e convênios ou nos dados da clínica, para preencher o endereço. Apenas o CEP é enviado, sem nenhum outro dado pessoal. Esses serviços recebem o endereço IP de quem faz a consulta, como ocorre em qualquer acesso à internet.',
     ],
   },
   {
@@ -123,7 +124,7 @@ const SECOES: SecaoLegal[] = [
 export const Privacidade = () => (
   <PaginaLegal
     titulo="Política de Privacidade"
-    atualizacao="Última atualização: 18 de dezembro de 2026"
+    atualizacao="Última atualização: 24 de dezembro de 2026"
     introducao="Esta política explica como o Bokka trata os dados pessoais de quem usa o sistema, em linguagem simples e de acordo com a LGPD."
     secoes={SECOES}
     outra={{ para: '/termos', rotulo: 'Termos de Serviço' }}

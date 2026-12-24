@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
@@ -11,7 +11,8 @@ import type { Endereco } from '../../types';
 import { GrupoOpcoes } from '../relatorios/FiltrosRelatorio';
 import { Button } from '../ui/Button';
 import { Card, CardHeader } from '../ui/Card';
-import { CepInput, CnpjInput, CpfInput, EmailInput, Input, PhoneInput } from '../ui/Field';
+import { CnpjInput, CpfInput, EmailInput, Input, PhoneInput } from '../ui/Field';
+import { CampoCep } from '../endereco/CampoCep';
 import { SkeletonTableRows } from '../ui/Skeleton';
 import { bokkaToast } from '../ui/Toast';
 
@@ -85,6 +86,7 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
     setV((a) => ({ ...a, [k]: valor }));
     limparErro(k);
   };
+  const refNumero = useRef<HTMLInputElement>(null);
   const setEnd = (k: keyof Endereco, valor: string) => {
     setV((a) => ({ ...a, endereco: { ...(a.endereco ?? {}), [k]: valor } }));
     limparErro(`endereco.${k}`);
@@ -186,9 +188,17 @@ const Formulario = ({ inicial }: { inicial: DadosClinica }) => {
           error={erros.emailContato}
           containerClassName={pf ? 'sm:col-span-6' : 'sm:col-span-3'}
         />
-        <CepInput label="CEP" value={end.cep ?? ''} onChange={(x) => setEnd('cep', x)} error={erros['endereco.cep']} containerClassName="sm:col-span-2" />
+        <CampoCep
+          value={end.cep ?? ''}
+          onChange={(x) => setEnd('cep', x)}
+          endereco={end}
+          aoPreencher={setEnd}
+          refNumero={refNumero}
+          error={erros['endereco.cep']}
+          containerClassName="sm:col-span-2"
+        />
         <Input label="Logradouro" value={end.logradouro ?? ''} onChange={(e) => setEnd('logradouro', e.target.value)} error={erros['endereco.logradouro']} containerClassName="sm:col-span-4" />
-        <Input label="Número" value={end.numero ?? ''} onChange={(e) => setEnd('numero', e.target.value)} error={erros['endereco.numero']} containerClassName="sm:col-span-1" />
+        <Input ref={refNumero} label="Número" value={end.numero ?? ''} onChange={(e) => setEnd('numero', e.target.value)} error={erros['endereco.numero']} containerClassName="sm:col-span-1" />
         <Input label="Complemento" value={end.complemento ?? ''} onChange={(e) => setEnd('complemento', e.target.value)} error={erros['endereco.complemento']} containerClassName="sm:col-span-2" />
         <Input label="Bairro" value={end.bairro ?? ''} onChange={(e) => setEnd('bairro', e.target.value)} error={erros['endereco.bairro']} containerClassName="sm:col-span-3" />
         <Input label="Cidade" value={end.cidade ?? ''} onChange={(e) => setEnd('cidade', e.target.value)} error={erros['endereco.cidade']} containerClassName="sm:col-span-4" />

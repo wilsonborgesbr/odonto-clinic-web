@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Plus,
@@ -19,7 +19,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal, ConfirmModal } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
 import {
-  CepInput,
   CnpjInput,
   EmailInput,
   Input,
@@ -65,6 +64,7 @@ import {
 import { nomeProcLabel } from '../../lib/procedimentoLabels';
 import type { Convenio, NomeProcedimentoEnum, Endereco } from '../../types';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { CampoCep } from '../../components/endereco/CampoCep';
 
 interface ProcedureGroup {
   label: string;
@@ -342,6 +342,8 @@ const ConvenioForm = ({
   const set = <K extends keyof Convenio>(k: K, v: Convenio[K]) =>
     setValues((prev) => ({ ...prev, [k]: v }));
 
+  const refNumero = useRef<HTMLInputElement>(null);
+
   const setEnd = (k: keyof Endereco, v: string) =>
     setValues((prev) => ({
       ...prev,
@@ -492,10 +494,12 @@ const ConvenioForm = ({
           Endereço
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <CepInput
-            label="CEP"
+          <CampoCep
             value={values.endereco?.cep ?? ''}
             onChange={(v) => setEnd('cep', v)}
+            endereco={values.endereco}
+            aoPreencher={setEnd}
+            refNumero={refNumero}
             error={errors['endereco.cep']}
             containerClassName="sm:col-span-2"
           />
@@ -506,6 +510,7 @@ const ConvenioForm = ({
             containerClassName="sm:col-span-4"
           />
           <Input
+            ref={refNumero}
             label="Número"
             value={values.endereco?.numero ?? ''}
             onChange={(e) => setEnd('numero', e.target.value)}
