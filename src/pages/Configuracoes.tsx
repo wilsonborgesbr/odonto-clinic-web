@@ -9,6 +9,7 @@ import {
   Building2,
   Tags,
   Plug,
+  FileText,
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { bokkaToast } from '../components/ui/Toast';
@@ -17,6 +18,7 @@ import { AsaasFiscalCard } from '../components/integracoes/AsaasFiscalCard';
 import { GoogleCalendarCard } from '../components/integracoes/GoogleCalendarCard';
 import { TabelaParticularCard } from '../components/configuracoes/TabelaParticularCard';
 import { DadosClinicaCard } from '../components/configuracoes/DadosClinicaCard';
+import { OrcamentosCard } from '../components/configuracoes/OrcamentosCard';
 import { useAuth } from '../context/AuthContext';
 import { Abas, type ItemAba } from '../components/ui/Abas';
 import { useTermoClinica, useTermoClinicaPronto } from '../hooks/useTermoClinica';
@@ -40,7 +42,7 @@ const DEFAULTS: Prefs = {
 
 const PREFS_KEY = 'bokka:preferences';
 
-type Secao = 'clinica' | 'precos' | 'integracoes' | 'notificacoes';
+type Secao = 'clinica' | 'precos' | 'orcamentos' | 'integracoes' | 'notificacoes';
 
 const readPrefs = (): Prefs => {
   try {
@@ -80,6 +82,7 @@ export const Configuracoes = () => {
     ...(hasPermissao('TABELA_PRECOS') || hasPermissao('PROCEDIMENTOS')
       ? [{ id: 'precos' as const, rotulo: 'Tabela de preços', icone: <Tags className="h-4 w-4" strokeWidth={1.75} /> }]
       : []),
+    ...(ehDono ? [{ id: 'orcamentos' as const, rotulo: 'Orçamentos', icone: <FileText className="h-4 w-4" strokeWidth={1.75} /> }] : []),
     { id: 'integracoes', rotulo: 'Integrações', icone: <Plug className="h-4 w-4" strokeWidth={1.75} /> },
     ...(temNotificacoes
       ? [{ id: 'notificacoes' as const, rotulo: 'Notificações', icone: <Bell className="h-4 w-4" strokeWidth={1.75} /> }]
@@ -116,6 +119,8 @@ export const Configuracoes = () => {
           {secao === 'clinica' && <DadosClinicaCard />}
 
           {secao === 'precos' && <TabelaParticularCard />}
+
+          {secao === 'orcamentos' && <OrcamentosCard />}
 
           {secao === 'integracoes' && (
             <>

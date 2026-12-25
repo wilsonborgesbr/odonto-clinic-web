@@ -39,7 +39,7 @@ const ATALHOS: AtalhoPeriodo[] = ['MES_ATUAL', 'MES_PASSADO', 'ULTIMOS_3_MESES',
 
 const TITULO = 'Procedimentos e orçamentos';
 const DESCRICAO =
-  'Orçamentos cadastrados no período, quantos viraram tratamento e os procedimentos concluídos, por tipo de procedimento.';
+  'Orçamentos do período, quantos viraram tratamento e os procedimentos concluídos, por tipo de procedimento.';
 
 const TOM_STATUS: Record<StatusProcedimentoEnum, TomBarra> = {
   ORCADO: 'neutro',
@@ -73,7 +73,7 @@ const SituacaoOrcamentos = ({ dados }: { dados: RelatorioProcedimentosDTO }) => 
   return (
     <Card className="min-w-0 rounded-2xl p-5 lg:p-6" padded={false}>
       <h2 className="text-base font-semibold text-bokka-ink">Situação atual dos orçamentos</h2>
-      <p className="mt-0.5 text-xs text-bokka-ink-3">Orçamentos cadastrados no período, pelo status de hoje</p>
+      <p className="mt-0.5 text-xs text-bokka-ink-3">Orçamentos do período, pelo status de hoje</p>
       <div className="mt-4">
         <BarrasRelatorio
           legenda="Orçamentos do período por status"
@@ -180,7 +180,8 @@ export const ProcedimentosRelatorioPage = () => {
           <NotaRelatorio>
             <strong className="font-semibold text-bokka-ink">O relatório usa a situação de hoje.</strong> O sistema não
             guarda o histórico de mudança de status: um orçamento do período que foi concluído depois aparece como
-            concluído. Convertido é o orçamento que está agendado, em andamento ou concluído. Os concluídos contam pela
+            concluído. Orçamentos são os procedimentos lançados na ficha no período e os itens ainda não aprovados de orçamentos
+            enviados. Convertido é o que foi aprovado em orçamento ou está agendado, em andamento ou concluído. Os concluídos contam pela
             data de realização, mesmo que o orçamento seja de outro período.
           </NotaRelatorio>
 
@@ -189,7 +190,7 @@ export const ProcedimentosRelatorioPage = () => {
             filtrosInvalidos={!filtros.valido}
             vazio={vazio}
             tituloVazio="Nenhum orçamento nem procedimento concluído neste período"
-            textoVazio="Os procedimentos cadastrados na ficha dos pacientes aparecem aqui. Escolha outro período."
+            textoVazio="Os procedimentos lançados na ficha e os itens de orçamentos enviados aparecem aqui. Escolha outro período."
           >
             {dados && (
               <>
@@ -202,7 +203,7 @@ export const ProcedimentosRelatorioPage = () => {
                   <IndicadorRelatorio
                     rotulo="Convertidos"
                     valor={inteiro(dados.totais.convertidos)}
-                    apoio={`${moeda(dados.totais.valorConvertido, mascarado)} em tratamento.`}
+                    apoio={`${moeda(dados.totais.valorConvertido, mascarado)} aprovados ou em tratamento.`}
                   />
                   <IndicadorRelatorio
                     rotulo="Taxa de conversão"
@@ -219,6 +220,15 @@ export const ProcedimentosRelatorioPage = () => {
                     apoio={`${moeda(dados.totais.valorConcluido, mascarado)} em procedimentos realizados.`}
                   />
                 </div>
+
+                {!!dados.totais.aprovadosSemAgenda && (
+                  <NotaRelatorio>
+                    {dados.totais.aprovadosSemAgenda === 1
+                      ? '1 procedimento aprovado em orçamento ainda não tem consulta marcada.'
+                      : `${inteiro(dados.totais.aprovadosSemAgenda)} procedimentos aprovados em orçamento ainda não têm consulta marcada.`}{' '}
+                    Eles já contam como convertidos.
+                  </NotaRelatorio>
+                )}
 
                 {dados.totais.concluidosSemData > 0 && (
                   <NotaRelatorio>

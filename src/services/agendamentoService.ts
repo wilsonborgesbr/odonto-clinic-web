@@ -4,7 +4,7 @@ import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
 import { produtividadeKeys } from './produtividadeService';
 import { invalidarRelatorios } from './relatorioService';
-import type { Agendamento, PageResponse } from '../types';
+import type { Agendamento, PageResponse, ProcedimentoAprovado } from '../types';
 
 export interface ListarAgendamentosParams {
   pagina?: number;
@@ -45,6 +45,18 @@ export const agendamentoService = {
   marcarConfirmacaoEnviada: async (id: string) =>
     (await api.post<Agendamento>(`/api/agendamentos/${id}/confirmacao-enviada`)).data,
 };
+
+/** Procedimentos de orçamento aprovado que ainda pedem consulta. A recepção acessa; não traz valor. */
+export const useProcedimentosAprovados = (pacienteId: string | undefined) =>
+  useQuery({
+    queryKey: [...agendamentoKeys.all, 'aprovados', pacienteId ?? ''],
+    queryFn: async () =>
+      (await api.get<ProcedimentoAprovado[]>('/api/agendamentos/procedimentos-aprovados', { params: { pacienteId } })).data,
+    enabled: !!pacienteId,
+    // Se falhar, o formulário continua aberto e avisa, com nova tentativa
+    throwOnError: false,
+    retry: 1,
+  });
 
 export const agendamentoKeys = {
   all: ['agendamentos'] as const,

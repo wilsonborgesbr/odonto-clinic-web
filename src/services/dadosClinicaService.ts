@@ -23,10 +23,14 @@ export interface DadosClinica {
 const ROTA = '/api/clinica/dados';
 export const dadosClinicaKeys = { all: ['dados-clinica'] as const };
 
-export const useDadosClinica = (enabled = true) =>
+export const buscarDadosClinica = async () => (await api.get<DadosClinica>(ROTA)).data;
+
+export const useDadosClinica = (enabled = true, { semDerrubarPagina = false } = {}) =>
   useQuery({
+    // Onde o dado é acessório, a falta de conexão não pode trocar a página pela tela de erro
+    ...(semDerrubarPagina && { throwOnError: false }),
     queryKey: dadosClinicaKeys.all,
-    queryFn: async () => (await api.get<DadosClinica>(ROTA)).data,
+    queryFn: buscarDadosClinica,
     enabled,
     // Também define o termo (clínica ou consultório) no topo e nos menus: muda pouco
     staleTime: 5 * 60_000,

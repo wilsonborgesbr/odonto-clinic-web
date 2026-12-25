@@ -52,6 +52,7 @@ export const montarRelatorioProcedimentos = (
     contexto: [
       periodo,
       `situação atual dos orçamentos do período: ${status}`,
+      ...(d.totais.aprovadosSemAgenda ? [`aprovados ainda sem consulta: ${inteiro(d.totais.aprovadosSemAgenda)}`] : []),
       ...(d.totais.concluidosSemData > 0 ? [textoSemData(d.totais.concluidosSemData)] : []),
     ].join(' · '),
     periodo,

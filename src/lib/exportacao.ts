@@ -7,6 +7,7 @@
 import iconeMarca from '../assets/marca/icone-k2-claro.svg';
 import logotipoMarca from '../assets/marca/logotipo-L2-claro.svg';
 import { dataHoraBrasil } from './fusoBrasil';
+import { desenharLogoClinica, type LogoPdf } from './pdfCabecalho';
 import { comGeradorCarregando } from './recargaPorArquivo';
 
 /** A biblioteca de Excel/PDF não pôde ser baixada (sem internet, bloqueio de rede). */
@@ -18,7 +19,7 @@ export class ErroCarregarGerador extends Error {
 }
 
 /** A falha já vira mensagem aqui; por isso o script de recarga do index.html não recarrega a página por ela. */
-const carregar = <T>(importar: () => Promise<T>): Promise<T> =>
+export const carregar = <T>(importar: () => Promise<T>): Promise<T> =>
   comGeradorCarregando(importar).catch(() => {
     throw new ErroCarregarGerador();
   });
@@ -64,7 +65,7 @@ export interface RelatorioTabular {
   periodo: string;
   nomeClinica?: string;
   /** Logotipo da clínica no cabeçalho do PDF; sem ele, o logotipo do Bokka. */
-  logoClinica?: { dataUrl: string; formato: 'PNG' | 'JPEG'; largura: number; altura: number } | null;
+  logoClinica?: LogoPdf | null;
   geradoEm: Date;
   /** Rótulo e valor principal (ex.: "Total no período", 128). */
   resumoRotulo: string;
@@ -368,18 +369,7 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
   // 1. Cabeçalho: logotipo da clínica (até 10 x 50 mm, proporção mantida) ou a marca do Bokka (7 mm de altura,
   // centrada na linha do Gerado em), data de geração e filete
   const ALTURA_MARCA = 7;
-  const logo = r.logoClinica;
-  let comLogoClinica = false;
-  if (logo && logo.largura > 0 && logo.altura > 0) {
-    const escala = Math.min(10 / logo.altura, 50 / logo.largura);
-    const alturaLogo = logo.altura * escala;
-    try {
-      doc.addImage(logo.dataUrl, logo.formato, MARGEM, 15.5 - alturaLogo / 2, logo.largura * escala, alturaLogo, 'logo-clinica', 'SLOW');
-      comLogoClinica = true;
-    } catch {
-      // Imagem recusada pelo jsPDF (arquivo corrompido ou formato inesperado): segue com a marca do Bokka
-    }
-  }
+  const comLogoClinica = desenharLogoClinica(doc, r.logoClinica, { x: MARGEM, centroY: 15.5, alturaMax: 10, larguraMax: 50 }) > 0;
   if (!comLogoClinica && marca) {
     doc.addImage(marca, 'PNG', MARGEM, 12, (ALTURA_MARCA * LARGURA_MARCA) / MARCA.icone, ALTURA_MARCA, 'marca-bokka', 'SLOW');
   } else if (!comLogoClinica) {

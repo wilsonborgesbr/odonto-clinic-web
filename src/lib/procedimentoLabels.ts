@@ -1,4 +1,4 @@
-import type { NomeProcedimentoEnum, StatusProcedimentoEnum } from '../types';
+import type { RegiaoEnum, NomeProcedimentoEnum, StatusProcedimentoEnum } from '../types';
 
 export const nomeProcLabel: Record<NomeProcedimentoEnum, string> = {
   RESTAURACAO_RESINA: 'Restauração em resina',
@@ -62,3 +62,10 @@ export const statusOptions = (Object.keys(statusLabel) as StatusProcedimentoEnum
   value: s,
   label: statusLabel[s],
 }));
+
+export const regiaoLabel: Record<RegiaoEnum, string> = {
+  SUPERIOR: 'Superior',
+  INFERIOR: 'Inferior',
+  ANTERIOR: 'Anterior',
+  POSTERIOR: 'Posterior',
+};

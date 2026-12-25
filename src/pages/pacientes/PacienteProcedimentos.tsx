@@ -47,13 +47,16 @@ import { usePodeCobrarAsaas } from '../../hooks/usePodeCobrarAsaas';
 import { usePodeEmitirNotaFiscal } from '../../hooks/usePodeEmitirNotaFiscal';
 import { contaElegivelNota } from '../../lib/notaFiscalAsaas';
 import { useContasReceberPorPaciente } from '../../services/financeiroService';
+import { numeroOrcamento } from './orcamentos/comum';
 import { CobrancaProcedimentoModal } from './CobrancaProcedimentoModal';
 import type { AlvoCobrancaProcedimento, EtapaCobrancaProcedimento } from './CobrancaProcedimentoModal';
 import type { MarcaNoSeletor } from '../../hooks/useMarcarDenteAposSalvar';
 import { ApiError } from '../../lib/api';
 import { formatDate, formatCurrency, cn } from '../../lib/utils';
 import { resumoParcelas } from '../../lib/parcelamento';
-import { nomeProcLabel, statusLabel, nomeProcOptions } from '../../lib/procedimentoLabels';
+import { nomeProcLabel, statusLabel, nomeProcOptions,
+  regiaoLabel,
+} from '../../lib/procedimentoLabels';
 import type {
   Procedimento,
   NomeProcedimentoEnum,
@@ -82,12 +85,6 @@ const statusTone: Record<StatusProcedimentoEnum, BadgeTone> = {
   CANCELADO: 'danger',
 };
 
-const regiaoLabel: Record<RegiaoEnum, string> = {
-  SUPERIOR: 'Superior',
-  INFERIOR: 'Inferior',
-  ANTERIOR: 'Anterior',
-  POSTERIOR: 'Posterior',
-};
 
 const allRegioes: RegiaoEnum[] = ['SUPERIOR', 'INFERIOR', 'ANTERIOR', 'POSTERIOR'];
 const allStatus: StatusProcedimentoEnum[] = ['ORCADO', 'AGENDADO', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO'];
@@ -167,7 +164,8 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
     if (!comFinanceiro || !item.id || !paciente || !contas) return null;
     if (paciente.tipoPaciente === 'CONVENIO' || item.convenioId || item.status === 'CANCELADO' || !(item.valor && item.valor > 0)) return null;
     const doProcedimento = contas.filter((c) => c.procedimentoId === item.id);
-    if (doProcedimento.length === 0) return 'gerar';
+    // Aprovado por orçamento: as contas vêm da aprovação, nunca do lançamento avulso
+    if (doProcedimento.length === 0) return item.aprovadoEm ? null : 'gerar';
     const temAberta = doProcedimento.some(
       (c) => c.status !== 'PAGO' && c.status !== 'CANCELADO' && c.valorTotal - (c.valorPago ?? 0) > 0.004,
     );
@@ -281,6 +279,14 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                           {item.dente ? `Dente ${item.dente}` : ''}
                         </p>
                       )}
+                      {item.aprovadoEm && item.orcamentoId && (
+                        <Link
+                          to={`/pacientes/${pacienteId}/orcamentos/${item.orcamentoId}`}
+                          className="mt-0.5 block w-fit text-[11px] font-semibold text-bokka-primary-text hover:underline"
+                        >
+                          Orçamento nº {numeroOrcamento(item.orcamentoNumero ?? 0)} aprovado
+                        </Link>
+                      )}
                       <div className="mt-1 flex items-center gap-2 flex-wrap">
                         <span
                           className={cn(
@@ -364,7 +370,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                         >
                           <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                         </button>
-                        <button
+                        {!item.aprovadoEm && <button
                           type="button"
                           onClick={() =>
                             setConfirmar({
@@ -378,7 +384,7 @@ export const PacienteProcedimentos = ({ pacienteId, financeiro }: PacienteProced
                           title="Excluir"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -597,7 +603,7 @@ export const ProcedimentoFormInline = ({
           : dentistaId
             ? { dentistaId }
             : {};
-      const payload: Procedimento = {
+      const digitado: Procedimento = {
         ...semDentista,
         ...dentista,
         dente: unicoDente ?? '',
@@ -617,6 +623,18 @@ export const ProcedimentoFormInline = ({
               numeroParcelas: values.tipoPagamento === 'PARCELADO' ? (values.numeroParcelas ?? 2) : undefined,
             }),
       };
+      // Aprovado por orçamento: o que veio dele volta exatamente como estava (o servidor recusa a troca)
+      const payload: Procedimento = initial?.aprovadoEm
+        ? {
+            ...digitado,
+            nomeProcedimento: initial.nomeProcedimento,
+            convenioId: undefined,
+            valor: initial.valor,
+            tipoPagamento: initial.tipoPagamento,
+            numeroParcelas: initial.numeroParcelas,
+            dataPrimeiroPagamento: initial.dataPrimeiroPagamento,
+          }
+        : digitado;
       await onSubmit(payload, marcouNoSeletor && unicoDente ? { dente: unicoDente, faces: facesDoDente, condicao: selecao.condicao } : undefined);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -649,6 +667,8 @@ export const ProcedimentoFormInline = ({
             onChange={(e) => set('nomeProcedimento', e.target.value as NomeProcedimentoEnum)}
             options={nomeProcOptions}
             error={errors.nomeProcedimento}
+            disabled={!!initial?.aprovadoEm}
+            hint={initial?.aprovadoEm ? 'Definido pelo orçamento aprovado.' : undefined}
             containerClassName="sm:col-span-2"
           />
           <Input
@@ -811,7 +831,17 @@ export const ProcedimentoFormInline = ({
         </div>
       </section>
 
-      {!pacienteQ.isLoading && (
+      {initial?.aprovadoEm && (
+        <section>
+          <h3 className="text-sm font-semibold text-bokka-ink mb-3">Pagamento</h3>
+          <div className="text-sm text-bokka-primary-text bg-bokka-primary-soft/50 border border-bokka-primary/15 rounded-md px-3 py-2">
+            Valor e parcelas vêm do orçamento nº {numeroOrcamento(initial.orcamentoNumero ?? 0)}, já aprovado. Valor do
+            procedimento: {formatCurrency(initial.valor)}.
+          </div>
+        </section>
+      )}
+
+      {!pacienteQ.isLoading && !initial?.aprovadoEm && (
         <section>
           <h3 className="text-sm font-semibold text-bokka-ink mb-3">Pagamento</h3>
           {convenio.podeEscolher && (
