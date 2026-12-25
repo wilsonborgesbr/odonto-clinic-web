@@ -25,6 +25,7 @@ const SECOES: SecaoLegal[] = [
       'Pacientes: identificação (nome, documento de identificação, data de nascimento), contato, endereço e convênio.',
       'Dados de saúde: prontuário odontológico, odontograma, procedimentos e observações clínicas.',
       'Agendamentos: datas, horários, dentista responsável e status das consultas.',
+      'Foto de perfil, quando o usuário decide incluí-la, e fotos de cadastro de pacientes, dentistas e funcionários, quando a clínica as inclui.',
       'Dados financeiros: valores, formas de pagamento, contas a receber e a pagar, e movimentação de caixa.',
       'Dados de cobrança: quando a clínica emite cobranças aos pacientes pelo sistema, nome, CPF ou CNPJ, e-mail, celular e endereço do pagador, além do valor, do vencimento e da situação do pagamento.',
       'Dados fiscais: quando a clínica emite nota fiscal de serviço pelo sistema, nome, CPF e endereço do paciente ou do responsável financeiro, além do valor, da descrição do serviço e da situação da nota.',
@@ -83,6 +84,7 @@ const SECOES: SecaoLegal[] = [
     paragrafos: [
       'Os dados ficam armazenados enquanto a conta da clínica estiver ativa. Os registros de prontuário podem ter prazo mínimo de guarda definido em lei ou em normas dos conselhos profissionais, e nesse caso serão mantidos pelo período exigido.',
       'Após o encerramento da conta, o assinante pode solicitar, pelo e-mail de contato, a exclusão ou a anonimização dos dados que não precisem ser mantidos por obrigação legal.',
+      'Quando o usuário deixa de ter acesso a todas as clínicas, a foto de perfil é excluída após 30 dias. As fotos de cadastro incluídas pela clínica seguem o prazo dos demais dados dela. Cópias de segurança podem conter a foto até serem substituídas.',
     ],
   },
   {
@@ -100,7 +102,7 @@ const SECOES: SecaoLegal[] = [
   {
     titulo: 'Como exercer os direitos',
     paragrafos: [
-      'Os pedidos são atendidos mediante solicitação formal ao e-mail de contato, e não por uma função automática do sistema. Cada pedido é analisado e respondido conforme a LGPD, e poderemos pedir a confirmação da identidade do solicitante.',
+      'O usuário pode excluir a própria conta na tela de perfil, exceto o proprietário de clínica ativa. Quando essa opção não estiver disponível, e para os demais pedidos, o atendimento é feito mediante solicitação formal ao e-mail de contato. Cada pedido é analisado e respondido conforme a LGPD, e poderemos pedir a confirmação da identidade do solicitante.',
       'Quando os dados forem de pacientes de uma clínica, a controladora é a clínica, e o pedido deve ser feito a ela. O Bokka, como operador, auxilia a clínica no atendimento.',
     ],
   },
