@@ -88,7 +88,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-40 w-[248px] bg-bokka-surface border-r border-bokka-border flex flex-col',
-          'transform transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:z-auto',
+          'transform transition-transform duration-200 ease-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:z-auto',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
