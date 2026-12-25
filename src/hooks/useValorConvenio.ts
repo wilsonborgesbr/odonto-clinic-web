@@ -10,7 +10,8 @@ interface Args {
   paciente: Paciente | undefined;
   initial: Procedimento | null;
   pacienteId: string;
-  nomeProcedimento: NomeProcedimentoEnum;
+  /** Vazio enquanto nada foi escolhido: a forma de cobrança já aparece, sem sugerir valor. */
+  nomeProcedimento: NomeProcedimentoEnum | '';
   valor: number | undefined;
   setValor: (v: number) => void;
   /** Lança sempre como particular (paciente misto no lançamento rápido); paciente CONVENIO continua pelo convênio. */
@@ -37,7 +38,7 @@ export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimen
 
   // Na edição, só sugere quando o procedimento ou a forma mudam: o valor gravado é o retrato do preço.
   const deveSugerir =
-    !!paciente && (forma === 'PARTICULAR' || !!convenioId) &&
+    !!paciente && !!nomeProcedimento && (forma === 'PARTICULAR' || !!convenioId) &&
     (!initial?.id || nomeProcedimento !== initial.nomeProcedimento || (formaInicial ?? forma) !== forma);
 
   const buscar = useBuscarValorSugerido();
@@ -51,7 +52,7 @@ export const useValorConvenio = ({ paciente, initial, pacienteId, nomeProcedimen
   });
 
   useEffect(() => {
-    if (!deveSugerir) {
+    if (!deveSugerir || !nomeProcedimento) {
       setSugestao(null);
       return;
     }

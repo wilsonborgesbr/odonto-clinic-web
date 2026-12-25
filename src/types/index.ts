@@ -766,6 +766,10 @@ export interface Procedimento {
   tipoPagamento?: TipoPagamentoProcedimentoEnum;
   numeroParcelas?: number;
   dataPrimeiroPagamento?: string;
+  /** Só leitura: preenchidos quando o procedimento nasceu da aprovação de um orçamento. */
+  orcamentoId?: string | null;
+  orcamentoNumero?: number | null;
+  aprovadoEm?: string | null;
   numeroDeSessoes?: number;
   sessaoAtual?: number;
   observacoesTecnicas?: string;
@@ -1810,6 +1814,8 @@ export interface RelatorioProcedimentosDTO {
     valorConcluido: number;
     /** Orçamentos do período concluídos sem data de realização (fora de `concluidos`). */
     concluidosSemData: number;
+    /** Aprovados por orçamento que ainda não têm consulta (já contam em `convertidos`). */
+    aprovadosSemAgenda?: number;
     /** Os 5 status, sempre na mesma ordem. */
     porStatus: { status: StatusProcedimentoEnum; quantidade: number }[];
   };
@@ -2268,4 +2274,245 @@ export interface RelatorioFaturamentoDentistasDTO {
   /** Sempre presente (zerado quando não há). */
   semDentista: FaturamentoDentistaBase & { participacao: number | null };
   totais: FaturamentoDentistaBase & { comissao: number; diarias: number; remuneracaoTotal: number; margemAposComissao: number };
+}
+
+// ==========================================
+// ORÇAMENTOS (docs/plano-orcamento-paciente.md, seção 3). Valores em centavos.
+// ==========================================
+export type StatusOrcamento =
+  | 'RASCUNHO'
+  | 'ENVIADO'
+  | 'SUBSTITUIDO'
+  | 'APROVANDO'
+  | 'APROVADO'
+  | 'APROVADO_PARCIAL'
+  | 'DESFAZENDO'
+  | 'RECUSADO';
+
+/** VENCIDO não é gravado: o servidor calcula a partir do enviado e da validade. */
+export type SituacaoOrcamento = StatusOrcamento | 'VENCIDO';
+
+export type AcaoOrcamento =
+  | 'EDITAR'
+  | 'EXCLUIR'
+  | 'ENVIAR'
+  | 'ENVIAR_WHATSAPP'
+  | 'NOVA_VERSAO'
+  | 'DUPLICAR'
+  | 'RECUSAR'
+  | 'REABRIR'
+  | 'APROVAR'
+  | 'CONCLUIR_APROVACAO'
+  | 'DESFAZER'
+  | 'CONCLUIR_CORRECAO';
+
+export type EventoOrcamento =
+  | 'CRIADO'
+  | 'ENVIADO'
+  | 'WHATSAPP'
+  | 'SUBSTITUIDO'
+  | 'SUBSTITUICAO_DESFEITA'
+  | 'APROVADO'
+  | 'APROVACAO_DESFEITA'
+  | 'RECUSADO'
+  | 'REABERTO';
+
+export interface HistoricoOrcamento {
+  evento: EventoOrcamento;
+  por: AutorOrcamento;
+  descontoTipo: TipoDesconto | null;
+  descontoValor: number | null;
+  descontoPor: AutorOrcamento | null;
+}
+
+/** Dados do paciente e da clínica gravados no envio. */
+export interface RetratoOrcamento {
+  pacienteNome: string;
+  clinicaNome: string;
+  clinicaDocumento: string | null;
+  clinicaTelefone: string | null;
+  clinicaEmail: string | null;
+  clinicaEndereco: Endereco | null;
+}
+
+/** Vencimento das condições aprovadas; parcela 0 é a entrada. */
+export interface VencimentoOrcamento {
+  parcela: number;
+  parcelas: number;
+  vencimento: string;
+  formaPagamento: FormaPagamentoEnum;
+  valorCentavos: number;
+  divisao: { itemId: string; valorCentavos: number }[];
+}
+
+export type MotivoRecusaOrcamento =
+  | 'PRECO'
+  | 'PRAZO'
+  | 'OUTRO_PROFISSIONAL'
+  | 'DESISTENCIA'
+  | 'CANCELADO_PELA_CLINICA'
+  | 'OUTRO';
+
+/** Corpo da prévia e da aprovação. `totalEsperadoCentavos` é obrigatório só para aprovar. */
+export interface AprovarOrcamentoRequest {
+  revisao: number;
+  itensAprovados: string[];
+  dataResposta: string;
+  /** null quando o total do paciente é zero. */
+  pagamento: PagamentoOrcamento | null;
+  totalEsperadoCentavos?: number;
+}
+
+export interface PreviaAprovacao {
+  totalCentavos: number;
+  quantidadeContas: number;
+  vencimentos: VencimentoOrcamento[];
+}
+
+export interface RecusarOrcamentoRequest {
+  revisao: number;
+  dataResposta: string;
+  motivo: MotivoRecusaOrcamento | null;
+  anotacao: string | null;
+}
+
+/** Procedimento de orçamento aprovado que a agenda pode escolher (sem valor). */
+export interface ProcedimentoAprovado {
+  id: string;
+  nomeProcedimento: NomeProcedimentoEnum;
+  dente: string | null;
+  dentistaId: string | null;
+  dentistaNome: string | null;
+}
+
+export type TipoDesconto = 'PERCENTUAL' | 'VALOR';
+
+/** PERCENTUAL em centésimos de ponto (5% = 500); VALOR em centavos. */
+export interface DescontoOrcamento {
+  tipo: TipoDesconto;
+  valor: number;
+}
+
+export interface AutorOrcamento {
+  usuarioId: string;
+  nome: string;
+  em: string;
+}
+
+export interface PagamentoOrcamento {
+  entradaCentavos: number | null;
+  vencimentoEntrada: string | null;
+  numeroParcelas: number | null;
+  primeiroVencimento: string | null;
+  formaPagamento: FormaPagamentoEnum | null;
+}
+
+export interface ItemOrcamentoRequest {
+  id?: string;
+  nomeProcedimento: NomeProcedimentoEnum;
+  descricao: string | null;
+  dente: string | null;
+  faces: FaceDenteEnum[] | null;
+  regiao: RegiaoEnum | null;
+  dentistaId: string | null;
+  convenioId: string | null;
+  valorCentavos: number;
+  procedimentoOrigemId: string | null;
+}
+
+export interface ItemOrcamento extends ItemOrcamentoRequest {
+  id: string;
+  descontoCentavos: number;
+  liquidoCentavos: number;
+  /** Retrato gravado no envio; nulos no rascunho. */
+  procedimentoRotulo: string | null;
+  dentistaNome: string | null;
+  dentistaCro: string | null;
+  convenioNome: string | null;
+  /** Preenchidos na aprovação. */
+  aprovado: boolean | null;
+  procedimentoId: string | null;
+}
+
+export interface RascunhoOrcamentoRequest {
+  pacienteId: string;
+  revisao?: number;
+  itens: ItemOrcamentoRequest[];
+  desconto: DescontoOrcamento | null;
+  pagamento: PagamentoOrcamento | null;
+  validade: string | null;
+  previsaoInicio: string | null;
+  previsaoTermino: string | null;
+  observacoes: string | null;
+  /** Se o CPF ou CNPJ do estabelecimento sai no PDF. Congela no envio. */
+  exibirDocumentoClinica: boolean;
+}
+
+export interface Orcamento {
+  id: string;
+  pacienteId: string;
+  numero: number;
+  versao: number;
+  revisao: number;
+  status: StatusOrcamento;
+  situacao: SituacaoOrcamento;
+  itens: ItemOrcamento[];
+  desconto: DescontoOrcamento | null;
+  descontoPor: AutorOrcamento | null;
+  subtotalCentavos: number;
+  descontoCentavos: number;
+  totalCentavos: number;
+  totalConvenioCentavos: number;
+  pagamento: PagamentoOrcamento | null;
+  pagamentoAprovado: PagamentoOrcamento | null;
+  vencimentos: VencimentoOrcamento[] | null;
+  retrato: RetratoOrcamento | null;
+  historico: HistoricoOrcamento[];
+  validade: string;
+  previsaoInicio: string | null;
+  previsaoTermino: string | null;
+  observacoes: string | null;
+  /** Se o CPF ou CNPJ do estabelecimento sai no PDF. Congela no envio. */
+  exibirDocumentoClinica: boolean;
+  enviadoEm: string | null;
+  origemId: string | null;
+  sucessorId: string | null;
+  resposta: { data: string; motivo: MotivoRecusaOrcamento | null; anotacao: string | null; por: AutorOrcamento | null } | null;
+  acoes: AcaoOrcamento[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrcamentoResumo {
+  id: string;
+  numero: number;
+  versao: number;
+  status: StatusOrcamento;
+  situacao: SituacaoOrcamento;
+  quantidadeItens: number;
+  totalCentavos: number;
+  totalConvenioCentavos: number;
+  validade: string;
+  createdAt: string;
+  enviadoEm: string | null;
+  sucessorId: string | null;
+}
+
+/** Um procedimento "Orçado" que ainda pode entrar em um orçamento. */
+export interface ProcedimentoDisponivelOrcamento {
+  id: string;
+  nomeProcedimento: NomeProcedimentoEnum;
+  descricao: string | null;
+  dente: string | null;
+  faces: FaceDenteEnum[] | null;
+  regiao: RegiaoEnum | null;
+  dentistaId: string | null;
+  convenioId: string | null;
+  valorCentavos: number | null;
+  formaPagamento: FormaPagamentoEnum | null;
+}
+
+export interface ConfiguracaoOrcamento {
+  validadeDias: number | null;
+  observacaoPadrao: string | null;
 }

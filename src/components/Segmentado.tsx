@@ -23,6 +23,10 @@ interface SegmentadoProps<T extends string> {
   valor: T;
   onValor: (v: T) => void;
   className?: string;
+  /** Altura de um campo de formulário, para ficar ao lado de um. */
+  compacto?: boolean;
+  /** Id do texto de apoio do grupo. */
+  descritoPor?: string;
 }
 
 /** Grupo de radios com cara de botões lado a lado (como começar, plano e ciclo, no cadastro e na página de pagamento). */
@@ -34,15 +38,20 @@ export const Segmentado = <T extends string>({
   valor,
   onValor,
   className,
+  compacto = false,
+  descritoPor,
 }: SegmentadoProps<T>) => (
-  <fieldset className={cn('m-0 p-0 border-0 min-w-0', className)}>
+  <fieldset className={cn('m-0 p-0 border-0 min-w-0', className)} aria-describedby={descritoPor}>
     <legend className={legendaOculta ? 'sr-only' : 'mb-1.5 p-0 text-[15px] font-semibold text-bokka-ink'}>{legenda}</legend>
     <div
-      className="grid gap-1 p-1 rounded-xl bg-bokka-surface-3"
+      className={cn('grid gap-1 rounded-xl bg-bokka-surface-3', compacto ? 'p-0.5' : 'p-1')}
       style={{ gridTemplateColumns: `repeat(${opcoes.length}, minmax(0, 1fr))` }}
     >
       {opcoes.map((o) => (
-        <label key={o.valor} className={cn(opcaoBase, o.valor === valor ? opcaoMarcada : opcaoLivre)}>
+        <label
+          key={o.valor}
+          className={cn(opcaoBase, compacto && 'min-h-10 sm:min-h-9', o.valor === valor ? opcaoMarcada : opcaoLivre)}
+        >
           <input
             type="radio"
             name={nome}

@@ -34,6 +34,22 @@ export const mensagemConfirmacao = (p: {
   );
 };
 
+/** "A Clínica X", "O Consultório Y" ou, para outros nomes (inclusive de pessoa), "A equipe de Z". */
+const comArtigo = (nome: string): string => {
+  if (/^cl[ií]nica\b/i.test(nome)) return `A ${nome}`;
+  if (/^(consult[oó]rio|instituto|centro|espa[cç]o)\b/i.test(nome)) return `O ${nome}`;
+  return `A equipe de ${nome}`;
+};
+
+/** Aviso de orçamento pronto: sem procedimento, dente ou valor (LGPD). O número vai só no link. */
+export const mensagemOrcamento = (p: { paciente: string; clinica: string; validade: string }): string => {
+  const primeiroNome = p.paciente.trim().split(/\s+/)[0] ?? '';
+  return (
+    `Olá, ${primeiroNome}. ${comArtigo(p.clinica.trim())} preparou o seu orçamento, válido até ${p.validade}. ` +
+    'O documento será enviado em PDF nesta conversa. Em caso de dúvida, estamos à disposição.'
+  );
+};
+
 export const linkWhatsapp = (numero: string, mensagem: string): string =>
   `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 

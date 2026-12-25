@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Mail,
@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ChevronRight,
   Search,
+  FileText,
 } from 'lucide-react';
 import { Badge, AgendamentoStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -25,6 +26,8 @@ import { PacienteForm } from './PacienteForm';
 import { PacienteAnamneses } from './PacienteAnamneses';
 import { PacienteDocumentos } from './PacienteDocumentos';
 import { PacienteProcedimentos } from './PacienteProcedimentos';
+import { OrcamentosAba } from './orcamentos/OrcamentosAba';
+import { Abas } from '../../components/ui/Abas';
 import { bokkaToast } from '../../components/ui/Toast';
 import {
   usePaciente,
@@ -62,6 +65,8 @@ export const PacienteDetalhePage = () => {
   const canDocumentos = hasPermissao('DOCUMENTOS');
   const canOdontograma = hasPermissao('ODONTOGRAMA');
   const canProcedimentos = hasPermissao('PROCEDIMENTOS');
+  const [params, setParams] = useSearchParams();
+  const aba = canProcedimentos && params.get('aba') === 'orcamentos' ? 'orcamentos' : 'geral';
   const agendamentosQ = useAgendamentosPorPaciente(id, { enabled: canAgendamentos });
   const odontogramasQ = useOdontogramasPorPaciente(id, { enabled: canOdontograma });
 
@@ -315,6 +320,32 @@ export const PacienteDetalhePage = () => {
             </div>
           </div>
 
+          {canProcedimentos && (
+            <Abas
+              itens={[
+                { id: 'geral', rotulo: 'Visão geral', icone: <UserIcon className="h-4 w-4" strokeWidth={1.75} /> },
+                { id: 'orcamentos', rotulo: 'Orçamentos', icone: <FileText className="h-4 w-4" strokeWidth={1.75} /> },
+              ]}
+              valor={aba}
+              onValor={(a) => setParams(a === 'geral' ? {} : { aba: a }, { replace: true })}
+              rotulo="Seções do paciente"
+              prefixo="paciente"
+            />
+          )}
+
+          {aba === 'orcamentos' && (
+            <div id="paciente-painel-orcamentos" role="tabpanel" aria-labelledby="paciente-aba-orcamentos">
+              <OrcamentosAba key={paciente.id} pacienteId={paciente.id!} pacienteAtivo={!!paciente.ativo} />
+            </div>
+          )}
+
+          {aba === 'geral' && (
+          <div
+            id="paciente-painel-geral"
+            role={canProcedimentos ? 'tabpanel' : undefined}
+            aria-labelledby={canProcedimentos ? 'paciente-aba-geral' : undefined}
+            className="space-y-6"
+          >
           {/* Row 1: 3 cards */}
           <div className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', canAgendamentos && 'xl:grid-cols-3')}>
             {/* Card 1: Basic Info */}
@@ -467,6 +498,8 @@ export const PacienteDetalhePage = () => {
               </div>
               <AgendamentoStatusBadge status={proximoAgendamento.status} />
             </div>
+          )}
+          </div>
           )}
         </div>
       </div>

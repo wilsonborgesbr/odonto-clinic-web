@@ -48,6 +48,8 @@ const FaturamentoDentistasPage = lazy(() => import('./pages/relatorios/Faturamen
 const AssinaturaPage = lazy(() => import('./pages/assinatura/AssinaturaPage').then(m => ({ default: m.AssinaturaPage })));
 const PagamentoPage = lazy(() => import('./pages/assinatura/PagamentoPage').then(m => ({ default: m.PagamentoPage })));
 
+const OrcamentoPage = lazy(() => import('./pages/pacientes/orcamentos/OrcamentoPage').then(m => ({ default: m.OrcamentoPage })));
+
 const PageFallback = () => (
   <div className="flex items-center justify-center h-full min-h-[60vh]">
     <div className="w-8 h-8 border-3 border-bokka-primary border-t-transparent rounded-full animate-spin" />
@@ -114,6 +116,14 @@ const AppRoutes = () => (
             element={
               <RequirePermission permissao="PACIENTES">
                 <PacienteDetalhePage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/pacientes/:id/orcamentos/:orcamentoId"
+            element={
+              <RequirePermission permissao={['PACIENTES', 'PROCEDIMENTOS']} todas>
+                <OrcamentoPage />
               </RequirePermission>
             }
           />
