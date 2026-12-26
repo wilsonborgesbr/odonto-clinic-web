@@ -13,6 +13,7 @@ import { useAcessoLiberado } from '../services/assinaturaService';
 import { useDentistas } from '../services/dentistaService';
 import { useFuncionarios } from '../services/funcionarioService';
 import { useAgendamentos } from '../services/agendamentoService';
+import { hojeLocalIso } from '../lib/produtividade';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 import { rotuloCargo } from '../lib/cargoLabels';
@@ -32,7 +33,7 @@ const tipoStyle: Record<SearchResult['tipo'], { icon: React.ElementType; group: 
   paciente: { icon: User, group: 'Pacientes', tone: 'bg-bokka-primary-soft text-bokka-primary-text' },
   dentista: { icon: Stethoscope, group: 'Dentistas', tone: 'bg-bokka-success-soft text-bokka-success-ink' },
   funcionario: { icon: UserCog, group: 'Funcionários', tone: 'bg-bokka-warning-soft text-bokka-warning-ink' },
-  agendamento: { icon: CalendarDays, group: 'Agendamentos', tone: 'bg-bokka-primary-soft text-bokka-primary-text' },
+  agendamento: { icon: CalendarDays, group: 'Consultas de hoje em diante', tone: 'bg-bokka-primary-soft text-bokka-primary-text' },
 };
 
 const groupOrder: SearchResult['tipo'][] = ['paciente', 'dentista', 'funcionario', 'agendamento'];
@@ -72,7 +73,8 @@ export const GlobalSearch = () => {
     { enabled: canFuncionarios && liberada, auxiliar: true },
   );
   const agendamentosQ = useAgendamentos(
-    { pagina: 0, tamanho: 300, ordem: 'dataHoraInicio' },
+    // De hoje em diante: o limite não pode ser gasto com o histórico
+    { pagina: 0, tamanho: 300, ordem: 'dataHoraInicio', de: hojeLocalIso() },
     { enabled: canAgendamentos && liberada, auxiliar: true },
   );
   // Sem a permissão também não usa o que já estiver em cache.

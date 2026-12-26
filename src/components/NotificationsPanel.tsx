@@ -149,7 +149,8 @@ export const NotificationsPanel = () => {
   const receberQ = useContasReceber({ enabled: canFinanceiro && liberada, auxiliar: true });
   const pagarQ = useContasPagar({ enabled: canFinanceiro && liberada, auxiliar: true });
   const agendamentosQ = useAgendamentos(
-    { pagina: 0, tamanho: 200, ordem: 'dataHoraInicio' },
+    // As criadas por último: é o que o painel mostra
+    { pagina: 0, tamanho: 50, ordem: 'createdAt,desc' },
     { enabled: canAgendamentos && liberada, auxiliar: true },
   );
   // O alerta de estoque só consulta quando o plano inclui o estoque (no Start a rota responde 403)
@@ -161,7 +162,7 @@ export const NotificationsPanel = () => {
   // Só cadastros dos últimos 14 dias (a regra fina de 14 dias continua no filtro abaixo)
   const desde = useMemo(() => toDateIso(new Date(now - 14 * 86_400_000)), [now]);
   const pacientesQ = usePacientes(
-    { pagina: 0, tamanho: 50, desde, sort: 'createdAt,desc' },
+    { pagina: 0, tamanho: 50, desde, ordem: 'createdAt,desc' },
     { enabled: canPacientes && liberada, auxiliar: true },
   );
 

@@ -15,12 +15,11 @@ const RESUMO_MAX_IDS = 50;
 export interface ListarPacientesParams {
   pagina?: number;
   tamanho?: number;
+  /** Ordenação, ex.: 'createdAt,desc'. */
   ordem?: string;
   nome?: string;
   /** Só cadastros a partir deste dia (YYYY-MM-DD). */
   desde?: string;
-  /** Ordenação do Spring, ex.: 'createdAt,desc'. */
-  sort?: string;
 }
 
 export const pacienteService = {
@@ -32,7 +31,6 @@ export const pacienteService = {
         ordem: params.ordem,
         nome: params.nome?.trim() || undefined,
         desde: params.desde,
-        sort: params.sort,
       },
     });
     return data;

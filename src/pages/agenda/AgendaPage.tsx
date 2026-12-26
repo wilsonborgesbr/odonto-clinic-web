@@ -47,6 +47,12 @@ const shiftDay = (dateStr: string, delta: number) => {
 
 export const AgendaPage = () => {
   const [selectedDate, setSelectedDate] = useState<string>(todayIso());
+  // Texto do campo de data enquanto é digitado; null mostra o dia pesquisado
+  const [campo, setCampo] = useState<string | null>(null);
+  const irPara = (dia: string | ((atual: string) => string)) => {
+    setCampo(null);
+    setSelectedDate(dia);
+  };
   const [dentistaFilter, setDentistaFilter] = useState<string>('');
 
   const [formOpen, setFormOpen] = useState(false);
@@ -62,7 +68,14 @@ export const AgendaPage = () => {
   const podeEditar = hasPermissao('AGENDAMENTOS');
   const { enviar: enviarConfirmacao, enviandoId } = useEnviarConfirmacao();
 
-  const listQuery = useAgendamentos({ pagina: 0, tamanho: 500, ordem: 'dataHoraInicio' });
+  // Só o dia escolhido: sem as datas, o limite da página cortava justamente as consultas mais novas
+  const listQuery = useAgendamentos({
+    pagina: 0,
+    tamanho: 500,
+    ordem: 'dataHoraInicio',
+    de: selectedDate,
+    ate: selectedDate,
+  });
   const dentistasQ = useDentistasAtivos();
 
   const criarM = useCriarAgendamento();
@@ -189,7 +202,8 @@ export const AgendaPage = () => {
     }
   };
 
-  const loading = listQuery.isLoading;
+  // Ao trocar de dia, a lista guardada é a do dia anterior: conta como carregamento
+  const loading = listQuery.isLoading || listQuery.isPlaceholderData;
 
   return (
     <div className="space-y-6">
@@ -197,7 +211,11 @@ export const AgendaPage = () => {
         <div>
           <h1 className="text-2xl font-semibold text-bokka-ink">Agenda</h1>
           <p className="text-sm text-bokka-ink-3 mt-1">
-            {doDia.length} {doDia.length === 1 ? 'consulta' : 'consultas'} neste dia
+            {loading
+              ? 'Carregando as consultas'
+              : listQuery.isError
+                ? 'Consultas não carregadas'
+                : `${doDia.length} ${doDia.length === 1 ? 'consulta' : 'consultas'} neste dia`}
           </p>
         </div>
         {podeEditar && (
@@ -213,7 +231,7 @@ export const AgendaPage = () => {
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <button
               type="button"
-              onClick={() => setSelectedDate((d) => shiftDay(d, -1))}
+              onClick={() => irPara((d) => shiftDay(d, -1))}
               className="alvo-toque shrink-0 p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-surface-3 hover:text-bokka-ink border border-bokka-border-strong"
               aria-label="Dia anterior"
             >
@@ -221,15 +239,23 @@ export const AgendaPage = () => {
             </button>
             <Input
               type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              value={campo ?? selectedDate}
+              // Segura o ano em 4 dígitos: o servidor recusa anos maiores
+              max="9999-12-31"
+              // Só pesquisa data completa: vazio ou ano pela metade mantém o dia anterior
+              onChange={(e) => {
+                const v = e.target.value;
+                setCampo(v);
+                if (v.length === 10 && v >= '1900-01-01') setSelectedDate(v);
+              }}
+              onBlur={() => setCampo(null)}
               fullWidth={false}
               containerClassName="min-w-0 flex-1 sm:w-44 sm:flex-none"
               leadingIcon={<CalendarDays className="w-4 h-4" strokeWidth={1.75} />}
             />
             <button
               type="button"
-              onClick={() => setSelectedDate((d) => shiftDay(d, 1))}
+              onClick={() => irPara((d) => shiftDay(d, 1))}
               className="alvo-toque shrink-0 p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-surface-3 hover:text-bokka-ink border border-bokka-border-strong"
               aria-label="Próximo dia"
             >
@@ -238,7 +264,7 @@ export const AgendaPage = () => {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => setSelectedDate(todayIso())}
+              onClick={() => irPara(todayIso())}
               className="ml-1"
             >
               Hoje
