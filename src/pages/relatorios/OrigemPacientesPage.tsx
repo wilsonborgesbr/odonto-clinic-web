@@ -7,6 +7,7 @@ import { CabecalhoRelatorio } from '../../components/relatorios/CabecalhoRelator
 import { EsqueletoRelatorio, EstadoRelatorio } from '../../components/relatorios/EstadoRelatorio';
 import { FiltrosRelatorio } from '../../components/relatorios/FiltrosRelatorio';
 import { IndicadorRelatorio } from '../../components/relatorios/IndicadorRelatorio';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
 import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import { TabelaRelatorio, type ColunaTabela } from '../../components/relatorios/TabelaRelatorio';
 import { Card, VisibilityToggle } from '../../components/ui/Card';
@@ -205,6 +206,7 @@ export const OrigemPacientesPage = () => {
             {comReceita &&
               ' A receita é o que entrou no período de todos os pacientes de cada canal, novos e antigos, a mesma do faturamento.'}
           </NotaRelatorio>
+          {dados?.podeIncluirPacientesExcluidos && <NotaPacientesExcluidos />}
 
           <EstadoRelatorio
             consulta={consulta}

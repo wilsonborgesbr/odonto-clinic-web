@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, RelatorioTabular } from './exportacao';
 import { formatCurrency } from './utils';
 import { nomeMes, passoBonito } from './produtividade';
@@ -92,6 +93,7 @@ export const nomeArquivoFluxo = (fluxo: MesFluxo[], extensao: string): string =>
 export const montarRelatorioFluxo = (
   fluxo: MesFluxo[],
   nomeClinica: string | undefined,
+  incluiExcluidos = false,
   agora: Date = new Date(),
 ): RelatorioTabular => {
   const t = totaisFluxo(fluxo);
@@ -120,6 +122,7 @@ export const montarRelatorioFluxo = (
     linhas,
     total: ['Total', t.receita, t.despesa, t.lucro],
     aba: 'Fluxo de caixa',
+    nota: notaDeExcluidos(incluiExcluidos),
     tituloDocumento: `Fluxo de caixa · ${contexto}`,
   };
 };

@@ -8,6 +8,7 @@ import { CabecalhoRelatorio } from '../../components/relatorios/CabecalhoRelator
 import { EsqueletoRelatorio, EstadoRelatorio } from '../../components/relatorios/EstadoRelatorio';
 import { FiltrosRelatorio, GrupoOpcoes } from '../../components/relatorios/FiltrosRelatorio';
 import { IndicadorRelatorio } from '../../components/relatorios/IndicadorRelatorio';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
 import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import { SeloVariacao } from '../../components/relatorios/SeloVariacao';
 import { TabelaRelatorio, type ColunaTabela } from '../../components/relatorios/TabelaRelatorio';
@@ -402,6 +403,7 @@ export const FaturamentoPage = () => {
             devolvido em estorno parcial. A <strong className="font-semibold text-bokka-ink">receita líquida</strong> é
             a mesma do Financeiro e do Painel.
           </NotaRelatorio>
+          {dados?.podeIncluirPacientesExcluidos && <NotaPacientesExcluidos />}
 
           <EstadoRelatorio
             consulta={consulta}

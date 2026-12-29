@@ -4,6 +4,7 @@ import { semDerrubar } from '../lib/erros';
 import { invalidarRelatoriosFinanceiros } from './relatorioService';
 import type { OpcoesConsulta } from '../lib/erros';
 import type {
+  RecebimentoSemPaciente,
   BaixaLoteConvenioRequest,
   BaixaLoteConvenioResponse,
   ContaPagar,
@@ -18,6 +19,15 @@ import type {
 
 export const contaReceberService = {
   listar: async () => (await api.get<ContaReceber[]>('/api/contas-receber')).data,
+  semPaciente: async (): Promise<RecebimentoSemPaciente[]> => {
+    try {
+      return (await api.get<RecebimentoSemPaciente[]>('/api/contas-receber/sem-paciente')).data;
+    } catch (err) {
+      // Servidor ainda sem a rota: não há exclusão definitiva e, portanto, nada a somar
+      if (err instanceof ApiError && err.status === 404) return [];
+      throw err;
+    }
+  },
   buscarPorId: async (id: string) =>
     (await api.get<ContaReceber>(`/api/contas-receber/${id}`)).data,
   buscarPorPaciente: async (pacienteId: string) =>
@@ -82,6 +92,15 @@ export const useContasReceber = (options?: OpcoesConsulta) =>
   useQuery({
     queryKey: contaReceberKeys.lists(),
     queryFn: contaReceberService.listar,
+    enabled: options?.enabled ?? true,
+    ...semDerrubar(options?.auxiliar),
+  });
+
+/** Fica sob a chave das contas a receber: o que as recarrega (baixa, atualização ao vivo) recarrega a soma junto. */
+export const useRecebimentosSemPaciente = (options?: OpcoesConsulta) =>
+  useQuery({
+    queryKey: [...contaReceberKeys.all, 'sem-paciente'] as const,
+    queryFn: contaReceberService.semPaciente,
     enabled: options?.enabled ?? true,
     ...semDerrubar(options?.auxiliar),
   });

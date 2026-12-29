@@ -89,6 +89,8 @@ export interface RelatorioTabular {
   aba: string;
   /** Texto do documento PDF (propriedade "Título"). */
   tituloDocumento: string;
+  /** Aviso que precisa acompanhar o arquivo: depois da tabela no PDF, no Excel e no CSV. */
+  nota?: string;
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -176,11 +178,12 @@ const valorCsv = (tipo: TipoColuna, v: CelulaRelatorio): string => {
   return String(Math.round(v));
 };
 
-/** CSV pt-BR: separador ";", vírgula decimal, aspas quando preciso, BOM UTF-8 e quebra CRLF. Só cabeçalho e dados. */
+/** CSV pt-BR: separador ";", vírgula decimal, aspas quando preciso, BOM UTF-8 e quebra CRLF. Cabeçalho, dados e a nota. */
 export const gerarCsv = (r: RelatorioTabular): Blob => {
   const cabecalho = r.colunas.map((c) => celulaCsv(c.titulo)).join(';');
   const linhas = r.linhas.map((linha) => linha.map((v, i) => valorCsv(r.colunas[i].tipo, v)).join(';'));
-  const conteudo = [cabecalho, ...linhas].join('\r\n') + '\r\n';
+  const nota = r.nota ? ['', celulaCsv(r.nota)] : [];
+  const conteudo = [cabecalho, ...linhas, ...nota].join('\r\n') + '\r\n';
   return new Blob(['﻿', conteudo], { type: 'text/csv;charset=utf-8' });
 };
 
@@ -271,6 +274,7 @@ export const gerarXlsx = async (r: RelatorioTabular): Promise<Blob> => {
   if (r.total) {
     dados.push(r.total.map((v, i) => celulaValor(r.colunas[i].tipo, v, negrito)));
   }
+  if (r.nota) dados.push([], [texto(r.nota)]);
 
   const larguraTexto = (i: number) =>
     Math.max(
@@ -520,6 +524,20 @@ export const gerarPdf = async (r: RelatorioTabular): Promise<Blob> => {
     },
     showHead: 'everyPage',
   });
+
+  if (r.nota) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    cor(COR.texto2);
+    const linhasNota: string[] = doc.splitTextToSize(r.nota, util);
+    let yNota = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
+    // Sem espaço antes do rodapé: a nota abre uma página
+    if (yNota + linhasNota.length * 4.5 > altura - 16) {
+      doc.addPage();
+      yNota = 20;
+    }
+    doc.text(linhasNota, MARGEM, yNota);
+  }
 
   // 5. Rodapé em todas as páginas
   const paginas = doc.getNumberOfPages();

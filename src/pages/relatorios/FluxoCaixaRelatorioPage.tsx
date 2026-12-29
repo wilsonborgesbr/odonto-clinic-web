@@ -8,6 +8,7 @@ import { CabecalhoRelatorio } from '../../components/relatorios/CabecalhoRelator
 import { EsqueletoRelatorio, EstadoRelatorio } from '../../components/relatorios/EstadoRelatorio';
 import { FiltrosRelatorio, GrupoOpcoes } from '../../components/relatorios/FiltrosRelatorio';
 import { IndicadorRelatorio } from '../../components/relatorios/IndicadorRelatorio';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
 import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import { TabelaRelatorio, type ColunaTabela } from '../../components/relatorios/TabelaRelatorio';
 import { Card, VisibilityToggle } from '../../components/ui/Card';
@@ -289,6 +290,7 @@ export const FluxoCaixaRelatorioPage = () => {
             saldo da conta bancária.</strong> O previsto considera as contas em aberto pela data de vencimento, inclusive
             as já vencidas.
           </NotaRelatorio>
+          {dados?.podeIncluirPacientesExcluidos && <NotaPacientesExcluidos />}
 
           <EstadoRelatorio
             consulta={consulta}

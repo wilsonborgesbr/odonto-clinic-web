@@ -23,7 +23,7 @@ import {
   useAgendamentos,
   useCriarAgendamento,
 } from '../services/agendamentoService';
-import { useContasReceber } from '../services/financeiroService';
+import { useContasReceber, useRecebimentosSemPaciente } from '../services/financeiroService';
 import { usePacienteNomes } from '../services/pacienteService';
 import { useDentistasAtivos } from '../services/dentistaService';
 import { useEstoque } from '../services/estoqueService';
@@ -33,6 +33,8 @@ import { useAuth } from '../context/AuthContext';
 import { useMinhaFoto } from '../services/fotoPerfilService';
 import { hojeLocalIso, montarIso } from '../lib/produtividade';
 import { recebidoNoMes, recebidoPorMes } from '../lib/caixa';
+import { NotaPacientesExcluidos } from '../components/relatorios/NotaPacientesExcluidos';
+import { NotaRelatorio } from '../components/relatorios/NotaRelatorio';
 import {
   cn,
   formatCurrency,
@@ -80,6 +82,8 @@ export const Dashboard = () => {
 
   const agendamentos = agendamentosQ.data?.content ?? [];
   const contas = contasQ.data ?? [];
+  const semPacienteQ = useRecebimentosSemPaciente({ enabled: canFinanceiro });
+  const semPaciente = semPacienteQ.data;
 
   // Estado do mini-calendário (mês exibido)
   const [calMonth, setCalMonth] = useState<Date>(() => new Date(now.getFullYear(), now.getMonth(), 1));
@@ -117,8 +121,8 @@ export const Dashboard = () => {
 
   // A mesma conta da tela Financeiro (lib/caixa): baixa parcial no dia em que acontece, já sem a taxa do Asaas
   const receitaMes = useMemo(
-    () => recebidoNoMes(recebidoPorMes(contas), now.getFullYear(), now.getMonth()),
-    [contas, now],
+    () => recebidoNoMes(recebidoPorMes(contas, semPaciente), now.getFullYear(), now.getMonth()),
+    [contas, semPaciente, now],
   );
 
   const saldoPendente = useMemo(
@@ -223,7 +227,7 @@ export const Dashboard = () => {
 
   const loading =
     (canAgendamentos && agendamentosQ.isLoading) ||
-    (canFinanceiro && contasQ.isLoading) ||
+    (canFinanceiro && (contasQ.isLoading || semPacienteQ.isLoading)) ||
     (canPacientes && nomesLoading) ||
     (canDentistas && dentistasQ.isLoading) ||
     (canEstoque && estoqueQ.isLoading);
@@ -316,6 +320,12 @@ export const Dashboard = () => {
           )}
         </div>
       )}
+
+      {/* "Recebido no mês": avisa quando há soma de excluídos, ou quando ela não pôde ser lida */}
+      {canFinanceiro && semPacienteQ.isError && (
+        <NotaRelatorio>Não foi possível carregar parte dos recebimentos. O total recebido pode estar incompleto.</NotaRelatorio>
+      )}
+      {canFinanceiro && !!semPaciente?.length && <NotaPacientesExcluidos />}
 
       {/* Grid principal — 2 linhas × pares balanceados */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 auto-rows-fr">

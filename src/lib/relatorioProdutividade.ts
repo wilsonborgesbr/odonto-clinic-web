@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, ColunaRelatorio, RelatorioTabular } from './exportacao';
 import {
   dataBr,
@@ -121,6 +122,7 @@ export const montarRelatorioProdutividade = ({
     linhas,
     total,
     aba: 'Produtividade',
+    nota: notaDeExcluidos(info.id === 'FATURAMENTO' && dados.podeIncluirPacientesExcluidos),
     tituloDocumento: `Produtividade · ${info.rotulo} · ${rotuloPeriodo}`,
   };
 };

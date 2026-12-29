@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, ColunaRelatorio, RelatorioTabular } from './exportacao';
 import { COMO_CONHECEU_LABEL } from './pacienteLabels';
 import { rotuloPeriodo } from './relatorios';
@@ -76,6 +77,7 @@ export const montarRelatorioOrigem = (
     total,
     orientacao: receita ? 'landscape' : 'portrait',
     aba: 'Origem de pacientes',
+    nota: notaDeExcluidos(d.podeIncluirPacientesExcluidos),
     tituloDocumento: `Origem de pacientes · ${periodo}`,
   };
 };

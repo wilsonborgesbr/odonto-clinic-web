@@ -7,6 +7,7 @@ import { CabecalhoRelatorio } from '../../components/relatorios/CabecalhoRelator
 import { EsqueletoRelatorio, EstadoRelatorio } from '../../components/relatorios/EstadoRelatorio';
 import { FiltrosRelatorio } from '../../components/relatorios/FiltrosRelatorio';
 import { IndicadorRelatorio } from '../../components/relatorios/IndicadorRelatorio';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
 import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import { SeloVariacao } from '../../components/relatorios/SeloVariacao';
 import { TabelaRelatorio, type ColunaTabela } from '../../components/relatorios/TabelaRelatorio';
@@ -305,6 +306,7 @@ export const DrePage = () => {
             entrou e o que saiu no período, pela data do recebimento e do pagamento, e não pela data de vencimento. As
             taxas são as cobradas pelo Asaas nos recebimentos.
           </NotaRelatorio>
+          {dados?.podeIncluirPacientesExcluidos && <NotaPacientesExcluidos />}
 
           <EstadoRelatorio
             consulta={consulta}

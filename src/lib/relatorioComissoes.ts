@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import { ApiError } from './api';
 import type { CelulaRelatorio, ColunaRelatorio, RelatorioTabular } from './exportacao';
 import { deCentavos, paraCentavos, somarReais } from './dinheiro';
@@ -740,6 +741,7 @@ export const montarRelatorioFaturamentoDentistas = (
     total: ['Total', ...base(t, undefined), t.comissao, t.diarias ?? 0, t.remuneracaoTotal ?? t.comissao, t.margemAposComissao],
     orientacao: 'landscape',
     aba: 'Faturamento por dentista',
+    nota: notaDeExcluidos(d.podeIncluirPacientesExcluidos),
     tituloDocumento: `Faturamento por dentista · ${periodo}`,
   };
 };

@@ -186,7 +186,7 @@ export const RetencaoPage = () => {
           <NotaRelatorio>
             <strong className="font-semibold text-bokka-ink">O retorno conta dentro do período;</strong> a lista de
             pacientes sem consulta, não. Ela mostra quem teve a última consulta realizada antes do prazo escolhido e não
-            tem nada marcado na agenda, qualquer que seja o período. Pacientes inativados ficam de fora.
+            tem nada marcado na agenda, qualquer que seja o período. Pacientes excluídos ficam de fora.
           </NotaRelatorio>
 
           <EstadoRelatorio

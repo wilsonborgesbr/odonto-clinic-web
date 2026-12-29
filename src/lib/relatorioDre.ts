@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, ColunaRelatorio, EstiloLinha, RelatorioTabular } from './exportacao';
 import {
   percentual,
@@ -188,6 +189,7 @@ export const montarRelatorioDre = (
     linhas: celulas,
     estiloLinha: linhas.map((l) => l.estilo),
     aba: 'DRE',
+    nota: notaDeExcluidos(d.podeIncluirPacientesExcluidos),
     tituloDocumento: `DRE gerencial por regime de caixa · ${periodo}`,
   };
 };

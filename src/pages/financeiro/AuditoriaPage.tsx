@@ -46,11 +46,14 @@ import { useSaldoAsaas } from '../../hooks/useSaldoAsaas';
 import { useFinanceiroAoVivo } from '../../hooks/useFinanceiroAoVivo';
 import { creditoPrevistoDaConta, devolvidoDaConta } from '../../lib/cobrancaAsaas';
 import { recebidoNoMes, recebidoNoTotal, recebidoPorMes } from '../../lib/caixa';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
+import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import {
   useAtualizarContaPagar,
   useAtualizarContaReceber,
   useContasPagar,
   useContasReceber,
+  useRecebimentosSemPaciente,
   useCriarContaPagar,
   useCriarContaReceber,
   useExcluirContaPagar,
@@ -180,6 +183,8 @@ export const AuditoriaPage = () => {
   const [novoOpen, setNovoOpen] = useState(false);
 
   const receber = receberQ.data ?? [];
+  const semPacienteQ = useRecebimentosSemPaciente();
+  const semPaciente = semPacienteQ.data;
   const pagar = pagarQ.data ?? [];
   // Só os pacientes das contas a receber exibidas (tabela e próximos vencimentos)
   const { nomes: pacienteMap } = usePacienteNomes(receber.map((c) => c.pacienteId));
@@ -193,7 +198,7 @@ export const AuditoriaPage = () => {
 
   // ============ KPIs ============
   // Receita pelo histórico de recebimentos: a baixa parcial conta no dia em que acontece, já sem a taxa do Asaas
-  const recebidoMes = useMemo(() => recebidoPorMes(receber), [receber]);
+  const recebidoMes = useMemo(() => recebidoPorMes(receber, semPaciente), [receber, semPaciente]);
   const receitaMes = recebidoNoMes(recebidoMes, now.getFullYear(), now.getMonth());
 
   const despesaMes = useMemo(
@@ -425,7 +430,7 @@ export const AuditoriaPage = () => {
     }
   };
 
-  const loading = receberQ.isLoading || pagarQ.isLoading;
+  const loading = receberQ.isLoading || pagarQ.isLoading || semPacienteQ.isLoading;
 
   return (
     <div className="space-y-4">
@@ -547,14 +552,27 @@ export const AuditoriaPage = () => {
         />
       </div>
 
+      {/* Sem a soma dos excluídos, caixa e receita ficam abaixo do real: avisa em vez de mostrar calado */}
+      {semPacienteQ.isError && (
+        <NotaRelatorio>
+          Não foi possível carregar parte dos recebimentos. Os totais podem estar incompletos.{' '}
+          <button type="button" className="font-semibold text-bokka-link" onClick={() => void semPacienteQ.refetch()}>
+            Tentar novamente
+          </button>
+        </NotaRelatorio>
+      )}
+      {!!semPaciente?.length && <NotaPacientesExcluidos />}
+
       {/* ============ Fluxo de caixa ============ */}
       <FluxoCaixaCard
+        incluiExcluidos={!!semPaciente?.length}
         fluxo={fluxo}
         loading={loading}
-        erro={receberQ.isError || pagarQ.isError}
+        erro={receberQ.isError || pagarQ.isError || semPacienteQ.isError}
         onTentarDeNovo={() => {
           void receberQ.refetch();
           void pagarQ.refetch();
+          void semPacienteQ.refetch();
         }}
       />
 

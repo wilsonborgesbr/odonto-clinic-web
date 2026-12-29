@@ -23,6 +23,8 @@ import { Skeleton } from '../ui/Skeleton';
 import { GraficoFluxoCaixa } from './GraficoFluxoCaixa';
 
 interface FluxoCaixaCardProps {
+  /** Há recebimentos de pacientes excluídos nos totais: o arquivo exportado leva a nota. */
+  incluiExcluidos?: boolean;
   fluxo: MesFluxo[];
   loading: boolean;
   erro: boolean;
@@ -55,7 +57,7 @@ const ItemTotal = ({
  * Card "Fluxo de caixa" da Auditoria (versão clara): totais, barras de receita e despesa por mês e linha de lucro.
  * Só variáveis e tokens (nenhuma cor escrita aqui): o modo escuro troca as variáveis.
  */
-export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCaixaCardProps) => {
+export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo, incluiExcluidos }: FluxoCaixaCardProps) => {
   const { user } = useAuth();
   const { visible, toggleVisible, pronto } = useFinancialVisibility();
   const reduzirMovimento = useReduzirMovimento();
@@ -98,7 +100,7 @@ export const FluxoCaixaCard = ({ fluxo, loading, erro, onTentarDeNovo }: FluxoCa
               formato,
               financeiro: true,
               descricao: 'do fluxo de caixa',
-              montarRelatorio: () => montarRelatorioFluxo(fluxo, nomeDaClinica(user)),
+              montarRelatorio: () => montarRelatorioFluxo(fluxo, nomeDaClinica(user), incluiExcluidos),
               nomeArquivo: (ext) => nomeArquivoFluxo(fluxo, ext),
             })
           }

@@ -36,6 +36,7 @@ import {
   textoVariacaoCurto,
   type MetricaInfo,
 } from '../../lib/produtividade';
+import { TEXTO_PACIENTES_EXCLUIDOS } from '../../lib/caixa';
 import { montarRelatorioProdutividade } from '../../lib/relatorioProdutividade';
 import { cn } from '../../lib/utils';
 import { useProdutividade } from '../../services/produtividadeService';
@@ -458,6 +459,10 @@ export const ProdutividadeCard = () => {
 
       {!primeiraCarga && !erro && !vazio && dadosAtuais && periodo === 'TODOS' && dadosAtuais.pontos.filter((p) => p.valor != null).length < 2 && (
         <p className="mt-3 shrink-0 text-xs text-bokka-ink-3">Só há dados de {menorAno} até agora.</p>
+      )}
+
+      {infoVista.id === 'FATURAMENTO' && dadosAtuais?.podeIncluirPacientesExcluidos && (
+        <p className="mt-3 shrink-0 text-xs text-bokka-ink-3">{TEXTO_PACIENTES_EXCLUIDOS}</p>
       )}
 
       {/* Alternativa textual do gráfico */}

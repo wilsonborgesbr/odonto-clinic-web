@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, ColunaRelatorio, ItemResumo, RelatorioTabular } from './exportacao';
 import { rotuloPeriodo, rotuloPonto } from './relatorios';
 import type { RelatorioFluxoCaixaDTO } from '../types';
@@ -83,6 +84,7 @@ export const montarRelatorioFluxoCaixa = (
     total,
     orientacao: previsto ? 'landscape' : 'portrait',
     aba: 'Fluxo de caixa',
+    nota: notaDeExcluidos(d.podeIncluirPacientesExcluidos),
     tituloDocumento: `Fluxo de caixa · ${periodo}`,
   };
 };

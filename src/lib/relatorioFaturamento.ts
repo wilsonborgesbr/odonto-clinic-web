@@ -1,3 +1,4 @@
+import { notaDeExcluidos } from './caixa';
 import type { CelulaRelatorio, ColunaRelatorio, EstiloLinha, ItemResumo, RelatorioTabular } from './exportacao';
 import { inteiro, rotuloPeriodo, rotuloPonto, textoComparacao } from './relatorios';
 import { formatCurrency } from './utils';
@@ -152,6 +153,7 @@ export const montarRelatorioFaturamento = (
     estiloLinha: estilos,
     orientacao: resumido ? 'portrait' : 'landscape',
     aba: 'Faturamento',
+    nota: notaDeExcluidos(d.podeIncluirPacientesExcluidos),
     tituloDocumento: `Faturamento · ${periodo}`,
   };
 };

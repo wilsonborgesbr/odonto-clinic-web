@@ -7,6 +7,7 @@ import { CabecalhoRelatorio } from '../../components/relatorios/CabecalhoRelator
 import { EsqueletoRelatorio, EstadoRelatorio } from '../../components/relatorios/EstadoRelatorio';
 import { FiltrosRelatorio } from '../../components/relatorios/FiltrosRelatorio';
 import { IndicadorRelatorio } from '../../components/relatorios/IndicadorRelatorio';
+import { NotaPacientesExcluidos } from '../../components/relatorios/NotaPacientesExcluidos';
 import { NotaRelatorio } from '../../components/relatorios/NotaRelatorio';
 import { TabelaRelatorio, type ColunaTabela } from '../../components/relatorios/TabelaRelatorio';
 import { Badge } from '../../components/ui/Badge';
@@ -189,6 +190,7 @@ export const FaturamentoDentistasPage = () => {
             pela data de realização. <strong className="font-semibold text-bokka-ink">Margem</strong>: receita líquida menos
             comissões e diárias.
           </NotaRelatorio>
+          {dados?.podeIncluirPacientesExcluidos && <NotaPacientesExcluidos />}
 
           <EstadoRelatorio
             consulta={consulta}
@@ -227,7 +229,10 @@ export const FaturamentoDentistasPage = () => {
                   <NotaRelatorio>
                     {moeda(dados.semDentista.receitaLiquida, mascarado)} da receita
                     {dados.semDentista.participacao != null && !mascarado ? ` (${percentual(dados.semDentista.participacao)})` : ''} vem
-                    de contas sem dentista vinculado. Para atribuir, informe o dentista na conta a receber ou no procedimento.
+                    de contas sem dentista vinculado.{' '}
+                    {dados.podeIncluirPacientesExcluidos
+                      ? 'Esse valor pode incluir recebimentos de pacientes excluídos que não tinham dentista vinculado e que já não podem ser atribuídos. Nas demais contas, informe o dentista na conta a receber ou no procedimento.'
+                      : 'Para atribuir, informe o dentista na conta a receber ou no procedimento.'}
                   </NotaRelatorio>
                 )}
 

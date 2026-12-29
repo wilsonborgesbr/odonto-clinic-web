@@ -1,4 +1,11 @@
-import type { ContaReceber } from '../types';
+import type { ContaReceber, RecebimentoSemPaciente } from '../types';
+
+export const TEXTO_PACIENTES_EXCLUIDOS =
+  'Os totais podem incluir recebimentos de pacientes excluídos, sem identificação.';
+
+/** A nota dos arquivos exportados, para não divergirem da tela. */
+export const notaDeExcluidos = (incluir: boolean | undefined): string | undefined =>
+  incluir ? TEXTO_PACIENTES_EXCLUIDOS : undefined;
 
 /** Chave 'AAAA-MM' do mês (mes0 de 0 a 11). */
 export const chaveMes = (ano: number, mes0: number): string => `${ano}-${String(mes0 + 1).padStart(2, '0')}`;
@@ -16,12 +23,18 @@ const centavos = (valor: number | null | undefined): number => Math.round((valor
  *   valor; assim a baixa parcial entra no dia em que acontece, não só quando a conta fica paga;
  * - o que a conta recebeu antes do histórico (valorPago menos o histórico) conta no mês da dataPagamento, se a conta
  *   estiver paga, como antes. Sem estar paga não há data, e fica de fora (segue no saldo a receber).
+ *
+ * `semPaciente` são os recebimentos de pacientes excluídos, que já não têm conta (GET /api/contas-receber/sem-paciente).
  */
-export const recebidoPorMes = (contas: ContaReceber[]): Map<string, number> => {
+export const recebidoPorMes = (
+  contas: ContaReceber[],
+  semPaciente: RecebimentoSemPaciente[] = [],
+): Map<string, number> => {
   const porMes = new Map<string, number>();
   const somar = (mes: string | null, valor: number) => {
     if (mes && valor !== 0) porMes.set(mes, (porMes.get(mes) ?? 0) + valor);
   };
+  for (const s of semPaciente) somar(s.mes, centavos(s.liquido));
   for (const conta of contas) {
     let comHistorico = 0;
     for (const r of conta.recebimentos ?? []) {
