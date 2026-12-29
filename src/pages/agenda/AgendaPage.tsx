@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Plus, CalendarDays, Pencil, Trash2, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
@@ -65,6 +66,7 @@ export const AgendaPage = () => {
   const aposFecharCartao = useRef<(() => void) | null>(null);
 
   const { hasPermissao } = useAuth();
+  const navigate = useNavigate();
   const podeEditar = hasPermissao('AGENDAMENTOS');
   const { enviar: enviarConfirmacao, enviandoId } = useEnviarConfirmacao();
 
@@ -502,6 +504,13 @@ export const AgendaPage = () => {
           })
         }
         onExcluir={() => fecharCartaoE(() => cartao && setConfirmar(cartao))}
+        onEvolucao={(registrar) =>
+          fecharCartaoE(() => {
+            if (!cartao?.pacienteId) return;
+            const consulta = registrar ? `&consulta=${cartao.id}` : '';
+            navigate(`/pacientes/${cartao.pacienteId}?aba=evolucao${consulta}`);
+          })
+        }
       />
 
       <PacienteDetalheModal

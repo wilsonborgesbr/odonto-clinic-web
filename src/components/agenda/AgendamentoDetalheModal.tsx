@@ -9,11 +9,13 @@ import { cn, formatDate, formatPhone, formatTime } from '../../lib/utils';
 import { comTitulo } from '../../lib/whatsapp';
 import { useAtualizarAgendamento } from '../../services/agendamentoService';
 import type { Agendamento, PacienteResumo, StatusAgendamentoEnum } from '../../types';
+import { aceitaEvolucao } from '../../lib/evolucao';
 import { AvatarCadastro } from '../fotos/AvatarCadastro';
 import { AgendamentoStatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { bokkaToast } from '../ui/Toast';
+import { AtalhoEvolucao } from './AtalhoEvolucao';
 import { ConfirmacaoWhatsapp } from './ConfirmacaoWhatsapp';
 import { SeletorStatusAgendamento } from './SeletorStatusAgendamento';
 
@@ -28,6 +30,7 @@ interface AgendamentoDetalheModalProps {
   onAbrirFicha: () => void;
   onEditar: () => void;
   onExcluir: () => void;
+  onEvolucao: (registrar: boolean) => void;
   afterLeave?: () => void;
 }
 
@@ -56,6 +59,7 @@ export const AgendamentoDetalheModal = ({
   onAbrirFicha,
   onEditar,
   onExcluir,
+  onEvolucao,
   afterLeave,
 }: AgendamentoDetalheModalProps) => {
   const { hasPermissao } = useAuth();
@@ -192,6 +196,10 @@ export const AgendamentoDetalheModal = ({
               )}
             </Info>
           </dl>
+
+          {hasPermissao('ANAMNESE') && ag.pacienteId && aceitaEvolucao(ag.status) && (
+            <AtalhoEvolucao pacienteId={ag.pacienteId} agendamentoId={ag.id} onAbrir={onEvolucao} />
+          )}
 
           <div>
             <div className="mb-[9px] flex items-center justify-between gap-2">

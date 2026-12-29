@@ -389,6 +389,7 @@ export const AgendamentoForm = ({ initial, onSubmit, onCancel }: AgendamentoForm
         />
         <Textarea
           label="Observações"
+          hint="Não inclua informações clínicas. Use a Evolução, na ficha do paciente."
           value={values.observacoes ?? ''}
           onChange={(e) => set('observacoes', e.target.value)}
           rows={3}

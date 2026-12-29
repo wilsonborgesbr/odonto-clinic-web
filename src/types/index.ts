@@ -962,6 +962,55 @@ export interface PacienteResumo {
 // Erro padronizado do backend (GlobalExceptionHandler.ErroPadrao)
 // - Em validação (400 MethodArgumentNotValidException) `mensagem` vem como { campo: msg }
 // - Em ResponseStatusException / RuntimeException `mensagem` vem como string
+// ============ Exclusão definitiva de paciente (docs/contrato-exclusao-paciente.md) ============
+
+export interface ResumoExclusaoPaciente {
+  pacienteId: string;
+  nome: string;
+  dataNascimento: string | null;
+  consultas: number;
+  consultasFuturas: number;
+  evolucoes: number;
+  anamneses: number;
+  odontogramas: number;
+  documentos: number;
+  documentosExternos: number;
+  orcamentos: number;
+  procedimentos: number;
+  foto: boolean;
+  eventosGoogle: number;
+  recebido: number;
+  aReceberPaciente: number;
+  aReceberConvenio: number;
+  cobrancasAbertas: { valor: number; vencimento: string }[];
+  asaasDesconectado: boolean;
+  creditoCartaoACair: number;
+  notasAutorizadas: string[];
+  comissoesEmAberto: { dentistaId: string; dentistaNome: string; valor: number }[];
+  comissoesFechadas: boolean;
+  impedimentos: { codigo: 'NOTA_EM_PROCESSAMENTO' | 'EXCLUSAO_EM_ANDAMENTO'; mensagem: string }[];
+  versaoResumo: string;
+}
+
+export interface ExclusaoPacienteRequest {
+  nomeDigitado: string;
+  versaoResumo: string;
+  cobrancasCanceladasPorFora: boolean;
+}
+
+export interface ExclusaoPacienteResposta {
+  exclusaoId: string;
+  situacao: 'CONCLUIDA' | 'EM_ANDAMENTO';
+  pendencias: ('GOOGLE' | 'FOTO' | 'ASAAS_CLIENTE')[];
+}
+
+/** Recebimentos de pacientes excluídos, somados por mês e sem a identificação do paciente. */
+export interface RecebimentoSemPaciente {
+  /** 'AAAA-MM' */
+  mes: string;
+  liquido: number;
+}
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;
@@ -970,6 +1019,17 @@ export interface ApiErrorResponse {
   path: string;
   /** Código estável, quando o backend tem um (ex.: 'FORA_DO_PLANO'); ausente nos demais erros. */
   codigo?: string;
+  /** Só no 409 `ENVIO_JA_USADO`, e só quando o registro da chave é do próprio usuário. */
+  registroId?: string;
+  /** Só no 409 `CPF_DE_FICHA_INATIVA`: a ficha inativa que tem o CPF. */
+  pacienteId?: string;
+}
+
+/** Eventos que o Bokka não alcança no Google, por dono da agenda (docs/contrato-exclusao-paciente.md). */
+export interface PendenciaGoogle {
+  usuarioId: string;
+  usuarioNome: string;
+  eventos: { exclusaoId: string; eventoId: string; inicio: string }[];
 }
 
 // Resposta de Paginação do Spring Boot Data
@@ -1053,6 +1113,8 @@ export interface PontoProdutividade {
 }
 
 export interface ProdutividadeDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   metrica: MetricaProdutividade;
   periodo: PeriodoProdutividade;
   referencia: string;
@@ -1636,6 +1698,8 @@ export interface EstornosFaturamento {
 }
 
 export interface RelatorioFaturamentoDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   modo: ModoRelatorio;
   periodo: PeriodoRelatorio;
   periodoAnterior: PeriodoRelatorio | null;
@@ -1675,6 +1739,8 @@ export interface PontoFluxoCaixa extends PontoSerieRelatorio {
 }
 
 export interface RelatorioFluxoCaixaDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   periodo: PeriodoRelatorio;
   granularidade: GranularidadeRelatorio;
   incluirPrevisto: boolean;
@@ -1725,6 +1791,8 @@ export interface MesDre extends PontoSerieRelatorio {
 }
 
 export interface RelatorioDreDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   regime: 'CAIXA';
   periodo: PeriodoRelatorio;
   periodoAnterior: PeriodoRelatorio | null;
@@ -1862,6 +1930,8 @@ export interface CanalOrigemRelatorio {
 }
 
 export interface RelatorioOrigemPacientesDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   periodo: PeriodoRelatorio;
   receitaVisivel: boolean;
   totais: {
@@ -2268,6 +2338,8 @@ export interface FaturamentoDentistaLinha extends FaturamentoDentistaBase {
 }
 
 export interface RelatorioFaturamentoDentistasDTO {
+  /** A clínica tem recebimentos de pacientes excluídos, que entram nos totais. */
+  podeIncluirPacientesExcluidos?: boolean;
   periodo: PeriodoRelatorio;
   base: BaseComissao;
   dentistas: FaturamentoDentistaLinha[];
@@ -2515,4 +2587,128 @@ export interface ProcedimentoDisponivelOrcamento {
 export interface ConfiguracaoOrcamento {
   validadeDias: number | null;
   observacaoPadrao: string | null;
+}
+
+// ===== Evolução clínica (docs/contrato-evolucao-clinica.md) =====
+// Datas e horas em horário de São Paulo, sem fuso (ex.: '2026-12-26T14:30:00'). Não enviar 'Z' nem deslocamento.
+export type TipoEvolucao = 'ATENDIMENTO' | 'FALTA' | 'INTERCORRENCIA';
+
+export type SituacaoConsultaEvolucao = 'EXISTE' | 'CANCELADA' | 'FALTOU' | 'REMOVIDA';
+
+/** `codigo` dos 409 da evolução e das travas na agenda. */
+export type CodigoConflitoEvolucao =
+  | 'REGISTRO_DESATUALIZADO'
+  | 'ENVIO_JA_USADO'
+  | 'REGISTRO_EXCLUIDO'
+  | 'CONSULTA_COM_EVOLUCAO';
+
+/** Campos do formulário que recebem mensagem de erro. */
+export type CampoRegistroEvolucao = 'tipo' | 'atendidoEm' | 'agendamentoId' | 'procedimentoIds' | 'texto';
+
+export interface AutorEvolucao {
+  userId: string;
+  nome: string;
+}
+
+export interface ProfissionalEvolucao {
+  dentistaId: string;
+  nome: string;
+  cro: string;
+}
+
+/** Cópia da consulta guardada no registro. */
+export interface ConsultaEvolucao {
+  id: string;
+  inicio: string;
+  fim: string | null;
+  tipo: TipoAgendamentoEnum | null;
+}
+
+/** Cópia do procedimento guardada no registro. */
+export interface ProcedimentoEvolucao {
+  id: string;
+  nome: NomeProcedimentoEnum;
+  dente: string | null;
+  faces: FaceDenteEnum[] | null;
+  regiao: RegiaoEnum | null;
+}
+
+export interface RegistroEvolucao {
+  id: string;
+  pacienteId: string;
+  tipo: TipoEvolucao;
+  atendidoEm: string;
+  registradoEm: string;
+  /** Nulo enquanto não houver edição. */
+  editadoEm: string | null;
+  /** Começa em 0 e sobe a cada edição: é a `versaoVista` do próximo pedido de editar ou excluir. */
+  versao: number;
+  texto: string;
+  autor: AutorEvolucao;
+  dentista: ProfissionalEvolucao;
+  consulta: ConsultaEvolucao | null;
+  consultaSituacaoAtual: SituacaoConsultaEvolucao | null;
+  procedimentos: ProcedimentoEvolucao[];
+  /** Decididos pelo servidor: não recalcular na tela. */
+  podeEditar: boolean;
+  podeExcluir: boolean;
+}
+
+export interface PaginaEvolucoes {
+  itens: RegistroEvolucao[];
+  pagina: number;
+  tamanho: number;
+  totalItens: number;
+  totalPaginas: number;
+}
+
+export interface ProcedimentoDisponivelEvolucao extends ProcedimentoEvolucao {
+  status: StatusProcedimentoEnum;
+}
+
+export interface ConsultaDisponivelEvolucao extends ConsultaEvolucao {
+  status: StatusAgendamentoEnum;
+  /** Dentista da consulta na agenda; nulo sem cadastro. */
+  dentistaNome: string | null;
+  temEvolucao: boolean;
+}
+
+export interface ContextoEvolucao {
+  podeRegistrar: boolean;
+  /** Por que não pode registrar; nulo quando pode. */
+  motivo: string | null;
+  profissional: ProfissionalEvolucao | null;
+  procedimentos: ProcedimentoDisponivelEvolucao[];
+  consultasSemEvolucao: ConsultaDisponivelEvolucao[];
+  /** A consulta pedida em `agendamentoId`; nula sem o parâmetro. */
+  consulta: ConsultaDisponivelEvolucao | null;
+}
+
+export interface DocumentoEvolucao {
+  paciente: {
+    id: string;
+    nome: string;
+    dataNascimento: string | null;
+    numeroProntuario: string | null;
+  };
+  de: string | null;
+  ate: string | null;
+  emitidoEm: string;
+  registros: RegistroEvolucao[];
+}
+
+export interface RegistrarEvolucaoRequest {
+  /** Gerada ao abrir o formulário e repetida nas novas tentativas do mesmo envio. */
+  chaveEnvio: string;
+  pacienteId: string;
+  tipo: TipoEvolucao;
+  atendidoEm: string;
+  agendamentoId: string | null;
+  procedimentoIds: string[];
+  texto: string;
+}
+
+/** Substituição completa: o que não vier deixa de existir no registro. O paciente não muda. */
+export interface EditarEvolucaoRequest extends Omit<RegistrarEvolucaoRequest, 'chaveEnvio' | 'pacienteId'> {
+  versaoVista: number;
 }

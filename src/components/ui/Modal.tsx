@@ -1,6 +1,6 @@
-import { Fragment } from 'react';
-import type { ReactNode } from 'react';
-import { Dialog, Transition } from '@headlessui/react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from './Button';
@@ -33,6 +33,18 @@ const sizeMap: Record<Size, string> = {
   '2xl': 'max-w-6xl',
 };
 
+/** Vive dentro do painel: desmonta quando a animação de saída termina. */
+const AvisoDeSaida = ({ aberto, aoSair }: { aberto: RefObject<boolean>; aoSair: RefObject<(() => void) | undefined> }) => {
+  useEffect(
+    () => () => {
+      // O StrictMode desmonta e remonta ao abrir: só conta a saída de um modal que fechou
+      if (!aberto.current) aoSair.current?.();
+    },
+    [aberto, aoSair],
+  );
+  return null;
+};
+
 export const Modal = ({
   open,
   onClose,
@@ -52,6 +64,18 @@ export const Modal = ({
   // Modais pequenos (sm) continuam centralizados: são curtos e não sofrem com isso.
   const isBottomSheet = size === 'lg' || size === 'xl' || size === '2xl';
 
+  // O Headless UI só identifica a raiz da página, para deixá-la inerte, se o Dialog montar fechado. Quem monta o
+  // modal já aberto ({x && <Modal open />}) passa por um ciclo fechado antes
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
+
+  const aberto = useRef(open);
+  const aoSair = useRef(afterLeave);
+  useLayoutEffect(() => {
+    aberto.current = open;
+    aoSair.current = afterLeave;
+  });
+
   const closeButton = (
     <button
       type="button"
@@ -63,20 +87,13 @@ export const Modal = ({
     </button>
   );
 
+  // `open` direto no Dialog (padrão v2): é o que deixa o resto da página inerte e fora do leitor de tela
   return (
-  <Transition show={open} as={Fragment} afterLeave={afterLeave}>
-    <Dialog onClose={onClose} className="relative z-50">
-      <Transition.Child
-        as={Fragment}
-        enter="ease-out duration-200"
-        enterFrom="opacity-0"
-        enterTo="opacity-100"
-        leave="ease-in duration-150"
-        leaveFrom="opacity-100"
-        leaveTo="opacity-0"
-      >
-        <div className="fixed inset-0 bg-bokka-scrim backdrop-blur-sm" aria-hidden="true" />
-      </Transition.Child>
+    <Dialog open={open && montado} onClose={onClose} transition className="relative z-50">
+      <DialogBackdrop
+        transition
+        className="fixed inset-0 bg-bokka-scrim backdrop-blur-sm transition-opacity duration-200 ease-out data-closed:opacity-0 data-leave:duration-150 data-leave:ease-in"
+      />
 
       <div className="fixed inset-0 overflow-y-auto">
         <div
@@ -86,18 +103,11 @@ export const Modal = ({
             sheet && 'max-sm:items-end max-sm:p-0',
           )}
         >
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-200"
-            enterFrom="opacity-0 scale-[0.98]"
-            enterTo="opacity-100 scale-100"
-            leave="ease-in duration-150"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-[0.98]"
-          >
-            <Dialog.Panel
+            <DialogPanel
+              transition
               className={cn(
                 'w-full bg-bokka-surface rounded-2xl shadow-md border border-bokka-border',
+                'transition duration-200 ease-out data-closed:scale-[0.98] data-closed:opacity-0 data-leave:duration-150 data-leave:ease-in',
                 sizeMap[size],
                 'flex flex-col max-h-[calc(100vh-2rem)]',
                 isBottomSheet &&
@@ -106,6 +116,7 @@ export const Modal = ({
                   'max-sm:max-w-none max-sm:max-h-[calc(100dvh-1rem)] max-sm:rounded-b-none max-sm:rounded-t-[18px] max-sm:border-b-0',
               )}
             >
+              <AvisoDeSaida aberto={aberto} aoSair={aoSair} />
               {sheet && <div className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-full bg-bokka-border-strong sm:hidden" aria-hidden="true" />}
               {header ? (
                 <div className="flex items-start justify-between gap-3 px-4 pt-3 pb-3.5 sm:px-[22px] sm:pt-5 sm:pb-4 border-b border-bokka-border">
@@ -115,9 +126,9 @@ export const Modal = ({
               ) : title ? (
                 <div className="flex items-start justify-between gap-4 p-6 pb-4 border-b border-bokka-border">
                   <div className="min-w-0">
-                    <Dialog.Title className="text-lg font-semibold text-bokka-ink">
+                    <DialogTitle className="text-lg font-semibold text-bokka-ink">
                       {title}
-                    </Dialog.Title>
+                    </DialogTitle>
                     {subtitle && (
                       <p className="text-sm text-bokka-ink-3 mt-1">{subtitle}</p>
                     )}
@@ -143,12 +154,10 @@ export const Modal = ({
                   {footer}
                 </div>
               )}
-            </Dialog.Panel>
-          </Transition.Child>
+            </DialogPanel>
         </div>
       </div>
     </Dialog>
-  </Transition>
   );
 };
 

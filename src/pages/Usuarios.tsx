@@ -75,7 +75,7 @@ const permissaoLabel: Record<PermissaoEnum, string> = {
   AGENDAMENTOS: 'Agenda',
   PROCEDIMENTOS: 'Procedimentos',
   ODONTOGRAMA: 'Odontograma',
-  ANAMNESE: 'Anamnese',
+  ANAMNESE: 'Anamnese e evolução',
   DOCUMENTOS: 'Documentos',
   FUNCIONARIOS: 'Funcionários',
   ESTOQUE: 'Estoque',
