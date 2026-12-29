@@ -76,16 +76,12 @@ export const OrcamentoPage = () => {
   }
 
   const falhou = !paciente || (!novo && (!orcamento || orcamento.pacienteId !== pacienteId));
-  if (falhou || (novo && !paciente.ativo)) {
+  if (falhou) {
     return (
       <EmptyState
         icon={<FileText className="h-6 w-6" strokeWidth={1.75} />}
-        title={falhou ? 'Orçamento não encontrado' : 'Paciente inativo'}
-        description={
-          falhou
-            ? mensagemDeErro(q.error ?? pacienteQ.error, 'Este orçamento não existe ou foi removido.')
-            : 'Não é possível criar orçamento para paciente inativo.'
-        }
+        title="Orçamento não encontrado"
+        description={mensagemDeErro(q.error ?? pacienteQ.error, 'Este orçamento não existe ou foi removido.')}
         action={
           <Button variant="secondary" icon={<ArrowLeft />} onClick={() => navigate(rotaAbaOrcamentos(pacienteId))}>
             Voltar para o paciente
@@ -122,7 +118,6 @@ export const OrcamentoPage = () => {
         </div>
         <p className="mt-1 text-sm text-bokka-ink-3">
           {paciente.nomeCompleto} · {TIPO[paciente.tipoPaciente]}
-          {!paciente.ativo && ' · Paciente inativo: somente consulta'}
         </p>
       </div>
 

@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Search,
   FileText,
+  NotebookPen,
 } from 'lucide-react';
 import { Badge, AgendamentoStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -27,6 +28,8 @@ import { PacienteAnamneses } from './PacienteAnamneses';
 import { PacienteDocumentos } from './PacienteDocumentos';
 import { PacienteProcedimentos } from './PacienteProcedimentos';
 import { OrcamentosAba } from './orcamentos/OrcamentosAba';
+import { EvolucaoAba } from './evolucao/EvolucaoAba';
+import { SemAcessoEvolucao } from './evolucao/AvisosEvolucao';
 import { Abas } from '../../components/ui/Abas';
 import { bokkaToast } from '../../components/ui/Toast';
 import {
@@ -66,7 +69,11 @@ export const PacienteDetalhePage = () => {
   const canOdontograma = hasPermissao('ODONTOGRAMA');
   const canProcedimentos = hasPermissao('PROCEDIMENTOS');
   const [params, setParams] = useSearchParams();
-  const aba = canProcedimentos && params.get('aba') === 'orcamentos' ? 'orcamentos' : 'geral';
+  const abaPedida = params.get('aba');
+  // 'evolucao' vale mesmo sem a permissão, para o link explicar a falta de acesso
+  const aba =
+    abaPedida === 'evolucao' ? 'evolucao' : canProcedimentos && abaPedida === 'orcamentos' ? 'orcamentos' : 'geral';
+  const temAbas = canProcedimentos || canAnamnese || aba !== 'geral';
   const agendamentosQ = useAgendamentosPorPaciente(id, { enabled: canAgendamentos });
   const odontogramasQ = useOdontogramasPorPaciente(id, { enabled: canOdontograma });
 
@@ -263,9 +270,6 @@ export const PacienteDetalhePage = () => {
                     <h1 className="text-2xl font-bold text-bokka-ink tracking-tight">
                       {paciente.nomeCompleto}
                     </h1>
-                    <Badge tone={paciente.ativo ? 'success' : 'neutral'} dot>
-                      {paciente.ativo ? 'Ativo' : 'Inativo'}
-                    </Badge>
                     {menorDeIdade && <Badge tone="info">Menor de idade</Badge>}
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">
@@ -308,7 +312,7 @@ export const PacienteDetalhePage = () => {
                     </button>
                   );
                 })}
-                <button
+                                <button
                   type="button"
                   onClick={() => setEditing(true)}
                   className="w-10 h-10 rounded-full flex items-center justify-center transition-colors border border-bokka-border text-bokka-ink-2 bg-bokka-surface hover:bg-bokka-primary hover:text-white hover:border-bokka-primary ml-1"
@@ -320,11 +324,16 @@ export const PacienteDetalhePage = () => {
             </div>
           </div>
 
-          {canProcedimentos && (
+          {temAbas && (
             <Abas
               itens={[
                 { id: 'geral', rotulo: 'Visão geral', icone: <UserIcon className="h-4 w-4" strokeWidth={1.75} /> },
-                { id: 'orcamentos', rotulo: 'Orçamentos', icone: <FileText className="h-4 w-4" strokeWidth={1.75} /> },
+                ...(canAnamnese
+                  ? [{ id: 'evolucao', rotulo: 'Evolução', icone: <NotebookPen className="h-4 w-4" strokeWidth={1.75} /> }]
+                  : []),
+                ...(canProcedimentos
+                  ? [{ id: 'orcamentos', rotulo: 'Orçamentos', icone: <FileText className="h-4 w-4" strokeWidth={1.75} /> }]
+                  : []),
               ]}
               valor={aba}
               onValor={(a) => setParams(a === 'geral' ? {} : { aba: a }, { replace: true })}
@@ -333,17 +342,31 @@ export const PacienteDetalhePage = () => {
             />
           )}
 
+          {aba === 'evolucao' && (
+            <div id="paciente-painel-evolucao" role="tabpanel" aria-labelledby="paciente-aba-evolucao">
+              {canAnamnese ? (
+                <EvolucaoAba
+                  key={paciente.id}
+                  pacienteId={paciente.id!}
+                  pacienteNome={paciente.nomeCompleto}
+                />
+              ) : (
+                <SemAcessoEvolucao />
+              )}
+            </div>
+          )}
+
           {aba === 'orcamentos' && (
             <div id="paciente-painel-orcamentos" role="tabpanel" aria-labelledby="paciente-aba-orcamentos">
-              <OrcamentosAba key={paciente.id} pacienteId={paciente.id!} pacienteAtivo={!!paciente.ativo} />
+              <OrcamentosAba key={paciente.id} pacienteId={paciente.id!} />
             </div>
           )}
 
           {aba === 'geral' && (
           <div
             id="paciente-painel-geral"
-            role={canProcedimentos ? 'tabpanel' : undefined}
-            aria-labelledby={canProcedimentos ? 'paciente-aba-geral' : undefined}
+            role={temAbas ? 'tabpanel' : undefined}
+            aria-labelledby={temAbas ? 'paciente-aba-geral' : undefined}
             className="space-y-6"
           >
           {/* Row 1: 3 cards */}

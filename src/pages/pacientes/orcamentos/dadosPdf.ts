@@ -42,7 +42,7 @@ const linhaDoDocumento = (documento: string | null): string => {
   return i ? `${i.sigla} ${i.numero}` : '';
 };
 
-const linhaDoEndereco = (e: Endereco | null): string => {
+export const linhaDoEndereco = (e: Endereco | null): string => {
   if (!e) return '';
   const cidade = [e.cidade, e.estado].filter(Boolean).join('/');
   return [e.logradouro, e.numero, e.complemento, e.bairro, cidade].filter(Boolean).join(', ');

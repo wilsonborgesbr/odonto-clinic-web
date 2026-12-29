@@ -28,7 +28,7 @@ import { useBaixarPdf } from './useBaixarPdf';
 import { useTrava } from './useTrava';
 import { VersoesModal } from './VersoesModal';
 
-/** Consulta de um orçamento que não é mais rascunho (ou de paciente inativo). */
+/** Consulta de um orçamento que não é mais rascunho. */
 interface Props {
   orcamento: Orcamento;
   pacienteNome: string;

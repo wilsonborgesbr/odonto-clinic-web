@@ -43,21 +43,21 @@ export const SYNC_STATUS: Record<
     curto: 'Pausado',
     tom: 'warning',
     explicacao:
-      'O proprietário retirou a permissão desta integração. Nada é enviado nem recebido enquanto isso. Os eventos que já estão no Google continuam lá e não serão atualizados. Solicite ao proprietário nova liberação e, em seguida, desconecte e reconecte.',
+      'O proprietário retirou a permissão desta integração. Nada é enviado nem recebido enquanto isso. Os eventos que já estão no Google continuam lá e não serão atualizados. Solicite ao proprietário nova liberação e, em seguida, reconecte.',
   },
   REVOGADO_PELO_GOOGLE: {
     rotulo: 'Acesso revogado no Google',
     curto: 'Revogado',
     tom: 'danger',
     explicacao:
-      'O acesso do Bokka foi removido na conta Google. Desconecte e reconecte para retomar a sincronização. Como o Bokka perdeu o acesso, os eventos que ele já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
+      'O acesso do Bokka foi removido na conta Google. Reconecte para retomar a sincronização. Como o Bokka perdeu o acesso, os eventos que ele já criou continuam no Google; apague-os por lá se não quiser mantê-los.',
   },
   ERRO_AUTENTICACAO: {
     rotulo: 'Conexão recusada pelo Google',
     curto: 'Erro de acesso',
     tom: 'danger',
     explicacao:
-      'O Google recusou esta conexão. Desconecte e reconecte; se repetir, avise o suporte.',
+      'O Google recusou esta conexão. Reconecte; se repetir, avise o suporte.',
   },
 };
 
@@ -157,4 +157,36 @@ export const urlDeAutorizacaoSegura = (url: string): boolean => {
   } catch {
     return false;
   }
+};
+
+/** Status em que o Bokka não alcança a agenda: ao desconectar, os eventos ficam no Google. */
+export const semAcessoAoGoogle = (status: SyncStatusGoogle): boolean =>
+  status === 'REVOGADO_PELO_GOOGLE' || status === 'ERRO_AUTENTICACAO';
+
+// Aviso de troca de conta (retorno com `contaTrocada=true`): fica neste navegador até a pessoa fechar
+const EVENTO_CONTA_TROCADA = 'bokka:gc-conta-trocada';
+export const chaveContaTrocada = (email?: string, clinicaId?: string) =>
+  `${EVENTO_CONTA_TROCADA}:${clinicaId ?? ''}:${email ?? ''}`;
+
+export const lerContaTrocada = (chave: string): boolean => {
+  try {
+    return localStorage.getItem(chave) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const gravarContaTrocada = (chave: string, mostrar: boolean) => {
+  try {
+    if (mostrar) localStorage.setItem(chave, '1');
+    else localStorage.removeItem(chave);
+  } catch {
+    // Sem armazenamento (janela privada): o aviso não sobrevive à recarga.
+  }
+  window.dispatchEvent(new Event(EVENTO_CONTA_TROCADA));
+};
+
+export const assinarContaTrocada = (avisar: () => void) => {
+  window.addEventListener(EVENTO_CONTA_TROCADA, avisar);
+  return () => window.removeEventListener(EVENTO_CONTA_TROCADA, avisar);
 };

@@ -4,7 +4,16 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { semDerrubar } from '../lib/erros';
 import type { OpcoesConsulta } from '../lib/erros';
-import type { Paciente, PacienteListagemDTO, PacienteResumo, PageResponse } from '../types';
+import type {
+  ExclusaoPacienteRequest,
+  ExclusaoPacienteResposta,
+  Paciente,
+  PacienteListagemDTO,
+  PacienteResumo,
+  PageResponse,
+  ResumoExclusaoPaciente,
+  PendenciaGoogle,
+} from '../types';
 import { cadastroKeys } from './cadastroService';
 import { invalidarRelatorios } from './relatorioService';
 
@@ -48,11 +57,20 @@ export const pacienteService = {
   criar: async (p: Paciente) => (await api.post<Paciente>('/api/pacientes', p)).data,
   atualizar: async (id: string, p: Paciente) =>
     (await api.put<Paciente>(`/api/pacientes/${id}`, p)).data,
-  inativar: async (id: string) => {
-    await api.delete(`/api/pacientes/${id}`);
+  listarInativas: async ({ pagina, tamanho, nome }: { pagina: number; tamanho: number; nome?: string }) =>
+    (await api.get<PageResponse<PacienteListagemDTO>>('/api/pacientes/inativas', {
+      params: { page: pagina, size: tamanho, nome: nome || undefined },
+    })).data,
+  reativar: async (id: string) => (await api.patch<Paciente>(`/api/pacientes/${id}/reativar`)).data,
+  eventosPendentes: async () =>
+    (await api.get<PendenciaGoogle[]>('/api/pacientes/exclusoes/pendentes')).data,
+  resolverEvento: async ({ exclusaoId, eventoId }: { exclusaoId: string; eventoId: string }) => {
+    await api.post(`/api/pacientes/exclusoes/${exclusaoId}/eventos/${encodeURIComponent(eventoId)}/resolvido`);
   },
-  reativar: async (id: string) =>
-    (await api.patch<Paciente>(`/api/pacientes/${id}/reativar`)).data,
+  resumoExclusao: async (id: string) =>
+    (await api.get<ResumoExclusaoPaciente>(`/api/pacientes/${id}/exclusao/resumo`)).data,
+  excluir: async (id: string, dados: ExclusaoPacienteRequest) =>
+    (await api.post<ExclusaoPacienteResposta>(`/api/pacientes/${id}/exclusao`, dados)).data,
 };
 
 export const pacienteKeys = {
@@ -63,6 +81,10 @@ export const pacienteKeys = {
   detail: (id: string) => [...pacienteKeys.details(), id] as const,
   nomes: () => [...pacienteKeys.all, 'nomes'] as const,
   nomesBloco: (ids: string[]) => [...pacienteKeys.nomes(), ids] as const,
+  resumoExclusao: (id: string) => [...pacienteKeys.all, 'exclusao', id] as const,
+  // Dentro de lists(): o que atualiza a lista atualiza também as inativas
+  inativas: (p: object) => [...pacienteKeys.lists(), 'inativas', p] as const,
+  eventosPendentes: () => [...pacienteKeys.all, 'eventos-pendentes'] as const,
 };
 
 export const usePacientes = (
@@ -160,26 +182,65 @@ export const useAtualizarPaciente = () => {
   });
 };
 
-export const useInativarPaciente = () => {
+/** O que será apagado. Sempre lido de novo ao abrir a janela. */
+export const useResumoExclusaoPaciente = (id: string, ativo: boolean) =>
+  useQuery({
+    queryKey: pacienteKeys.resumoExclusao(id),
+    queryFn: () => pacienteService.resumoExclusao(id),
+    enabled: ativo,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+
+/** Exclusão definitiva (docs/contrato-exclusao-paciente.md). O resto do que há em memória é descartado pela janela. */
+export const useExcluirPaciente = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: pacienteService.inativar,
+    mutationFn: ({ id, dados }: { id: string; dados: ExclusaoPacienteRequest }) => pacienteService.excluir(id, dados),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
+    },
+  });
+};
+
+/** Fichas marcadas como inativas antes da exclusão definitiva (só proprietário e sócio). */
+export const useFichasInativas = (
+  params: { pagina: number; tamanho: number; nome?: string },
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: pacienteKeys.inativas(params),
+    queryFn: () => pacienteService.listarInativas(params),
+    placeholderData: (prev) => prev,
+    enabled,
+    ...semDerrubar(true),
+  });
+
+export const useReativarPaciente = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: pacienteService.reativar,
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
+      qc.invalidateQueries({ queryKey: pacienteKeys.detail(id) });
       qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
       void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
     },
   });
 };
 
-export const useReativarPaciente = () => {
+export const useEventosGooglePendentes = (enabled: boolean) =>
+  useQuery({
+    queryKey: pacienteKeys.eventosPendentes(),
+    queryFn: pacienteService.eventosPendentes,
+    enabled,
+    ...semDerrubar(true),
+  });
+
+export const useResolverEventoGoogle = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: pacienteService.reativar,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: pacienteKeys.lists() });
-      qc.invalidateQueries({ queryKey: cadastroKeys.pendencias() });
-      void invalidarRelatorios(qc, ['origem-pacientes', 'retencao']);
-    },
+    mutationFn: pacienteService.resolverEvento,
+    onSettled: () => qc.invalidateQueries({ queryKey: pacienteKeys.eventosPendentes() }),
   });
 };

@@ -23,7 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { Abas, type ItemAba } from '../components/ui/Abas';
 import { useTermoClinica, useTermoClinicaPronto } from '../hooks/useTermoClinica';
 import { googleCalendarKeys } from '../services/googleCalendarService';
-import { mensagemRetornoGoogle } from '../lib/googleCalendar';
+import { chaveContaTrocada, gravarContaTrocada, mensagemRetornoGoogle } from '../lib/googleCalendar';
 import { cn } from '../lib/utils';
 
 type Prefs = {
@@ -189,6 +189,7 @@ const useRetornoGoogleCalendar = () => {
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
   const tratado = useRef(false);
+  const { user } = useAuth();
   // Espera o termo (clínica ou consultório) chegar: o aviso sai uma vez só
   const t = useTermoClinicaPronto();
 
@@ -198,6 +199,7 @@ const useRetornoGoogleCalendar = () => {
     tratado.current = true;
     if (resultado === 'conectado') {
       bokkaToast.success('Google Agenda conectado.');
+      if (params.get('contaTrocada') === 'true') gravarContaTrocada(chaveContaTrocada(user?.email, user?.clinicaId), true);
     } else {
       const m = mensagemRetornoGoogle(params.get('motivo'), t);
       if (m.tom === 'warning') bokkaToast.warning(m.texto, { duration: 9000 });
@@ -207,9 +209,10 @@ const useRetornoGoogleCalendar = () => {
     const proximo = new URLSearchParams(params);
     proximo.delete('googleCalendar');
     proximo.delete('motivo');
+    proximo.delete('contaTrocada');
     proximo.set('secao', 'integracoes');
     setParams(proximo, { replace: true });
-  }, [params, setParams, qc, t]);
+  }, [params, setParams, qc, t, user]);
 };
 
 // ============ Sub-components ============

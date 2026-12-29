@@ -6,6 +6,8 @@ import { CpfInput, EmailInput, Input, PhoneInput, Select } from '../../component
 import { CampoFotoCadastro } from '../../components/fotos/CampoFotoCadastro';
 import { useFotoPendente } from '../../hooks/useFotoPendente';
 import { applyApiError } from '../../lib/formErrors';
+import { ApiError } from '../../lib/api';
+import { AvisoCpfInativo } from './inativas/AvisoCpfInativo';
 import { COMO_CONHECEU_LABEL, ehComoConheceu } from '../../lib/pacienteLabels';
 import {
   calcularIdade,
@@ -134,6 +136,7 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [fichaInativa, setFichaInativa] = useState<{ id: string; cpf: string } | null>(null);
   const foto = useFotoPendente('paciente', fotoId, initial?.fotoAtualizadaEm);
 
   const conveniosQ = useConvenios();
@@ -156,6 +159,7 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGlobalError(null);
+    setFichaInativa(null);
 
     const errosResponsavel = mostrarResponsavel ? validarResponsavel(values) : {};
 
@@ -192,6 +196,10 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
         if (criado?.id) await foto.gravar(criado.id);
       }
     } catch (err) {
+      if (err instanceof ApiError && err.payload?.codigo === 'CPF_DE_FICHA_INATIVA' && err.payload.pacienteId) {
+        setFichaInativa({ id: err.payload.pacienteId, cpf: values.cpf });
+        return;
+      }
       applyApiError(err, {
         campos: CAMPOS_API,
         setErrors,
@@ -208,6 +216,11 @@ export const PacienteForm = ({ initial, fotoId, onSubmit, onCancel }: PacienteFo
       <div role="status" aria-live="polite" className="sr-only">
         {aviso}
       </div>
+
+      {/* Some quando o CPF é alterado */}
+      {fichaInativa && fichaInativa.cpf === values.cpf && (
+        <AvisoCpfInativo pacienteId={fichaInativa.id} onFechar={onCancel} />
+      )}
 
       {globalError && (
         <div className="text-sm text-bokka-danger-ink bg-bokka-danger-soft border border-bokka-danger/20 rounded-md px-3 py-2">

@@ -54,7 +54,7 @@ interface Exclusao {
   numero: number;
 }
 
-export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: string; pacienteAtivo: boolean }) => {
+export const OrcamentosAba = ({ pacienteId }: { pacienteId: string }) => {
   const navigate = useNavigate();
   const q = useOrcamentos(pacienteId);
   const novaM = useNovaVersaoOrcamento();
@@ -117,7 +117,7 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
     }
   };
 
-  const botaoNovo = pacienteAtivo && (
+  const botaoNovo = (
     <Button type="button" size="sm" icon={<Plus />} onClick={() => abrir('novo')}>
       Novo orçamento
     </Button>
@@ -132,7 +132,6 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
             <p className="mt-0.5 text-xs text-bokka-ink-3">
               {linhas.length} {linhas.length === 1 ? 'orçamento' : 'orçamentos'}
               {aguardando > 0 && ` · ${aguardando} aguardando resposta`}
-              {!pacienteAtivo && ' · Paciente inativo: somente consulta'}
             </p>
           )}
         </div>
@@ -173,7 +172,7 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
           icon={<FileText className="h-6 w-6" strokeWidth={1.75} />}
           title="Nenhum orçamento registrado"
           description="Reúna os procedimentos, o desconto, as parcelas e a validade em um orçamento."
-          action={botaoNovo || undefined}
+          action={botaoNovo}
         />
       ) : (
         <>
@@ -186,7 +185,7 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
           </div>
           <ul className="divide-y divide-bokka-border">
             {linhas.map((o) => {
-              const rascunho = o.status === 'RASCUNHO' && pacienteAtivo;
+              const rascunho = o.status === 'RASCUNHO';
               const tipoPendente = pendenciaDe(o);
               return (
                 <li key={o.id} className="grid grid-cols-2 items-center gap-3 px-5 py-3 md:grid-cols-[1.1fr_1.2fr_1fr_1.2fr_13rem]">
@@ -231,7 +230,7 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
                     >
                       <FileDown className="h-4 w-4" />
                     </button>
-                    {pacienteAtivo && o.situacao === 'ENVIADO' && !o.sucessorId && (
+                    {o.situacao === 'ENVIADO' && !o.sucessorId && (
                       <button
                         type="button"
                         className={botaoIcone}
@@ -242,27 +241,25 @@ export const OrcamentosAba = ({ pacienteId, pacienteAtivo }: { pacienteId: strin
                         <MessageCircle className="h-4 w-4" />
                       </button>
                     )}
-                    {(pacienteAtivo || o.versao > 1) && (
-                      <Menu>
-                        <MenuButton
-                          aria-label={`Mais ações do orçamento ${numeroOrcamento(o.numero)}`}
-                          className="alvo-toque flex h-8 w-8 items-center justify-center rounded-md text-bokka-ink-2 hover:bg-bokka-surface-3"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </MenuButton>
-                        <MenuItems anchor="bottom end" className="z-30 w-56 rounded-xl border border-bokka-border bg-bokka-surface p-1.5 shadow-md focus:outline-none">
-                          <Acoes
-                            resumo={o}
-                            onResponder={(d) => setRespondendo(d.id)}
-                            onReabrir={(d) => void travar(() => reabrir(d.id))}
-                            onNovaVersao={(d) => void travar(() => criar(novaM, d.id, 'Nova versão criada como rascunho.'))}
-                            onDuplicar={(d) => void travar(() => criar(duplicarM, d.id, 'Orçamento duplicado como rascunho.'))}
-                            onExcluir={(d) => setExclusao({ id: d.id, revisao: d.revisao, numero: d.numero })}
-                            onVersoes={() => setVersoes(o.numero)}
-                          />
-                        </MenuItems>
-                      </Menu>
-                    )}
+                    <Menu>
+                      <MenuButton
+                        aria-label={`Mais ações do orçamento ${numeroOrcamento(o.numero)}`}
+                        className="alvo-toque flex h-8 w-8 items-center justify-center rounded-md text-bokka-ink-2 hover:bg-bokka-surface-3"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </MenuButton>
+                      <MenuItems anchor="bottom end" className="z-30 w-56 rounded-xl border border-bokka-border bg-bokka-surface p-1.5 shadow-md focus:outline-none">
+                        <Acoes
+                          resumo={o}
+                          onResponder={(d) => setRespondendo(d.id)}
+                          onReabrir={(d) => void travar(() => reabrir(d.id))}
+                          onNovaVersao={(d) => void travar(() => criar(novaM, d.id, 'Nova versão criada como rascunho.'))}
+                          onDuplicar={(d) => void travar(() => criar(duplicarM, d.id, 'Orçamento duplicado como rascunho.'))}
+                          onExcluir={(d) => setExclusao({ id: d.id, revisao: d.revisao, numero: d.numero })}
+                          onVersoes={() => setVersoes(o.numero)}
+                        />
+                      </MenuItems>
+                    </Menu>
                   </div>
                 </li>
               );

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AvatarCadastro } from '../../components/fotos/AvatarCadastro';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, Eye, Pencil, UserX, Users as UsersIcon } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Trash2, Users as UsersIcon } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Field';
-import { Modal, ConfirmModal } from '../../components/ui/Modal';
+import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { SkeletonTableRows } from '../../components/ui/Skeleton';
@@ -16,14 +16,18 @@ import {
   pacienteService,
   useAtualizarPaciente,
   useCriarPaciente,
-  useInativarPaciente,
+  useFichasInativas,
   usePacientes,
-  useReativarPaciente,
 } from '../../services/pacienteService';
 import { ApiError } from '../../lib/api';
 import { cn, formatCpf, formatPhone, NAO_INFORMADO, sanitizeEnderecoPayload } from '../../lib/utils';
 import type { Paciente, PacienteListagemDTO } from '../../types';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { useAuth } from '../../context/AuthContext';
+import { ExcluirPacienteModal } from './exclusao/ExcluirPacienteModal';
+import { AvisoEventosGoogle } from './exclusao/AvisoEventosGoogle';
+import { FichasInativas } from './inativas/FichasInativas';
+import { Segmentado } from '../../components/Segmentado';
 
 const PAGE_SIZE = 10;
 
@@ -44,6 +48,9 @@ const useDebounce = <T,>(value: T, delay = 350): T => {
 
 export const PacientesPage = () => {
   const termo = useTermoClinica();
+  const { user } = useAuth();
+  // Só o proprietário e o sócio excluem (o servidor confere o papel)
+  const podeExcluir = user?.role === 'PROPRIETARIO' || user?.role === 'SOCIO';
   const [pagina, setPagina] = useState(0);
   const [busca, setBusca] = useState('');
   const buscaDebounced = useDebounce(busca);
@@ -51,7 +58,12 @@ export const PacientesPage = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<Paciente | null>(null);
 
-  const [confirmar, setConfirmar] = useState<PacienteListagemDTO | null>(null);
+  const [alvoExclusao, setAlvoExclusao] = useState<PacienteListagemDTO | null>(null);
+
+  // O filtro só existe enquanto houver ficha inativa
+  const [filtro, setFiltro] = useState<'ativos' | 'inativas'>('ativos');
+  const totalInativas = useFichasInativas({ pagina: 0, tamanho: 1 }, podeExcluir).data?.totalElements ?? 0;
+  const verInativas = podeExcluir && filtro === 'inativas' && totalInativas > 0;
 
   // Nome, card e "Ver ficha" levam direto à ficha completa, na mesma aba (sem prévia em modal)
   const navigate = useNavigate();
@@ -70,8 +82,6 @@ export const PacientesPage = () => {
 
   const criarM = useCriarPaciente();
   const atualizarM = useAtualizarPaciente();
-  const inativarM = useInativarPaciente();
-  const reativarM = useReativarPaciente();
 
   const linhas = useMemo(() => listQuery.data?.content ?? [], [listQuery.data]);
   const totalPaginas = listQuery.data?.totalPages ?? 0;
@@ -112,32 +122,6 @@ export const PacientesPage = () => {
     setFormOpen(false);
   };
 
-  const handleInativar = async () => {
-    if (!confirmar) return;
-    const alvo = confirmar;
-    try {
-      await inativarM.mutateAsync(alvo.id);
-      setConfirmar(null);
-      bokkaToast.info(`Cadastro de ${alvo.nomeCompleto} inativado.`, {
-        actionLabel: 'Desfazer',
-        onAction: async () => {
-          try {
-            await reativarM.mutateAsync(alvo.id);
-            bokkaToast.success(`Cadastro de ${alvo.nomeCompleto} reativado.`);
-          } catch (err) {
-            bokkaToast.error(
-              err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível reativar o paciente. Tente novamente.',
-            );
-          }
-        },
-      });
-    } catch (err) {
-      bokkaToast.error(
-        err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível inativar o paciente. Tente novamente.',
-      );
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -146,7 +130,7 @@ export const PacientesPage = () => {
           <p className="text-sm text-bokka-ink-3 mt-1">
             {loading
               ? 'Carregando...'
-              : `${totalItens} ${totalItens === 1 ? 'paciente ativo' : 'pacientes ativos'}`}
+              : `${totalItens} ${totalItens === 1 ? 'paciente' : 'pacientes'}`}
           </p>
         </div>
         <Button onClick={abrirNovo} icon={<Plus />}>
@@ -154,17 +138,38 @@ export const PacientesPage = () => {
         </Button>
       </div>
 
+      {podeExcluir && <AvisoEventosGoogle />}
+
       <div className="bg-bokka-surface border border-bokka-border rounded-xl shadow-sm">
-        <div className="p-4 border-b border-bokka-border">
+        <div className="p-4 border-b border-bokka-border flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Input
             placeholder="Buscar por nome ou CPF..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             leadingIcon={<Search className="w-4 h-4" strokeWidth={2} />}
-            containerClassName="max-w-md"
+            containerClassName="w-full max-w-md"
           />
+          {totalInativas > 0 && (
+            <Segmentado
+              nome="filtro-pacientes"
+              legenda="Fichas exibidas"
+              legendaOculta
+              compacto
+              className="shrink-0 sm:w-80"
+              opcoes={[
+                { valor: 'ativos', rotulo: 'Pacientes' },
+                { valor: 'inativas', rotulo: `Fichas inativas (${totalInativas})` },
+              ]}
+              valor={verInativas ? 'inativas' : 'ativos'}
+              onValor={setFiltro}
+            />
+          )}
         </div>
 
+        {verInativas ? (
+          <FichasInativas busca={buscaDebounced} onExcluir={setAlvoExclusao} />
+        ) : (
+          <>
         {listQuery.isError && (
           <div className="px-4 py-3 text-sm text-bokka-danger-ink bg-bokka-danger-soft border-b border-bokka-danger/20">
             {listQuery.error instanceof ApiError
@@ -198,7 +203,7 @@ export const PacientesPage = () => {
           />
         ) : (
           <>
-            {/* Abaixo de md: lista de cards empilhados — a tabela crua obrigava scroll horizontal pra ver Status/Ações */}
+            {/* Abaixo de md: lista de cards empilhados — a tabela crua obrigava scroll horizontal pra ver as Ações */}
             <div className="md:hidden divide-y divide-bokka-border">
               {linhas.map((p) => (
                 <div
@@ -219,9 +224,6 @@ export const PacientesPage = () => {
                         {p.nomeCompleto}
                       </span>
                       {p.menorDeIdade && <BadgeMenor />}
-                      <Badge tone={p.ativo ? 'success' : 'neutral'} dot>
-                        {p.ativo ? 'Ativo' : 'Inativo'}
-                      </Badge>
                     </div>
                     <p className="text-xs text-bokka-ink-3 mt-0.5 truncate">
                       {[p.cpf && formatCpf(p.cpf), p.email || (p.telefoneCelular && formatPhone(p.telefoneCelular))].filter(Boolean).join(' · ') ||
@@ -245,14 +247,16 @@ export const PacientesPage = () => {
                     >
                       <Pencil className="w-4 h-4" strokeWidth={1.75} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmar(p)}
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-2 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink"
-                      title="Inativar"
-                    >
-                      <UserX className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
+                    {podeExcluir && (
+                      <button
+                        type="button"
+                        onClick={() => setAlvoExclusao(p)}
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-bokka-ink-2 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink"
+                        title="Excluir"
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -266,7 +270,6 @@ export const PacientesPage = () => {
                   <th className="px-4 py-3 font-semibold">CPF</th>
                   <th className="px-4 py-3 font-semibold">E-mail</th>
                   <th className="px-4 py-3 font-semibold">Telefone</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold text-right">Ações</th>
                 </tr>
               </thead>
@@ -295,11 +298,6 @@ export const PacientesPage = () => {
                     <td className="px-4 py-3 text-bokka-ink-2 tabular-nums">
                       {formatPhone(p.telefoneCelular)}
                     </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={p.ativo ? 'success' : 'neutral'} dot>
-                        {p.ativo ? 'Ativo' : 'Inativo'}
-                      </Badge>
-                    </td>
                     <td className={cn('px-4 py-3 text-right')}>
                       <div className="inline-flex items-center gap-1">
                         <Link
@@ -318,14 +316,16 @@ export const PacientesPage = () => {
                         >
                           <Pencil className="w-4 h-4" strokeWidth={1.75} />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmar(p)}
-                          className="p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink"
-                          title="Inativar"
-                        >
-                          <UserX className="w-4 h-4" strokeWidth={1.75} />
-                        </button>
+                        {podeExcluir && (
+                          <button
+                            type="button"
+                            onClick={() => setAlvoExclusao(p)}
+                            className="p-2 rounded-md text-bokka-ink-2 hover:bg-bokka-danger-soft hover:text-bokka-danger-ink"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -342,8 +342,10 @@ export const PacientesPage = () => {
           totalItems={totalItens}
           onPageChange={setPagina}
           loading={loading}
-          itemName="pacientes"
+          itemName={totalItens === 1 ? 'paciente' : 'pacientes'}
         />
+          </>
+        )}
       </div>
 
       <Modal
@@ -361,20 +363,13 @@ export const PacientesPage = () => {
         />
       </Modal>
 
-      <ConfirmModal
-        open={!!confirmar}
-        onClose={() => setConfirmar(null)}
-        onConfirm={handleInativar}
-        title="Inativar paciente"
-        message={
-          confirmar
-            ? `${confirmar.nomeCompleto} será removido da listagem de ativos. É possível desfazer a ação pela notificação exibida em seguida.`
-            : ''
-        }
-        confirmLabel="Inativar"
-        danger
-        loading={inativarM.isPending}
-      />
+      {alvoExclusao && (
+        <ExcluirPacienteModal
+          key={alvoExclusao.id}
+          paciente={alvoExclusao}
+          onFechada={() => setAlvoExclusao(null)}
+        />
+      )}
     </div>
   );
 };

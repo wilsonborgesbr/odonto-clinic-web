@@ -15,13 +15,12 @@ const prontuarioFormatado = (n?: string) =>
 
 /**
  * Card colorido do tipo de atendimento, o mesmo na ficha completa e na visualização rápida.
- * Particular: tipo, Nº do prontuário em destaque, Código e Status. Convênio ou misto: convênio e plano em destaque,
- * carteirinha (número, validade e titular) e, no rodapé, prontuário, Código e Status.
+ * Particular: tipo, Nº do prontuário em destaque e Código. Convênio ou misto: convênio e plano em destaque,
+ * carteirinha (número, validade e titular) e, no rodapé, prontuário e Código.
  */
 export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }: CartaoAtendimentoPacienteProps) => {
   const comConvenio = paciente.tipoPaciente === 'CONVENIO' || paciente.tipoPaciente === 'MISTO';
   const codigo = `#${(paciente.id || '').slice(-6).toUpperCase()}`;
-  const status = paciente.ativo ? 'Ativo' : 'Inativo';
   const validade = paciente.validadeCarteirinha;
   // AAAA-MM-DD compara como texto; vence no dia seguinte ao da validade, pelo dia de Brasília.
   const vencida = Boolean(validade) && validade! < hojeBrasilIso();
@@ -80,7 +79,7 @@ export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }:
             )}
           </div>
           <div className="mt-auto pt-6">
-            {/* Prontuário numa linha própria (o número inteiro cabe mesmo em card estreito); Código e Status embaixo. */}
+            {/* Prontuário numa linha própria (o número inteiro cabe mesmo em card estreito); Código embaixo. */}
             <div className="border-t border-white/20 pt-4 space-y-3">
               <div>
                 <Rotulo>Nº do prontuário</Rotulo>
@@ -88,10 +87,7 @@ export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }:
                   {prontuarioFormatado(paciente.numeroProntuario)}
                 </p>
               </div>
-              <div className="flex justify-between items-end gap-4">
-                <Campo rotulo="Código" valor={codigo} />
-                <Campo rotulo="Situação" valor={status} />
-              </div>
+              <Campo rotulo="Código" valor={codigo} />
             </div>
           </div>
         </>
@@ -101,9 +97,8 @@ export const CartaoAtendimentoPaciente = ({ paciente, convenioNome, className }:
           <p className="text-2xl font-bold tabular-nums tracking-wider mt-0.5">
             {prontuarioFormatado(paciente.numeroProntuario)}
           </p>
-          <div className="flex justify-between items-end mt-6">
+          <div className="mt-6">
             <Campo rotulo="Código" valor={codigo} />
-            <Campo rotulo="Situação" valor={status} />
           </div>
         </>
       )}

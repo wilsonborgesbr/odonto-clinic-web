@@ -131,9 +131,6 @@ export const PacienteDetalheModal = ({ pacienteId, open, onClose }: PacienteDeta
                     <h2 className="text-xl font-bold text-bokka-ink tracking-tight">
                       {paciente.nomeCompleto}
                     </h2>
-                    <Badge tone={paciente.ativo ? 'success' : 'neutral'} dot>
-                      {paciente.ativo ? 'Ativo' : 'Inativo'}
-                    </Badge>
                     {menorDeIdade && <Badge tone="info">Menor de idade</Badge>}
                   </div>
                   <p className="text-sm text-bokka-ink-3 mt-1 flex items-center gap-1.5">

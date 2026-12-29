@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Calendar, CalendarCheck, Info, Lock, LogOut, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Calendar, CalendarCheck, Info, Lock, LogOut, RefreshCw, X } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -20,6 +20,11 @@ import { useRecursoForaDoPlano } from '../../services/assinaturaService';
 import {
   ATUALIZACAO_AUTOMATICA,
   SYNC_STATUS,
+  assinarContaTrocada,
+  chaveContaTrocada,
+  gravarContaTrocada,
+  lerContaTrocada,
+  semAcessoAoGoogle,
   escoposGoogle,
   explicacaoSync,
   formatarUltimaSincronizacao,
@@ -27,6 +32,7 @@ import {
   urlDeAutorizacaoSegura,
 } from '../../lib/googleCalendar';
 import { useTermoClinica } from '../../hooks/useTermoClinica';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../lib/utils';
 import type { ConexaoGoogleCalendar } from '../../types';
 import { Recolhivel } from './Recolhivel';
@@ -64,6 +70,7 @@ export const GoogleCalendarCard = () => {
 
       {/* text-sm aqui: o reset global `button { font: inherit }` faz os botões herdarem o tamanho do contêiner. */}
       <div className="mt-4 text-sm">
+        <AvisoContaTrocada />
         {statusQ.isLoading ? (
           <div className="space-y-2" aria-busy="true" aria-label="Carregando a integração">
             <Skeleton className="h-5 w-48" />
@@ -87,7 +94,10 @@ export const GoogleCalendarCard = () => {
             </Button>
           </div>
         ) : status.conexao ? (
-          <ConexaoAtual conexao={status.conexao} />
+          <ConexaoAtual
+            conexao={status.conexao}
+            podeReconectar={status.configurada && status.podeConectar === true}
+          />
         ) : !status.permitido || status.motivoBloqueio === 'SEM_PERMISSAO' ? (
           <Aviso icone={<Lock className="w-4 h-4" strokeWidth={2} aria-hidden="true" />}>
             Seu usuário não tem a permissão da integração com o Google Agenda. Peça ao proprietário {t.doTermo} para
@@ -119,6 +129,31 @@ const Aviso = ({ icone, children }: { icone: ReactNode; children: ReactNode }) =
     <p>{children}</p>
   </div>
 );
+
+/** A conta anterior continua com os eventos, e o Bokka não os alcança mais. Fica até a pessoa fechar. */
+const AvisoContaTrocada = () => {
+  const { user } = useAuth();
+  const chave = chaveContaTrocada(user?.email, user?.clinicaId);
+  const mostrar = useSyncExternalStore(assinarContaTrocada, () => lerContaTrocada(chave));
+  if (!mostrar) return null;
+  return (
+    <div role="alert" className="mb-4 flex gap-3 rounded-xl border border-bokka-warning/30 bg-bokka-warning-soft p-4 text-bokka-warning-ink leading-relaxed">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <p className="min-w-0 flex-1">
+        Você conectou outra conta Google. Os eventos já enviados, com nomes de pacientes, continuam na agenda da conta
+        anterior, e o Bokka não consegue mais retirá-los. Apague-os manualmente por lá.
+      </p>
+      <button
+        type="button"
+        onClick={() => gravarContaTrocada(chave, false)}
+        aria-label="Fechar aviso"
+        className="-mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-bokka-warning/15"
+      >
+        <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+};
 
 const CHAVE_COMO_FUNCIONA = 'bokka:gc-como-funciona-visto';
 
@@ -173,8 +208,8 @@ const ComoFunciona = () => {
   );
 };
 
-/** Sem escolha de agenda: o escopo já vem definido pelo proprietário em Usuários & Permissões. */
-const Conectar = () => {
+/** Leva ao Google para conectar ou reconectar (o backend decide pela conexão que já existe). */
+const useIrParaGoogle = () => {
   const authUrlM = useGoogleCalendarAuthUrl();
   const statusQ = useGoogleCalendarStatus();
   const [erro, setErro] = useState<string | null>(null);
@@ -203,19 +238,32 @@ const Conectar = () => {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <ComoFunciona />
+  const avisos = (
+    <>
       {foraDoPlano && <AvisoForaDoPlano compacto mensagem={foraDoPlano} />}
       {erro && (
         <p role="alert" className="text-sm text-bokka-danger-ink bg-bokka-danger-soft border border-bokka-danger/20 rounded-md px-3 py-2">
           {erro}
         </p>
       )}
+    </>
+  );
+
+  return { conectar, indo: authUrlM.isPending, avisos };
+};
+
+/** Sem escolha de agenda: o escopo já vem definido pelo proprietário em Usuários & Permissões. */
+const Conectar = () => {
+  const { conectar, indo, avisos } = useIrParaGoogle();
+
+  return (
+    <div className="space-y-4">
+      <ComoFunciona />
+      {avisos}
 
       <Button
         onClick={() => void conectar()}
-        loading={authUrlM.isPending}
+        loading={indo}
         icon={<CalendarCheck className="w-4 h-4" aria-hidden="true" />}
       >
         Conectar com o Google
@@ -292,7 +340,8 @@ const useSincronizarAgora = (conexao: ConexaoGoogleCalendar) => {
   return { sincronizar, emAndamento: sincronizarM.isPending || acompanhando || conexao.sincronizando === true };
 };
 
-const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
+const ConexaoAtual = ({ conexao, podeReconectar }: { conexao: ConexaoGoogleCalendar; podeReconectar: boolean }) => {
+  const google = useIrParaGoogle();
   const desconectarM = useDesconectarGoogleCalendar();
   const { sincronizar, emAndamento } = useSincronizarAgora(conexao);
   const [confirmar, setConfirmar] = useState(false);
@@ -301,11 +350,17 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
   const escopo = escoposGoogle(t)[conexao.escopo];
   const ativo = conexao.syncStatus === 'ATIVO';
   const ultima = formatarUltimaSincronizacao(conexao.ultimaSincronizacaoEm);
+  const reconectar = !ativo && podeReconectar;
+  const semAcesso = semAcessoAoGoogle(conexao.syncStatus);
 
   const desconectar = async () => {
     try {
       await desconectarM.mutateAsync();
-      bokkaToast.success('Google Agenda desconectado. Os eventos do Bokka estão sendo removidos da sua agenda do Google.');
+      bokkaToast.success(
+        semAcesso
+          ? 'Google Agenda desconectado. Os eventos permanecem na agenda do Google. Apague-os por lá.'
+          : 'Google Agenda desconectado. Os eventos do Bokka estão sendo removidos da sua agenda do Google.',
+      );
     } catch (err) {
       bokkaToast.error(err instanceof ApiError ? err.friendlyMessage() : 'Não foi possível desconectar.');
     } finally {
@@ -343,7 +398,25 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
           Falha na última sincronização. Selecione Sincronizar agora para tentar novamente.
         </p>
       )}
+      {reconectar && (
+        <p className="text-xs text-bokka-ink-2 leading-relaxed">
+          Ao reconectar, use a mesma conta Google
+          {conexao.googleEmail ? <> (<span className="break-all">{conexao.googleEmail}</span>)</> : null}. Com outra
+          conta, os eventos já enviados ficam na agenda anterior.
+        </p>
+      )}
+      {!ativo && google.avisos}
       <div className="flex flex-wrap gap-2">
+        {reconectar && (
+          <Button
+            size="sm"
+            icon={<CalendarCheck className="w-4 h-4" aria-hidden="true" />}
+            onClick={() => void google.conectar()}
+            loading={google.indo}
+          >
+            Reconectar
+          </Button>
+        )}
         {ativo && (
           <Button
             variant="secondary"
@@ -371,8 +444,14 @@ const ConexaoAtual = ({ conexao }: { conexao: ConexaoGoogleCalendar }) => {
         onClose={() => setConfirmar(false)}
         onConfirm={() => void desconectar()}
         title="Desconectar o Google Agenda?"
-        message="O Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ele criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. É possível reconectar a qualquer momento."
-        confirmLabel="Desconectar e remover eventos"
+        message={
+          semAcesso
+            ? `O Bokka não tem acesso a esta agenda. Os eventos que ele criou, com nomes de pacientes, permanecem no Google e precisam ser apagados por lá.${
+                podeReconectar ? ' Para que o Bokka possa retirá-los, reconecte com a mesma conta antes de desconectar.' : ''
+              }`
+            : 'O Bokka deixa de enviar e receber consultas e remove da sua agenda do Google os eventos que ele criou. Seus outros eventos não são alterados. A remoção pode levar alguns instantes. É possível reconectar a qualquer momento.'
+        }
+        confirmLabel={semAcesso ? 'Desconectar' : 'Desconectar e remover eventos'}
         danger
         loading={desconectarM.isPending}
       />
