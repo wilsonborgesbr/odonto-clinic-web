@@ -16,6 +16,7 @@ const SECOES: SecaoLegal[] = [
     paragrafos: [
       'O Bokka funciona no modelo de conta mãe: o assinante (o dono da clínica ou o profissional autônomo) é o titular da conta e quem cadastra dentistas, funcionários e demais usuários.',
       'O assinante é responsável por todos os dados cadastrados na conta, por definir as permissões de cada usuário e por todas as atividades feitas com os acessos que criou. Também é responsável por obter, quando necessário, as autorizações dos pacientes para o tratamento de seus dados.',
+      'O proprietário e os sócios da clínica podem excluir definitivamente a ficha de um paciente. A exclusão é irreversível e apaga o prontuário, as consultas e o histórico financeiro do paciente. Os valores já recebidos permanecem somente em totais diários, e as comissões já fechadas mantêm o valor, em ambos os casos sem a identificação do paciente. Esses totais não substituem os comprovantes fiscais. Cabe ao assinante observar, antes de excluir, os prazos legais de guarda, inclusive o de 20 anos previsto na Lei nº 13.787/2018 para o prontuário, e as obrigações fiscais, bem como conservar as cópias de que precisar.',
     ],
   },
   {
@@ -62,14 +63,14 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Limitação de responsabilidade',
     paragrafos: [
       'O Bokka é uma ferramenta de apoio à gestão e não substitui o julgamento clínico nem as obrigações profissionais e legais da clínica. As decisões clínicas, o preenchimento do prontuário e o atendimento aos pacientes são de responsabilidade exclusiva dos profissionais.',
-      'Na máxima extensão permitida pela lei, o Bokka não responde por danos indiretos, lucros cessantes ou perdas decorrentes de uso indevido do sistema, de dados incorretos inseridos pelo usuário, de indisponibilidade de serviços de terceiros (como o Google e o Asaas) ou de eventos fora de seu controle razoável.',
+      'Na máxima extensão permitida pela lei, o Bokka não responde por danos indiretos, lucros cessantes ou perdas decorrentes de uso indevido do sistema, de dados incorretos inseridos pelo usuário, de dados excluídos pelo próprio assinante ou por usuário autorizado por ele, de indisponibilidade de serviços de terceiros (como o Google e o Asaas) ou de eventos fora de seu controle razoável.',
     ],
   },
   {
     titulo: 'Cancelamento e rescisão',
     paragrafos: [
       'O assinante pode cancelar a assinatura a qualquer momento, com efeito ao fim do período já pago. O Bokka pode suspender ou encerrar contas que violem estes Termos ou a lei, em caso de fraude ou de uso que ponha o serviço ou outros usuários em risco.',
-      'Após o encerramento, o assinante pode solicitar o acesso aos dados da conta pelo e-mail de contato do suporte. O pedido será atendido nos termos da legislação aplicável. Os dados serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
+      'Após o encerramento, o assinante pode solicitar o acesso aos dados da conta pelo e-mail de contato do suporte. O pedido será atendido nos termos da legislação aplicável. Os dados que a clínica não tiver excluído serão tratados conforme a Política de Privacidade, respeitados os prazos de guarda exigidos por lei.',
     ],
   },
   {
@@ -101,7 +102,7 @@ const SECOES: SecaoLegal[] = [
 export const Termos = () => (
   <PaginaLegal
     titulo="Termos de Serviço"
-    atualizacao="Última atualização: 18 de dezembro de 2026"
+    atualizacao="Última atualização: 31 de dezembro de 2026"
     introducao="Estes Termos regulam o uso do Bokka, sistema de gestão para clínicas e consultórios odontológicos."
     secoes={SECOES}
     outra={{ para: '/privacidade', rotulo: 'Política de Privacidade' }}

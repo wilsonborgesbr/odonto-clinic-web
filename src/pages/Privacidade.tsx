@@ -52,7 +52,7 @@ const SECOES: SecaoLegal[] = [
     itens: [
       'Execução de contrato: para prestar o serviço contratado pela clínica.',
       'Consentimento: quando aplicável, por exemplo ao conectar a integração opcional com o Google Calendar.',
-      'Cumprimento de obrigação legal ou regulatória: para dados de saúde e registros que a legislação exige que sejam mantidos, e para a emissão da nota fiscal de serviço, exigida pela legislação tributária, quando a clínica utilizar essa função.',
+      'Cumprimento de obrigação legal ou regulatória: para dados de saúde e registros que a legislação exige que a clínica mantenha, enquanto ela os conservar no sistema, e para a emissão da nota fiscal de serviço, exigida pela legislação tributária, quando a clínica utilizar essa função.',
       'Tutela da saúde, em procedimentos realizados por profissionais de saúde: para o prontuário e os dados clínicos dos pacientes.',
     ],
   },
@@ -68,7 +68,7 @@ const SECOES: SecaoLegal[] = [
       'Com o Asaas e com a prefeitura do município da clínica, quando a clínica emite nota fiscal de serviço pelo Bokka. Nesse caso, por instrução da clínica e para cumprir a obrigação legal de emitir a nota, são enviados o nome, o CPF e o endereço do paciente ou do responsável financeiro, com o valor e a descrição do serviço. A descrição da nota não pode conter dados clínicos, e dados de prontuário e odontograma nunca são enviados ao Asaas nem à prefeitura.',
       'Em todos esses casos, o Asaas administra por conta própria os dados que recebe e responde pelo tratamento que realiza, conforme a legislação aplicável e a política de privacidade dele. A prefeitura recebe os dados da nota fiscal por força da legislação tributária.',
       'Com autoridades, quando houver obrigação legal ou ordem judicial.',
-      'Com o Google, somente se o usuário autorizar a integração com o Google Calendar. Nesse caso, são enviados apenas os dados de agenda necessários para criar e atualizar os eventos (título, data, horário e descrição do compromisso). Dados de prontuário, odontograma e financeiros nunca são enviados ao Google.',
+      'Com o Google, somente se o usuário autorizar a integração com o Google Calendar. Nesse caso, são enviados os dados do compromisso: nome do paciente, procedimento agendado, dentista, data, horário e o endereço da ficha no Bokka, que exige login. O conteúdo da ficha, o odontograma e os dados financeiros não são enviados ao Google.',
       'Com os serviços públicos de consulta de CEP ViaCEP e, se ele estiver indisponível, BrasilAPI, quando o CEP é digitado no cadastro de pacientes, profissionais, funcionários e convênios ou nos dados da clínica, para preencher o endereço. Apenas o CEP é enviado, sem nenhum outro dado pessoal. Esses serviços recebem o endereço IP de quem faz a consulta, como ocorre em qualquer acesso à internet.',
     ],
   },
@@ -82,9 +82,12 @@ const SECOES: SecaoLegal[] = [
   {
     titulo: 'Por quanto tempo guardamos os dados',
     paragrafos: [
-      'Os dados ficam armazenados enquanto a conta da clínica estiver ativa. Os registros de prontuário podem ter prazo mínimo de guarda definido em lei ou em normas dos conselhos profissionais, e nesse caso serão mantidos pelo período exigido.',
+      'Os dados ficam armazenados enquanto a conta da clínica estiver ativa ou até que a própria clínica os exclua. O proprietário e os sócios da clínica podem excluir definitivamente a ficha de um paciente, com o prontuário, as consultas e o histórico financeiro dele.',
+      'A Lei nº 13.787/2018 prevê a guarda do prontuário por, no mínimo, 20 anos a partir do último registro. A clínica, como controladora, é responsável por observar esse prazo. O sistema informa o prazo antes da exclusão.',
+      'A exclusão da ficha não alcança o que está fora do Bokka: as notas fiscais emitidas, que permanecem na prefeitura e no Asaas, os dados de pagamento administrados pelo Asaas, os arquivos hospedados em outros serviços, os eventos de uma agenda do Google cuja conexão tenha sido desfeita e os documentos já baixados ou impressos. Cópias de segurança podem conter os dados até serem substituídas.',
+      'Após a exclusão, o Bokka mantém um registro da operação (códigos da ficha e do prontuário, data, usuário que a solicitou e dados técnicos, sem nome nem CPF), a soma diária dos valores recebidos de pacientes excluídos, com a quantidade de recebimentos, separada por dentista, forma de pagamento e origem do registro (Asaas ou lançamento manual), e os valores das comissões já fechadas com os dentistas. A soma e as comissões são conservadas para os controles financeiros e fiscais da clínica, sem a identificação do paciente. Quando todos os recebimentos de uma dessas somas forem de um único paciente, ela corresponderá ao valor recebido dele, e quem dispuser de outros documentos, como extratos ou notas fiscais, poderá relacioná-la ao paciente.',
       'Após o encerramento da conta, o assinante pode solicitar, pelo e-mail de contato, a exclusão ou a anonimização dos dados que não precisem ser mantidos por obrigação legal.',
-      'Quando o usuário deixa de ter acesso a todas as clínicas, a foto de perfil é excluída após 30 dias. As fotos de cadastro incluídas pela clínica seguem o prazo dos demais dados dela. Cópias de segurança podem conter a foto até serem substituídas.',
+      'Quando o usuário deixa de ter acesso a todas as clínicas, a foto de perfil é excluída após 30 dias. As fotos de cadastro incluídas pela clínica seguem o prazo dos demais dados dela, e a foto do paciente é excluída com a ficha dele. Cópias de segurança podem conter a foto até serem substituídas.',
     ],
   },
   {
@@ -103,7 +106,7 @@ const SECOES: SecaoLegal[] = [
     titulo: 'Como exercer os direitos',
     paragrafos: [
       'O usuário pode excluir a própria conta na tela de perfil, exceto o proprietário de clínica ativa. Quando essa opção não estiver disponível, e para os demais pedidos, o atendimento é feito mediante solicitação formal ao e-mail de contato. Cada pedido é analisado e respondido conforme a LGPD, e poderemos pedir a confirmação da identidade do solicitante.',
-      'Quando os dados forem de pacientes de uma clínica, a controladora é a clínica, e o pedido deve ser feito a ela. O Bokka, como operador, auxilia a clínica no atendimento.',
+      'Quando os dados forem de pacientes de uma clínica, a controladora é a clínica, e o pedido deve ser feito a ela. O Bokka, como operador, auxilia a clínica no atendimento. A clínica pode excluir a ficha do paciente diretamente no sistema.',
     ],
   },
   {
@@ -126,7 +129,7 @@ const SECOES: SecaoLegal[] = [
 export const Privacidade = () => (
   <PaginaLegal
     titulo="Política de Privacidade"
-    atualizacao="Última atualização: 24 de dezembro de 2026"
+    atualizacao="Última atualização: 31 de dezembro de 2026"
     introducao="Esta política explica como o Bokka trata os dados pessoais de quem usa o sistema, em linguagem simples e de acordo com a LGPD."
     secoes={SECOES}
     outra={{ para: '/termos', rotulo: 'Termos de Serviço' }}
